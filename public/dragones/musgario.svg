@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" data-slug="musgario">
+<defs>
+<radialGradient id="musgario-grad-head" gradientUnits="userSpaceOnUse" cx="100" cy="66" r="120"><stop offset="0" stop-color="#c8f08a"/><stop offset=".45" stop-color="#7cc95a"/><stop offset="1" stop-color="#3f9a52"/></radialGradient>
+<radialGradient id="musgario-grad-body" gradientUnits="userSpaceOnUse" cx="108" cy="150" r="100"><stop offset="0" stop-color="#c0ec84"/><stop offset=".5" stop-color="#76c457"/><stop offset="1" stop-color="#3a944f"/></radialGradient>
+<radialGradient id="musgario-grad-belly" gradientUnits="userSpaceOnUse" cx="124" cy="186" r="40"><stop offset="0" stop-color="#fffde8"/><stop offset=".45" stop-color="#f1f7c4"/><stop offset=".8" stop-color="#e0f0a4"/><stop offset="1" stop-color="#d2e98e"/></radialGradient>
+<linearGradient id="musgario-grad-wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4ffb0"/><stop offset="1" stop-color="#8fd06a"/></linearGradient>
+<linearGradient id="musgario-grad-leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9be26a"/><stop offset="1" stop-color="#5fb04e"/></linearGradient>
+<linearGradient id="musgario-grad-iris" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#2b2540"/><stop offset=".75" stop-color="#2f5a2e"/><stop offset="1" stop-color="#a8e85a"/></linearGradient>
+<radialGradient id="musgario-grad-flower" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffd6e4"/><stop offset="1" stop-color="#ff9fc0"/></radialGradient>
+<linearGradient id="musgario-grad-crest" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6cbf55"/><stop offset=".6" stop-color="#3f9a52"/><stop offset="1" stop-color="#2e7a4a"/></linearGradient>
+<linearGradient id="musgario-grad-sprout" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6ff9a"/><stop offset="1" stop-color="#8fd06a"/></linearGradient>
+<radialGradient id="musgario-grad-cheek"><stop offset="0" stop-color="#ff9fbb" stop-opacity=".95"/><stop offset=".6" stop-color="#ff9fbb" stop-opacity=".8"/><stop offset="1" stop-color="#ff9fbb" stop-opacity=".25"/></radialGradient>
+<radialGradient id="musgario-grad-glow"><stop offset="0" stop-color="#eaffa0" stop-opacity=".55"/><stop offset="1" stop-color="#eaffa0" stop-opacity="0"/></radialGradient>
+<path id="musgario-p-head" d="M128 48C163 48 185 70 185 99C185 127 161 144 128 144C95 144 70 128 70 100C70 70 94 48 128 48Z"/>
+<path id="musgario-p-body" d="M128 136C160 136 177 164 177 192C177 215 158 229 129 229C100 229 81 215 81 192C81 164 97 136 128 136Z"/>
+<clipPath id="musgario-clip-head"><use xlink:href="#musgario-p-head"/></clipPath>
+<clipPath id="musgario-clip-body"><use xlink:href="#musgario-p-body"/></clipPath>
+<g id="musgario-flower"><g stroke-width="4.4"><circle cx="0" cy="-6" r="5"/><circle cx="5.7" cy="-1.9" r="5"/><circle cx="3.5" cy="4.9" r="5"/><circle cx="-3.5" cy="4.9" r="5"/><circle cx="-5.7" cy="-1.9" r="5"/></g><g stroke="none"><circle cx="0" cy="-6" r="5"/><circle cx="5.7" cy="-1.9" r="5"/><circle cx="3.5" cy="4.9" r="5"/><circle cx="-3.5" cy="4.9" r="5"/><circle cx="-5.7" cy="-1.9" r="5"/></g><circle r="3.6" fill="#ffe27a" stroke-width="1.8"/><circle cx="-1" cy="-1.2" r="1.1" fill="#fff" stroke="none"/></g>
+</defs>
+<ellipse class="c-shadow" cx="132" cy="231" rx="70" ry="9" fill="#2b2540" opacity=".18"/>
+<g class="c-body" stroke="#2b2540" stroke-linecap="round" stroke-linejoin="round">
+ <g class="c-tail">
+  <path d="M186 205C189.4 201 185.2 192.4 180 191C177.5 191.4 179.1 201.3 186 205ZM200 199C204.9 196.2 203.1 187.4 198 185C195.2 184.8 193.8 194.2 200 199ZM210 190C213 185.8 208.2 178.5 203 178C200.6 178.8 202.9 187.7 210 190Z" fill="url(#musgario-grad-crest)" stroke-width="2.5"/>
+  <path d="M160 224C188 230 212 223 223 205C230 193 232 182 229 172C226 165 215 165 213 172C211 186 206 196 196 200C186 204 176 203 166 198Z" fill="url(#musgario-grad-body)" stroke-width="3.5"/>
+  <ellipse cx="203" cy="212" rx="5" ry="3" transform="rotate(-35 203 212)" fill="#d6f79a" opacity=".75" stroke="none"/>
+  <circle cx="185" cy="218" r="2.8" fill="#d6f79a" opacity=".75" stroke="none"/>
+  <circle cx="221" cy="190" r="2.2" fill="#d6f79a" opacity=".75" stroke="none"/>
+  <path d="M170 217C190 220 208 213 219 198C224 190 226 183 225 177" fill="none" stroke="#eaffc0" stroke-width="2.5" opacity=".75"/>
+  <circle cx="220" cy="163" r="21" fill="url(#musgario-grad-glow)" stroke="none"/>
+  <path d="M216 171C219.6 164.8 211.5 152.5 204 151C200.7 151.9 205.5 166.4 216 171ZM222 172C223.2 164.8 237.9 159.7 245 163C247.1 165.7 233.6 174.5 222 172Z" fill="url(#musgario-grad-leaf)" stroke-width="2.5"/>
+  <path d="M214.8 169Q211.3 160.2 206.3 153.7M224.3 171.1Q233 166.1 241.3 163.8" fill="none" stroke="#4a9a48" stroke-width="1.6" opacity=".8"/>
+  <use xlink:href="#musgario-flower" transform="translate(221 158) scale(1.3)" fill="url(#musgario-grad-flower)"/>
+  <use xlink:href="#musgario-flower" transform="translate(240 178) scale(.72)" fill="url(#musgario-grad-flower)"/>
+ </g>
+ <g class="c-wing-r">
+  <path d="M154 168C156.2 151.8 190.8 136.6 208 142C213.3 147.4 181.8 170.5 154 168Z" fill="url(#musgario-grad-wing)" stroke-width="3.5"/>
+  <path d="M154 164C149.8 145.6 181.2 115.1 202 114C209.9 117.7 185.1 155.4 154 164Z" fill="url(#musgario-grad-wing)" stroke-width="3.5"/>
+  <path d="M158.8 159Q175.3 136.4 193.7 120.5M171 146l6 3M180 136l6 2M159.4 165.4Q179.6 152.1 199.3 144.7" fill="none" stroke="#4a9a48" stroke-width="2" opacity=".8"/>
+ </g>
+ <g class="c-wing-l">
+  <path d="M102 168C99.8 151.8 65.2 136.6 48 142C42.7 147.4 74.2 170.5 102 168Z" fill="url(#musgario-grad-wing)" stroke-width="3.5"/>
+  <path d="M102 164C106.2 145.6 74.8 115.1 54 114C46.1 117.7 70.9 155.4 102 164Z" fill="url(#musgario-grad-wing)" stroke-width="3.5"/>
+  <path d="M97.2 159Q80.7 136.4 62.3 120.5M85 146l-6 3M76 136l-6 2M96.6 165.4Q76.4 152.1 56.7 144.7" fill="none" stroke="#4a9a48" stroke-width="2" opacity=".8"/>
+  <path d="M60 119Q82 126 96 148" fill="none" stroke="#fff" stroke-width="2" opacity=".55"/>
+ </g>
+ <use xlink:href="#musgario-p-body" fill="url(#musgario-grad-body)" stroke="none"/>
+ <g clip-path="url(#musgario-clip-body)" stroke="none" fill="#d6f79a" opacity=".75"><ellipse cx="168" cy="200" rx="4.5" ry="6.5"/><ellipse cx="89" cy="204" rx="4" ry="6"/><circle cx="94" cy="160" r="4"/><circle cx="163" cy="160" r="3"/></g>
+ <path clip-path="url(#musgario-clip-body)" d="M0 0H256V256H0ZM62 182a60 52 0 1 0 120 0a60 52 0 1 0-120 0Z" fill-rule="evenodd" fill="#2e7a4a" opacity=".35" stroke="none"/>
+ <ellipse cx="126" cy="193" rx="31" ry="32" fill="url(#musgario-grad-belly)" stroke="#9cc35a" stroke-width="2"/>
+ <path d="M100 178Q126 185 152 178M97 195Q126 203 155 195M102 211Q126 218 150 211" fill="none" stroke="#a9cc66" stroke-width="2" opacity=".8"/>
+ <circle cx="116" cy="186" r="1.8" fill="#fff" stroke="none" opacity=".9"/>
+ <ellipse clip-path="url(#musgario-clip-body)" cx="128" cy="141" rx="46" ry="13" fill="#2e7a4a" opacity=".3" stroke="none"/>
+ <path d="M170 176C172 196 166 212 150 222" fill="none" stroke="#eaffc0" stroke-width="2.5" opacity=".7"/>
+ <use xlink:href="#musgario-p-body" fill="none" stroke-width="3.5"/>
+ <ellipse cx="99" cy="180" rx="8" ry="13.5" transform="rotate(-28 99 180)" fill="url(#musgario-grad-body)" stroke-width="3"/><path d="M103 189.5l1.5 3M107 187.5l2 2.5" stroke-width="2"/>
+ <ellipse cx="157" cy="179" rx="8" ry="13.5" transform="rotate(28 157 179)" fill="url(#musgario-grad-body)" stroke-width="3"/><path d="M153 188.5l-1.5 3M149 186.5l-2 2.5" stroke-width="2"/>
+ <ellipse cx="104" cy="223" rx="18" ry="11" fill="url(#musgario-grad-body)" stroke-width="3.5"/>
+ <ellipse cx="155" cy="224" rx="17" ry="10" fill="url(#musgario-grad-body)" stroke-width="3.5"/>
+ <path d="M98 233Q97 229 99 226M110 233Q111 229 109 226M149 233Q148 229 150 226M161 233Q162 229 160 226" fill="none" stroke-width="2.2"/>
+ <ellipse cx="99" cy="218" rx="6" ry="2.6" fill="#fff" opacity=".35" stroke="none"/><ellipse cx="150" cy="219" rx="5.5" ry="2.4" fill="#fff" opacity=".35" stroke="none"/>
+ <path d="M103 60C111.8 48.2 98.7 29.4 84 29C77.1 31.5 83.2 55.1 103 60Z" fill="url(#musgario-grad-crest)" stroke-width="3.2"/><path d="M101.1 56.9Q96.3 42.8 88 33" fill="none" stroke="#c8f08a" stroke-width="1.8" opacity=".7"/>
+ <path d="M153 58C145.1 45.6 159.4 28.1 174 29C180.6 32 173 54.8 153 58Z" fill="url(#musgario-grad-crest)" stroke-width="3.2"/><path d="M155.1 55.1Q160.9 41.6 169.8 32.6" fill="none" stroke="#c8f08a" stroke-width="1.8" opacity=".7"/>
+ <path d="M76 100C71.2 89.1 48.4 89.1 40 98C38.2 104.5 60.8 114.4 76 100Z" fill="url(#musgario-grad-wing)" stroke-width="3"/><path d="M72.4 99.8Q58.1 97 45.5 97.1" fill="none" stroke="#4a9a48" stroke-width="1.8" opacity=".8"/>
+ <path d="M180 98C184.8 87.1 207.6 87.1 216 96C217.8 102.5 195.2 112.4 180 98Z" fill="url(#musgario-grad-wing)" stroke-width="3"/><path d="M183.6 97.8Q197.9 95 210.5 95.1" fill="none" stroke="#4a9a48" stroke-width="1.8" opacity=".8"/>
+ <g class="c-accent">
+  <path d="M128 56Q125 42 129 30" fill="none" stroke-width="6.5"/>
+  <path d="M128 56Q125 42 129 30" fill="none" stroke="#8fd06a" stroke-width="3" />
+  <path d="M129 32C120 22 106 20 98 26C102 36 116 40 129 32Z" fill="url(#musgario-grad-sprout)" stroke-width="3"/>
+  <path d="M129 32C134 18 148 12 158 14C158 26 146 36 129 32Z" fill="url(#musgario-grad-sprout)" stroke-width="3"/>
+  <path d="M127 31Q114 27 103 26M131 30Q142 22 154 17" fill="none" stroke="#3f8a40" stroke-width="1.6" opacity=".8"/>
+  <path d="M104 25Q112 22 120 24M138 20Q144 16 151 16" fill="none" stroke="#fff" stroke-width="1.8" opacity=".6"/>
+  <ellipse cx="150" cy="22" rx="2.6" ry="3" fill="#e9fcff" stroke="#4a9a48" stroke-width="1.4"/>
+ </g>
+ <use xlink:href="#musgario-p-head" fill="url(#musgario-grad-head)" stroke="none"/>
+ <g clip-path="url(#musgario-clip-head)" stroke="none" fill="#d6f79a" opacity=".7"><path d="M152 62c6-6 16-4 18 2c2 6-4 10-10 9c-6 0-12-5-8-11Z"/><circle cx="176" cy="92" r="4.5"/><ellipse cx="104" cy="136" rx="7" ry="3.5"/><circle cx="80" cy="84" r="3.5"/></g>
+ <path clip-path="url(#musgario-clip-head)" d="M0 0H256V256H0ZM58 92a64 50 0 1 0 128 0a64 50 0 1 0-128 0Z" fill-rule="evenodd" fill="#2e7a4a" opacity=".35" stroke="none"/>
+ <path d="M178 108C174 126 158 137 138 140" fill="none" stroke="#eaffc0" stroke-width="2.5" opacity=".75"/>
+ <ellipse cx="98" cy="66" rx="15" ry="6.5" transform="rotate(-28 98 66)" fill="#fff" opacity=".45" stroke="none"/>
+ <circle cx="116" cy="58" r="2.6" fill="#fff" opacity=".55" stroke="none"/>
+ <use xlink:href="#musgario-p-head" fill="none" stroke-width="3.5"/>
+ <use xlink:href="#musgario-flower" transform="translate(160 58) scale(.72)" fill="url(#musgario-grad-flower)"/>
+ <ellipse cx="88" cy="121" rx="10" ry="6" fill="url(#musgario-grad-cheek)" stroke="none"/>
+ <ellipse cx="160" cy="120" rx="11" ry="6.5" fill="url(#musgario-grad-cheek)" stroke="none"/>
+ <g fill="#f4ffb0" stroke="none"><circle cx="80" cy="112" r="1.8"/><circle cx="86" cy="109" r="1.5"/><circle cx="84" cy="115" r="1.3"/><circle cx="168" cy="111" r="1.8"/><circle cx="174" cy="108" r="1.5"/><circle cx="172" cy="114" r="1.3"/></g>
+ <path d="M117 112v1M128 112v1" stroke="#2e7a4a" stroke-width="3"/>
+ <g class="c-eye">
+  <ellipse cx="101" cy="100" rx="13" ry="16" fill="url(#musgario-grad-iris)" stroke-width="3.5"/>
+  <g class="c-pupil"><ellipse cx="100" cy="98" rx="7" ry="9" fill="#1a1426" stroke="none"/><ellipse cx="96" cy="92" rx="4.6" ry="5.2" fill="#fff" stroke="none"/><circle cx="105" cy="106" r="2.2" fill="#fff" stroke="none"/></g>
+ </g>
+ <g class="c-eye">
+  <ellipse cx="147" cy="99" rx="14.5" ry="17" fill="url(#musgario-grad-iris)" stroke-width="3.5"/>
+  <g class="c-pupil"><ellipse cx="146" cy="97" rx="7.6" ry="9.6" fill="#1a1426" stroke="none"/><ellipse cx="141.5" cy="90.5" rx="5" ry="5.6" fill="#fff" stroke="none"/><circle cx="151.5" cy="105.5" r="2.4" fill="#fff" stroke="none"/></g>
+ </g>
+ <g class="c-lid" opacity="0">
+  <ellipse cx="101" cy="100" rx="15.5" ry="18.5" fill="url(#musgario-grad-head)" stroke="none"/>
+  <ellipse cx="147" cy="99" rx="17" ry="19.5" fill="url(#musgario-grad-head)" stroke="none"/>
+  <path d="M89 101Q101 109 113 101M134 100Q147 109 160 100" fill="none" stroke-width="3.5"/>
+ </g>
+ <g class="c-mouth-neutral"><path d="M114 121Q119 126 124 121Q129 126 134 121" fill="none" stroke-width="3"/></g>
+ <g class="c-mouth-happy" opacity="0"><path d="M112 119Q124 121 136 119Q134 135 124 136Q114 135 112 119Z" fill="#7a2638" stroke-width="3"/><path d="M117 131Q124 125 131 131Q128 135 124 135Q120 135 117 131Z" fill="#ff7f94" stroke="none"/></g>
+ <g class="c-mouth-sad" opacity="0"><path d="M115 127Q124 119 133 127" fill="none" stroke-width="3"/></g>
+</g>
+</svg>

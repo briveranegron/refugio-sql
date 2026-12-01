@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" data-slug="geodo">
+<defs>
+<radialGradient id="geodo-grad-head" gradientUnits="userSpaceOnUse" cx="100" cy="66" r="120"><stop offset="0" stop-color="#f6e2c2"/><stop offset=".45" stop-color="#cfa77c"/><stop offset="1" stop-color="#8f6a52"/></radialGradient>
+<radialGradient id="geodo-grad-body" gradientUnits="userSpaceOnUse" cx="108" cy="150" r="100"><stop offset="0" stop-color="#f1dbb8"/><stop offset=".5" stop-color="#c79e72"/><stop offset="1" stop-color="#88644e"/></radialGradient>
+<radialGradient id="geodo-grad-belly" gradientUnits="userSpaceOnUse" cx="124" cy="186" r="40"><stop offset="0" stop-color="#fffaf0"/><stop offset=".5" stop-color="#f0e2c8"/><stop offset="1" stop-color="#d8c09c"/></radialGradient>
+<linearGradient id="geodo-grad-wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2dfbf"/><stop offset="1" stop-color="#b98c62"/></linearGradient>
+<linearGradient id="geodo-grad-iris" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#2b2540"/><stop offset=".75" stop-color="#55357e"/><stop offset="1" stop-color="#c79bff"/></linearGradient>
+<linearGradient id="geodo-grad-gem" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f7efff"/><stop offset=".5" stop-color="#d4b2ff"/><stop offset=".5" stop-color="#a978ee"/><stop offset="1" stop-color="#8556d6"/></linearGradient>
+<radialGradient id="geodo-grad-glow"><stop offset="0" stop-color="#c99cff" stop-opacity=".8"/><stop offset="1" stop-color="#c99cff" stop-opacity="0"/></radialGradient>
+<g id="geodo-p-gem"><path d="M-7 2V-19L0-29L7-19V2Z" fill="url(#geodo-grad-gem)"/><path d="M-7-19L0-15L7-19M0-15V2" fill="none" stroke="#6f45bd" stroke-width="1.6" opacity=".7"/><path d="M-4-17V-3" fill="none" stroke="#fff" stroke-width="2" opacity=".75"/></g>
+<path id="geodo-p-head" d="M128 50C166 50 188 72 188 100C188 128 162 145 128 145C94 145 68 129 68 101C68 72 90 50 128 50Z"/>
+<path id="geodo-p-body" d="M128 136C163 136 181 164 181 193C181 216 160 229 129 229C98 229 77 216 77 193C77 164 93 136 128 136Z"/>
+<clipPath id="geodo-clip-head"><use xlink:href="#geodo-p-head"/></clipPath>
+<clipPath id="geodo-clip-body"><use xlink:href="#geodo-p-body"/></clipPath>
+</defs>
+<ellipse class="c-shadow" cx="132" cy="231" rx="70" ry="9" fill="#2b2540" opacity=".18"/>
+<g class="c-body" stroke="#2b2540" stroke-linecap="round" stroke-linejoin="round">
+ <g class="c-tail">
+  <use xlink:href="#geodo-p-gem" transform="translate(190 203) rotate(-25) scale(.6)" stroke-width="4.5"/>
+  <use xlink:href="#geodo-p-gem" transform="translate(204 193) rotate(-50) scale(.55)" stroke-width="4.5"/>
+  <path d="M160 224C188 230 212 222 220 202C224 192 224 186 222 180C218 174 208 175 207 182C205 191 199 198 189 201C180 204 172 203 166 199Z" fill="url(#geodo-grad-body)" stroke-width="3.5"/>
+  <path d="M170 216C188 218 206 212 214 198" fill="none" stroke="#eedfff" stroke-width="2.5" opacity=".75"/>
+  <circle cx="190" cy="214" r="1.6" fill="#806a57" stroke="none" opacity=".5"/><circle cx="178" cy="210" r="1.2" fill="#806a57" stroke="none" opacity=".5"/>
+  <ellipse cx="215" cy="174" rx="15.5" ry="6" fill="#4a3270" stroke-width="3"/><ellipse cx="215" cy="175" rx="10" ry="3" fill="#7a52b8" stroke="none"/>
+  <g class="c-accent">
+   <circle cx="215" cy="158" r="30" fill="url(#geodo-grad-glow)" stroke="none"/>
+   <use xlink:href="#geodo-p-gem" transform="translate(207 176) rotate(-28) scale(.8)" stroke-width="3.6"/>
+   <use xlink:href="#geodo-p-gem" transform="translate(223 176) rotate(26) scale(.75)" stroke-width="3.8"/>
+   <use xlink:href="#geodo-p-gem" transform="translate(215 176) scale(1.05)" stroke-width="2.9"/>
+   <path d="M234 136l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5Z" fill="#f3e4ff" stroke="none"/>
+   <circle cx="196" cy="140" r="2" fill="#d9b8ff" stroke="none"/>
+  </g>
+  <path d="M200 173C200 186 206 193 215 193C224 193 230 186 230 173C226 179 220 180 215 180C210 180 204 179 200 173Z" fill="url(#geodo-grad-body)" stroke-width="3.5"/>
+  <path d="M205 184l4 2M222 186l3-3" fill="none" stroke="#806a57" stroke-width="1.6" opacity=".7"/>
+ </g>
+ <g class="c-wing-r">
+  <path d="M158 162C166 148 180 136 196 133C202 132 205 137 202 142C199 148 199 155 196 161C191 158 184 160 183 167C178 164 172 167 171 174Z" fill="url(#geodo-grad-wing)" stroke-width="3.5"/>
+  <path d="M166 161Q180 154 195 160M168 167Q176 162 183 166" fill="none" stroke="#7d5f46" stroke-width="2" opacity=".8"/>
+  <path d="M166 151Q180 139 197 137" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>
+ </g>
+ <g class="c-wing-l">
+  <path d="M100 162C92 148 78 136 62 133C56 132 53 137 56 142C59 148 59 155 62 161C67 158 74 160 75 167C80 164 86 167 87 174Z" fill="url(#geodo-grad-wing)" stroke-width="3.5"/>
+  <path d="M92 161Q78 154 63 160M90 167Q82 162 75 166" fill="none" stroke="#7d5f46" stroke-width="2" opacity=".8"/>
+  <path d="M92 151Q78 139 61 137" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>
+ </g>
+ <use xlink:href="#geodo-p-body" fill="url(#geodo-grad-body)" stroke="none"/>
+ <path clip-path="url(#geodo-clip-body)" d="M0 0H256V256H0ZM58 182a62 52 0 1 0 124 0a62 52 0 1 0-124 0Z" fill-rule="evenodd" fill="#6a503c" opacity=".33" stroke="none"/>
+ <g fill="#806a57" stroke="none" opacity=".45"><circle cx="90" cy="168" r="1.6"/><circle cx="96" cy="160" r="1.2"/><circle cx="166" cy="164" r="1.8"/><circle cx="171" cy="174" r="1.3"/><circle cx="160" cy="156" r="1.1"/></g>
+ <ellipse cx="126" cy="193" rx="32" ry="32" fill="url(#geodo-grad-belly)" stroke="#b79a74" stroke-width="2"/>
+ <path d="M99 178Q126 185 153 178M96 195Q126 203 156 195M101 211Q126 218 151 211" fill="none" stroke="#c8ab84" stroke-width="2" opacity=".8"/>
+ <circle cx="116" cy="186" r="1.8" fill="#fff" stroke="none" opacity=".9"/><circle cx="137" cy="201" r="1.4" fill="#d9b8ff" stroke="none"/>
+ <ellipse clip-path="url(#geodo-clip-body)" cx="128" cy="141" rx="48" ry="13" fill="#6a503c" opacity=".3" stroke="none"/>
+ <path d="M174 176C176 196 170 212 153 222" fill="none" stroke="#eedfff" stroke-width="2.5" opacity=".7"/>
+ <use xlink:href="#geodo-p-body" fill="none" stroke-width="3.5"/>
+ <ellipse cx="106" cy="182" rx="8.5" ry="14" transform="rotate(-34 106 182)" fill="url(#geodo-grad-body)" stroke-width="3"/><path d="M112 191l1.5 3M116 188.5l2 2.5" stroke-width="2"/>
+ <ellipse cx="150" cy="181" rx="8.5" ry="14" transform="rotate(34 150 181)" fill="url(#geodo-grad-body)" stroke-width="3"/><path d="M144 190l-1.5 3M140 187.5l-2 2.5" stroke-width="2"/>
+ <ellipse cx="103" cy="223" rx="19" ry="11" fill="url(#geodo-grad-body)" stroke-width="3.5"/>
+ <ellipse cx="156" cy="224" rx="18" ry="10" fill="url(#geodo-grad-body)" stroke-width="3.5"/>
+ <path d="M97 233Q96 229 98 226M109 233Q110 229 108 226M150 233Q149 229 151 226M162 233Q163 229 161 226" fill="none" stroke-width="2.2"/>
+ <ellipse cx="98" cy="218" rx="6" ry="2.6" fill="#fff" opacity=".35" stroke="none"/><ellipse cx="151" cy="219" rx="5.5" ry="2.4" fill="#fff" opacity=".35" stroke="none"/>
+ <path d="M72 86C62 78 50 78 44 84C46 94 56 102 70 104Z" fill="url(#geodo-grad-wing)" stroke-width="3"/><path d="M66 91Q56 87 49 86" fill="none" stroke="#7d5f46" stroke-width="1.8" opacity=".8"/>
+ <path d="M184 84C194 76 206 76 212 82C210 92 200 100 186 102Z" fill="url(#geodo-grad-wing)" stroke-width="3"/><path d="M190 89Q200 85 207 84" fill="none" stroke="#7d5f46" stroke-width="1.8" opacity=".8"/>
+ <use xlink:href="#geodo-p-head" fill="url(#geodo-grad-head)" stroke="none"/>
+ <path clip-path="url(#geodo-clip-head)" d="M0 0H256V256H0ZM58 93a65 51 0 1 0 130 0a65 51 0 1 0-130 0Z" fill-rule="evenodd" fill="#6a503c" opacity=".33" stroke="none"/>
+ <g fill="#7d6455" stroke="none" opacity=".45"><circle cx="160" cy="68" r="2.4"/><circle cx="168" cy="77" r="1.6"/><circle cx="171" cy="64" r="1.4"/><circle cx="83" cy="82" r="1.5"/><circle cx="178" cy="94" r="1.8"/><circle cx="150" cy="132" r="1.5"/></g><g fill="#fff6e6" stroke="none" opacity=".6"><circle cx="154" cy="74" r="1.3"/><circle cx="78" cy="94" r="1.2"/><circle cx="164" cy="60" r="1"/></g>
+ <path d="M181 108C177 126 161 138 140 141" fill="none" stroke="#eedfff" stroke-width="2.5" opacity=".75"/>
+ <ellipse cx="97" cy="68" rx="15" ry="6.5" transform="rotate(-28 97 68)" fill="#fff" opacity=".45" stroke="none"/>
+ <circle cx="114" cy="60" r="2.6" fill="#fff" opacity=".55" stroke="none"/>
+ <use xlink:href="#geodo-p-head" fill="none" stroke-width="3.5"/>
+ <path d="M103 60Q130 47 158 58Q131 70 103 60Z" fill="#4a3270" stroke-width="3"/><path d="M110 60Q130 54 151 59" fill="none" stroke="#a978ee" stroke-width="1.6" opacity=".8"/>
+ <path d="M157 61l-3 5 3 4M102 63l4 4" fill="none" stroke="#6a503c" stroke-width="1.8" opacity=".8"/>
+ <use xlink:href="#geodo-p-gem" transform="translate(116 60) rotate(-28) scale(.88)" stroke-width="3.4"/>
+ <use xlink:href="#geodo-p-gem" transform="translate(145 59) rotate(24) scale(.72)" stroke-width="4"/>
+ <use xlink:href="#geodo-p-gem" transform="translate(130 58) rotate(3) scale(1.16)" stroke-width="2.8"/>
+ <path d="M92 79Q99 74 106 76M142 75Q149 73 156 77" fill="none" stroke="#6a503c" stroke-width="2.2" opacity=".6"/>
+ <ellipse cx="87" cy="122" rx="11" ry="6.5" fill="#ff6f8a" opacity=".5" stroke="none"/>
+ <ellipse cx="161" cy="121" rx="12" ry="7" fill="#ff6f8a" opacity=".5" stroke="none"/>
+ <path d="M81 125l3-4.5M87 125l3-4.5M93 125l3-4.5M155 124l3-4.5M161 124l3-4.5M167 124l3-4.5" fill="none" stroke="#e0607e" stroke-width="1.6" opacity=".7"/>
+ <g fill="#d9b8ff" stroke="none"><circle cx="79" cy="113" r="1.8"/><circle cx="85" cy="110" r="1.5"/><circle cx="83" cy="116" r="1.3"/><circle cx="169" cy="112" r="1.8"/><circle cx="175" cy="109" r="1.5"/><circle cx="173" cy="115" r="1.3"/></g>
+ <path d="M117 112v1M128 112v1" stroke="#6a503c" stroke-width="3"/>
+ <g class="c-eye">
+  <ellipse cx="101" cy="100" rx="13" ry="16" fill="url(#geodo-grad-iris)" stroke-width="3.5"/>
+  <g class="c-pupil"><ellipse cx="99" cy="101" rx="9" ry="11" fill="#1a1426" stroke="none"/><ellipse cx="95" cy="94" rx="4.6" ry="5.2" fill="#fff" stroke="none"/><circle cx="104" cy="108" r="2.2" fill="#fff" stroke="none"/></g>
+ </g>
+ <g class="c-eye">
+  <ellipse cx="147" cy="99" rx="14.5" ry="17" fill="url(#geodo-grad-iris)" stroke-width="3.5"/>
+  <g class="c-pupil"><ellipse cx="144.5" cy="100" rx="9.8" ry="11.8" fill="#1a1426" stroke="none"/><ellipse cx="140" cy="92.5" rx="5" ry="5.6" fill="#fff" stroke="none"/><circle cx="150" cy="107.5" r="2.4" fill="#fff" stroke="none"/></g>
+ </g>
+ <g class="c-lid" opacity="0">
+  <ellipse cx="101" cy="100" rx="15.5" ry="18.5" fill="url(#geodo-grad-head)" stroke="none"/>
+  <ellipse cx="147" cy="99" rx="17" ry="19.5" fill="url(#geodo-grad-head)" stroke="none"/>
+  <path d="M89 101Q101 109 113 101M134 100Q147 109 160 100" fill="none" stroke-width="3.5"/>
+ </g>
+ <g class="c-mouth-neutral"><path d="M116 121Q120 125 124 121Q128 125 132 121" fill="none" stroke-width="3"/></g>
+ <g class="c-mouth-happy" opacity="0"><path d="M112 119Q124 121 136 119Q134 135 124 136Q114 135 112 119Z" fill="#7a2638" stroke-width="3"/><path d="M117 131Q124 125 131 131Q128 135 124 135Q120 135 117 131Z" fill="#ff7f94" stroke="none"/></g>
+ <g class="c-mouth-sad" opacity="0"><path d="M115 127Q124 119 133 127" fill="none" stroke-width="3"/></g>
+</g>
+</svg>

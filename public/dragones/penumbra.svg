@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" data-slug="penumbra">
+<defs>
+<radialGradient id="penumbra-grad-head" gradientUnits="userSpaceOnUse" cx="100" cy="66" r="120"><stop offset="0" stop-color="#a7aef2"/><stop offset=".45" stop-color="#626bc4"/><stop offset="1" stop-color="#3a4089"/></radialGradient>
+<radialGradient id="penumbra-grad-body" gradientUnits="userSpaceOnUse" cx="108" cy="150" r="100"><stop offset="0" stop-color="#9fa6ee"/><stop offset=".5" stop-color="#5d66be"/><stop offset="1" stop-color="#363c82"/></radialGradient>
+<radialGradient id="penumbra-grad-belly" gradientUnits="userSpaceOnUse" cx="124" cy="186" r="40"><stop offset="0" stop-color="#f3ecff"/><stop offset=".5" stop-color="#d8c8f4"/><stop offset="1" stop-color="#a890d8"/></radialGradient>
+<linearGradient id="penumbra-grad-wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f8ee0"/><stop offset=".55" stop-color="#46479a"/><stop offset="1" stop-color="#262a66"/></linearGradient>
+<linearGradient id="penumbra-grad-moon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffeaa0"/><stop offset="1" stop-color="#f4bf50"/></linearGradient>
+<linearGradient id="penumbra-grad-iris" x1="0" y1="0" x2="0" y2="1"><stop offset=".22" stop-color="#2b2540"/><stop offset=".58" stop-color="#b8781e"/><stop offset="1" stop-color="#ffe680"/></linearGradient>
+<radialGradient id="penumbra-grad-glow"><stop offset="0" stop-color="#fff3c4" stop-opacity=".7"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
+<path id="penumbra-p-head" d="M128 48C163 48 185 70 185 99C185 127 161 144 128 144C95 144 70 128 70 100C70 70 94 48 128 48Z"/>
+<path id="penumbra-p-body" d="M128 136C160 136 177 164 177 192C177 215 158 229 129 229C100 229 81 215 81 192C81 164 97 136 128 136Z"/>
+<path id="penumbra-p-spark" d="M0-10Q1.8-1.8 10 0Q1.8 1.8 0 10Q-1.8 1.8-10 0Q-1.8-1.8 0-10Z"/>
+<clipPath id="penumbra-clip-head"><use xlink:href="#penumbra-p-head"/></clipPath>
+<clipPath id="penumbra-clip-body"><use xlink:href="#penumbra-p-body"/></clipPath>
+</defs>
+<ellipse class="c-shadow" cx="132" cy="231" rx="70" ry="9" fill="#2b2540" opacity=".18"/>
+<g class="c-body" stroke="#2b2540" stroke-linecap="round" stroke-linejoin="round">
+ <g class="c-tail">
+  <path d="M162 222C186 227 207 221 216 205C226 198 232 192 233 184C233 177 219 176 217 184C215 193 207 199 196 202C186 206 176 204 168 200Z" fill="url(#penumbra-grad-body)" stroke-width="3.5"/>
+  <path d="M170 214C186 216 200 212 209 201" fill="none" stroke="#c8a8ff" stroke-width="2.5" opacity=".75"/>
+  <circle cx="186" cy="211" r="1.4" fill="#e8dcff" stroke="none" opacity=".8"/><circle cx="200" cy="207" r="1.1" fill="#e8dcff" stroke="none" opacity=".8"/>
+  <circle cx="226" cy="172" r="26" fill="url(#penumbra-grad-glow)" stroke="none"/>
+  <path transform="translate(226 172) scale(1.22) translate(-218 -163)" d="M218 151Q220.6 160.4 230.4 160Q222.3 165.4 225.6 174.5Q218 168.5 210.4 174.5Q213.7 165.4 205.6 160Q215.4 160.4 218 151Z" fill="url(#penumbra-grad-moon)" stroke-width="2.6"/>
+  <path d="M217.5 167Q221 162 225 160.5" fill="none" stroke="#fff" stroke-width="2" opacity=".9"/>
+ </g>
+ <g class="c-wing-r">
+  <path d="M158 165C166 146 184 126 210 118C216 117 219 123 216 128C212 138 212 150 208 160C201 155 193 157 191 165C184 160 176 163 173 172Z" fill="url(#penumbra-grad-wing)" stroke-width="3.5"/>
+  <path d="M166 164Q188 150 207 159M168 169Q180 160 190 165" fill="none" stroke="#1e1f52" stroke-width="2" opacity=".7"/>
+  <path d="M166 151Q184 133 208 124" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>
+  <g fill="#f0d8ff" stroke="none"><circle cx="196" cy="138" r="1.7"/><circle cx="183" cy="150" r="1.2"/><circle cx="203" cy="149" r="1"/><use xlink:href="#penumbra-p-spark" transform="translate(205 134) scale(.38)"/></g>
+ </g>
+ <g class="c-wing-l">
+  <path d="M100 165C92 146 74 126 48 118C42 117 39 123 42 128C46 138 46 150 50 160C57 155 65 157 67 165C74 160 82 163 85 172Z" fill="url(#penumbra-grad-wing)" stroke-width="3.5"/>
+  <path d="M92 164Q70 150 51 159M90 169Q78 160 68 165" fill="none" stroke="#1e1f52" stroke-width="2" opacity=".7"/>
+  <path d="M92 151Q74 133 50 124" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>
+  <g fill="#f0d8ff" stroke="none"><circle cx="62" cy="138" r="1.7"/><circle cx="75" cy="150" r="1.2"/><circle cx="55" cy="149" r="1"/><use xlink:href="#penumbra-p-spark" transform="translate(53 133) scale(.4)"/></g>
+ </g>
+ <use xlink:href="#penumbra-p-body" fill="url(#penumbra-grad-body)" stroke="none"/>
+ <path clip-path="url(#penumbra-clip-body)" d="M0 0H256V256H0ZM62 182a60 52 0 1 0 120 0a60 52 0 1 0-120 0Z" fill-rule="evenodd" fill="#1e1f52" opacity=".35" stroke="none"/>
+ <ellipse cx="126" cy="193" rx="31" ry="32" fill="url(#penumbra-grad-belly)" stroke="#7e68b0" stroke-width="2"/>
+ <path d="M100 178Q126 185 152 178M97 195Q126 203 155 195M102 211Q126 218 150 211" fill="none" stroke="#a48cd6" stroke-width="2" opacity=".7"/>
+ <path d="M130.8 179A15 15 0 1 0 145.1 199A12.3 12.3 0 0 1 130.8 179Z" fill="url(#penumbra-grad-moon)" stroke-width="2.5"/><path d="M123 186Q119 193 122 200" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/>
+ <circle cx="112" cy="207" r="1.8" fill="#fff" stroke="none" opacity=".9"/><use xlink:href="#penumbra-p-spark" transform="translate(140 211) scale(.4)" fill="#f4bf50" stroke="none"/>
+ <ellipse clip-path="url(#penumbra-clip-body)" cx="128" cy="141" rx="46" ry="13" fill="#1e1f52" opacity=".3" stroke="none"/>
+ <path d="M170 176C172 196 166 212 150 222" fill="none" stroke="#c8a8ff" stroke-width="2.5" opacity=".75"/>
+ <g fill="#e8dcff" stroke="none" opacity=".8"><circle cx="165" cy="200" r="1.4"/><circle cx="92" cy="206" r="1.2"/><circle cx="160" cy="157" r="1.1"/></g>
+ <use xlink:href="#penumbra-p-body" fill="none" stroke-width="3.5"/>
+ <ellipse cx="99" cy="180" rx="8" ry="13.5" transform="rotate(-28 99 180)" fill="url(#penumbra-grad-body)" stroke-width="3"/><path d="M103 189.5l1.5 3M107 187.5l2 2.5" stroke-width="2"/>
+ <ellipse cx="157" cy="179" rx="8" ry="13.5" transform="rotate(28 157 179)" fill="url(#penumbra-grad-body)" stroke-width="3"/><path d="M153 188.5l-1.5 3M149 186.5l-2 2.5" stroke-width="2"/>
+ <ellipse cx="104" cy="223" rx="18" ry="11" fill="url(#penumbra-grad-body)" stroke-width="3.5"/>
+ <ellipse cx="155" cy="224" rx="17" ry="10" fill="url(#penumbra-grad-body)" stroke-width="3.5"/>
+ <path d="M98 233Q97 229 99 226M110 233Q111 229 109 226M149 233Q148 229 150 226M161 233Q162 229 160 226" fill="none" stroke-width="2.2"/>
+ <ellipse cx="99" cy="218" rx="6" ry="2.6" fill="#fff" opacity=".35" stroke="none"/><ellipse cx="150" cy="219" rx="5.5" ry="2.4" fill="#fff" opacity=".35" stroke="none"/>
+ <path d="M90 64C80 50 86 34 104 28C97 39 98 50 109 56Z" fill="url(#penumbra-grad-moon)" stroke-width="3.5"/><path d="M87 47Q93 45 99 47" fill="none" stroke="#d09a3e" stroke-width="2"/>
+ <path d="M168 64C178 50 172 34 154 28C161 39 160 50 149 56Z" fill="url(#penumbra-grad-moon)" stroke-width="3.5"/><path d="M171 47Q165 45 159 47" fill="none" stroke="#d09a3e" stroke-width="2"/>
+ <path d="M76 80C64 68 52 62 42 62C40 74 50 94 72 102Z" fill="url(#penumbra-grad-wing)" stroke-width="3"/><path d="M72 92C62 82 54 76 48 72C49 81 57 92 70 97Z" fill="#8c8ce0" stroke="none" opacity=".9"/><use xlink:href="#penumbra-p-spark" transform="translate(58 83) scale(.42)" fill="#ffeaa0" stroke="none"/>
+ <path d="M180 80C192 68 204 62 214 62C216 74 206 94 184 102Z" fill="url(#penumbra-grad-wing)" stroke-width="3"/><path d="M184 92C194 82 202 76 208 72C207 81 199 92 186 97Z" fill="#8c8ce0" stroke="none" opacity=".9"/><use xlink:href="#penumbra-p-spark" transform="translate(198 83) scale(.42)" fill="#ffeaa0" stroke="none"/>
+ <use xlink:href="#penumbra-p-head" fill="url(#penumbra-grad-head)" stroke="none"/>
+ <path clip-path="url(#penumbra-clip-head)" d="M0 0H256V256H0ZM58 92a64 50 0 1 0 128 0a64 50 0 1 0-128 0Z" fill-rule="evenodd" fill="#1e1f52" opacity=".35" stroke="none"/>
+ <path d="M178 108C174 126 158 137 138 140" fill="none" stroke="#c8a8ff" stroke-width="2.5" opacity=".75"/>
+ <ellipse cx="98" cy="66" rx="15" ry="6.5" transform="rotate(-28 98 66)" fill="#fff" opacity=".45" stroke="none"/>
+ <circle cx="116" cy="58" r="2.6" fill="#fff" opacity=".55" stroke="none"/>
+ <g fill="#e8dcff" stroke="none" opacity=".85"><use xlink:href="#penumbra-p-spark" transform="translate(150 66) scale(.5)"/><circle cx="163" cy="74" r="1.4"/><circle cx="141" cy="58" r="1.1"/><circle cx="172" cy="88" r="1"/></g>
+ <use xlink:href="#penumbra-p-head" fill="none" stroke-width="3.5"/>
+ <ellipse cx="88" cy="121" rx="10" ry="6" fill="#ff9aa2" opacity=".6" stroke="none"/>
+ <ellipse cx="160" cy="120" rx="11" ry="6.5" fill="#ff9aa2" opacity=".6" stroke="none"/>
+ <g fill="#f0d8ff" stroke="none"><circle cx="80" cy="112" r="1.8"/><circle cx="86" cy="109" r="1.5"/><circle cx="84" cy="115" r="1.3"/><circle cx="168" cy="111" r="1.8"/><circle cx="174" cy="108" r="1.5"/><circle cx="172" cy="114" r="1.3"/></g>
+ <path d="M117 112v1M128 112v1" stroke="#232766" stroke-width="3"/>
+ <g class="c-eye">
+  <ellipse cx="101" cy="100" rx="13" ry="16" fill="url(#penumbra-grad-iris)" stroke-width="3.5"/>
+  <g class="c-pupil"><ellipse cx="100" cy="98" rx="7" ry="9" fill="#1a1426" stroke="none"/><ellipse cx="96" cy="92" rx="4.6" ry="5.2" fill="#fff" stroke="none"/><circle cx="105" cy="106" r="2.2" fill="#fff" stroke="none"/></g>
+ </g>
+ <g class="c-eye">
+  <ellipse cx="147" cy="99" rx="14.5" ry="17" fill="url(#penumbra-grad-iris)" stroke-width="3.5"/>
+  <g class="c-pupil"><ellipse cx="146" cy="97" rx="7.6" ry="9.6" fill="#1a1426" stroke="none"/><ellipse cx="141.5" cy="90.5" rx="5" ry="5.6" fill="#fff" stroke="none"/><circle cx="151.5" cy="105.5" r="2.4" fill="#fff" stroke="none"/></g>
+ </g>
+ <g class="c-lid" opacity="0">
+  <ellipse cx="101" cy="100" rx="15.5" ry="18.5" fill="url(#penumbra-grad-head)" stroke="none"/>
+  <ellipse cx="147" cy="99" rx="17" ry="19.5" fill="url(#penumbra-grad-head)" stroke="none"/>
+  <path d="M89 101Q101 109 113 101M134 100Q147 109 160 100" fill="none" stroke-width="3.5"/>
+ </g>
+ <g class="c-mouth-neutral"><path d="M114 121Q119 126 124 121Q129 126 134 121" fill="none" stroke-width="3"/><path d="M128 123.5l1.5 4 2-4.5" fill="#fff" stroke-width="1.5"/></g>
+ <g class="c-mouth-happy" opacity="0"><path d="M112 119Q124 121 136 119Q134 135 124 136Q114 135 112 119Z" fill="#7a2638" stroke-width="3"/><path d="M117 131Q124 125 131 131Q128 135 124 135Q120 135 117 131Z" fill="#ff7f94" stroke="none"/></g>
+ <g class="c-mouth-sad" opacity="0"><path d="M115 127Q124 119 133 127" fill="none" stroke-width="3"/></g>
+</g>
+<g class="c-accent" stroke="#3a3a86" stroke-linejoin="round">
+ <circle cx="34" cy="38" r="18" fill="url(#penumbra-grad-glow)" stroke="none"/>
+ <use xlink:href="#penumbra-p-spark" transform="translate(34 38) scale(1.15)" fill="url(#penumbra-grad-moon)" stroke-width="1.8"/>
+ <circle cx="214" cy="42" r="13" fill="url(#penumbra-grad-glow)" stroke="none"/>
+ <use xlink:href="#penumbra-p-spark" transform="translate(214 42) scale(.85)" fill="url(#penumbra-grad-moon)" stroke-width="2.4"/>
+ <use xlink:href="#penumbra-p-spark" transform="translate(30 186) scale(.62)" fill="#f0d8ff" stroke-width="3"/>
+ <circle cx="236" cy="96" r="3" fill="#f0d8ff" stroke-width="1.5"/>
+ <circle cx="190" cy="24" r="2" fill="#ffe48a" stroke-width="1.5"/>
+</g>
+</svg>
