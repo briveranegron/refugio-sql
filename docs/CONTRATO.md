@@ -27,14 +27,14 @@ cuando difieran (este es el recorte del MVP).
 
 ## Reparto de archivos
 
-| Agente | Archivos |
-|---|---|
-| backend | `sandbox/`, `app/Domain/**`, `app/Models/{Chapter,Level,Player,Attempt,LevelProgress}.php`, `app/Http/Controllers/Play/**`, `app/Http/Middleware/EnsurePlayer.php`, `app/Console/Commands/**`, `database/migrations/*_refugio_*`, `routes/play.php` (+ una línea `require` en `routes/web.php`), `bootstrap/app.php` (registro de middleware), `tests/Feature/Play/**`, `tests/Unit/Sql/**` |
-| content | `content/**` |
-| art | `public/criaturas/*.svg`, `public/escenas/*.svg`, `resources/js/game/stage/**`, `resources/js/game/characters/**` |
-| frontend | `resources/js/pages/play/**`, `resources/js/layouts/GameLayout.vue`, `resources/js/game/{sql,editor,results,hints,ui}/**`, `resources/js/app.ts`, `resources/css/game.css` (+ import en `app.css`) |
-| visualizer | `resources/js/game/visualizer/**` |
-| compartido (ya escrito, no cambiar firmas) | `resources/js/game/types.ts`, `resources/js/game/events.ts` |
+| Agente                                     | Archivos                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| backend                                    | `sandbox/`, `app/Domain/**`, `app/Models/{Chapter,Level,Player,Attempt,LevelProgress}.php`, `app/Http/Controllers/Play/**`, `app/Http/Middleware/EnsurePlayer.php`, `app/Console/Commands/**`, `database/migrations/*_refugio_*`, `routes/play.php` (+ una línea `require` en `routes/web.php`), `bootstrap/app.php` (registro de middleware), `tests/Feature/Play/**`, `tests/Unit/Sql/**` |
+| content                                    | `content/**`                                                                                                                                                                                                                                                                                                                                                                                |
+| art                                        | `public/criaturas/*.svg`, `public/escenas/*.svg`, `resources/js/game/stage/**`, `resources/js/game/characters/**`                                                                                                                                                                                                                                                                           |
+| frontend                                   | `resources/js/pages/play/**`, `resources/js/layouts/GameLayout.vue`, `resources/js/game/{sql,editor,results,hints,ui}/**`, `resources/js/app.ts`, `resources/css/game.css` (+ import en `app.css`)                                                                                                                                                                                          |
+| visualizer                                 | `resources/js/game/visualizer/**`                                                                                                                                                                                                                                                                                                                                                           |
+| compartido (ya escrito, no cambiar firmas) | `resources/js/game/types.ts`, `resources/js/game/events.ts`                                                                                                                                                                                                                                                                                                                                 |
 
 ## Dataset `refugio` (content/datasets/refugio/)
 
@@ -71,52 +71,72 @@ Seed visible: ~14–18 criaturas, todas las especies representadas, varias con `
 
 ### Especies originales (fijas; art y content deben usar exactamente estos slugs)
 
-| slug | nombre | elemento | idea visual (original) |
-|---|---|---|---|
-| `musgolin` | Musgolín | planta | bolita de musgo con setitas en la espalda, ojos grandes |
+| slug        | nombre    | elemento | idea visual (original)                                           |
+| ----------- | --------- | -------- | ---------------------------------------------------------------- |
+| `musgolin`  | Musgolín  | planta   | bolita de musgo con setitas en la espalda, ojos grandes          |
 | `chispurra` | Chispurra | tormenta | gato-nubecilla gris que suelta chispitas, cola en zigzag de nube |
-| `brasetera` | Brasetera | fuego | pequeña tetera viviente con brasas dentro y vapor por el pitorro |
-| `gotalina` | Gotalina | agua | medusa con forma de gota que flota, tentáculos cortos |
-| `cantillo` | Cantillo | roca | guijarro tímido con musgo encima y patitas cortas |
-| `sombrilla` | Sombrilla | sombra | murcielaguito-paraguas morado oscuro, ojos que brillan |
-| `plumbrisa` | Plumbrisa | viento | búho-vilano de diente de león que flota |
-| `escarchin` | Escarchín | hielo | erizo pequeño con púas de cristal de hielo azul claro |
+| `brasetera` | Brasetera | fuego    | pequeña tetera viviente con brasas dentro y vapor por el pitorro |
+| `gotalina`  | Gotalina  | agua     | medusa con forma de gota que flota, tentáculos cortos            |
+| `cantillo`  | Cantillo  | roca     | guijarro tímido con musgo encima y patitas cortas                |
+| `sombrilla` | Sombrilla | sombra   | murcielaguito-paraguas morado oscuro, ojos que brillan           |
+| `plumbrisa` | Plumbrisa | viento   | búho-vilano de diente de león que flota                          |
+| `escarchin` | Escarchín | hielo    | erizo pequeño con púas de cristal de hielo azul claro            |
 
 Guía: `lumo` (polilla-farol con abdomen que brilla como un farolillo, alas suaves). No es especie del dataset.
 
 ## Formato de nivel (content/chapters/{NN-slug}/)
 
 `chapter.json`:
-```json
-{ "slug": "c01-recepcion", "position": 1, "title": "La recepción",
-  "intro": "Texto corto…", "zone": "recepcion" }
-```
-`levels/{NN}-{slug}.json` (el slug final del nivel = `{chapterPrefix}-n{NN}-{slug}`, p. ej. `c01-n01-primer-vistazo`):
+
 ```json
 {
-  "slug": "c03-n02-sin-apodo",
-  "position": 2,
-  "type": "write",                       // write | predict | debug
-  "title": "Sin apodo",
-  "concepts": ["is-null"],
-  "dataset": "refugio",
-  "character": "lumo",
-  "briefing": [ { "speaker": "lumo", "mood": "worried", "text": "Algunas criaturas aún no tienen apodo…" } ],
-  "task": "Muestra el `nombre` de las criaturas que todavía no tienen `apodo`.",
-  "starterSql": "",                      // en debug: la consulta rota que hay que arreglar
-  "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },   // by_name | by_position
-  "solution": "SELECT nombre FROM criaturas WHERE apodo IS NULL;",
-  "hints": [ "…vago…", "…más concreto…", "…esqueleto con huecos ___…" ],
-  "predict": { "question": "¿Cuántas filas crees que saldrán?" },   // solo type=predict
-  "visualize": ["from", "where", "select"],    // subconjunto de from|where|select|order|limit
-  "watch": ["eq_null"],                         // códigos de malentendidos a vigilar
-  "success": [ { "speaker": "lumo", "mood": "happy", "text": "¡Eso es!" } ],
-  "tests": {
-    "accept": ["SELECT c.nombre FROM criaturas AS c WHERE c.apodo IS NULL"],
-    "reject": [ { "sql": "SELECT nombre FROM criaturas WHERE apodo = NULL", "expect": "missing_rows" } ]
-  }
+    "slug": "c01-recepcion",
+    "position": 1,
+    "title": "La recepción",
+    "intro": "Texto corto…",
+    "zone": "recepcion"
 }
 ```
+
+`levels/{NN}-{slug}.json` (el slug final del nivel = `{chapterPrefix}-n{NN}-{slug}`, p. ej. `c01-n01-primer-vistazo`):
+
+```json
+{
+    "slug": "c03-n02-sin-apodo",
+    "position": 2,
+    "type": "write", // write | predict | debug
+    "title": "Sin apodo",
+    "concepts": ["is-null"],
+    "dataset": "refugio",
+    "character": "lumo",
+    "briefing": [
+        {
+            "speaker": "lumo",
+            "mood": "worried",
+            "text": "Algunas criaturas aún no tienen apodo…"
+        }
+    ],
+    "task": "Muestra el `nombre` de las criaturas que todavía no tienen `apodo`.",
+    "starterSql": "", // en debug: la consulta rota que hay que arreglar
+    "check": { "mode": "result", "orderMatters": false, "columns": "by_name" }, // by_name | by_position
+    "solution": "SELECT nombre FROM criaturas WHERE apodo IS NULL;",
+    "hints": ["…vago…", "…más concreto…", "…esqueleto con huecos ___…"],
+    "predict": { "question": "¿Cuántas filas crees que saldrán?" }, // solo type=predict
+    "visualize": ["from", "where", "select"], // subconjunto de from|where|select|order|limit
+    "watch": ["eq_null"], // códigos de malentendidos a vigilar
+    "success": [{ "speaker": "lumo", "mood": "happy", "text": "¡Eso es!" }],
+    "tests": {
+        "accept": ["SELECT c.nombre FROM criaturas AS c WHERE c.apodo IS NULL"],
+        "reject": [
+            {
+                "sql": "SELECT nombre FROM criaturas WHERE apodo = NULL",
+                "expect": "missing_rows"
+            }
+        ]
+    }
+}
+```
+
 Moods: `idle`, `happy`, `worried`, `thinking`, `surprised`. Texto: `` `código` `` entre backticks.
 Un nivel nunca exige un concepto no presentado antes (en un nivel previo o en su propio briefing/pistas).
 
@@ -153,12 +173,12 @@ Un nivel nunca exige un concepto no presentado antes (en un nivel previo o en su
 
 ### Rutas (`routes/play.php`, middleware `web` + `EnsurePlayer`; sin login obligatorio)
 
-| Método | URL | Nombre | Respuesta |
-|---|---|---|---|
-| GET | `/refugio` | `play.map` | Inertia `play/Map` con `MapProps` |
-| GET | `/niveles/{slug}` | `play.level` | Inertia `play/Level` con `LevelProps` |
-| POST | `/niveles/{slug}/entregas` | `play.submit` | JSON `SubmitResponse` (throttle 20/min por jugador, 200/min por IP) |
-| POST | `/niveles/{slug}/pistas` | `play.hint` | JSON `HintResponse` (throttle 30/min por jugador) |
+| Método | URL                        | Nombre        | Respuesta                                                           |
+| ------ | -------------------------- | ------------- | ------------------------------------------------------------------- |
+| GET    | `/refugio`                 | `play.map`    | Inertia `play/Map` con `MapProps`                                   |
+| GET    | `/niveles/{slug}`          | `play.level`  | Inertia `play/Level` con `LevelProps`                               |
+| POST   | `/niveles/{slug}/entregas` | `play.submit` | JSON `SubmitResponse` (throttle 20/min por jugador, 200/min por IP) |
+| POST   | `/niveles/{slug}/pistas`   | `play.hint`   | JSON `HintResponse` (throttle 30/min por jugador)                   |
 
 Despliegue: `APP_ENV=production` y `APP_DEBUG=false` en cualquier entorno accesible (con debug, los errores JSON
 incluyen rutas y trazas). Hace falta el scheduler (`php artisan schedule:run` cada minuto) para la purga.

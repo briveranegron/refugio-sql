@@ -1,0 +1,76 @@
+{
+    "slug": "c02-n07-ventanas-de-la-torre",
+    "position": 7,
+    "type": "debug",
+    "title": "Ventanas de la torre",
+    "concepts": ["reading-errors", "text-literal"],
+    "dataset": "refugio",
+    "character": "nimbo",
+    "reveals": [],
+    "briefing": [
+        {
+            "speaker": "lumo",
+            "mood": "worried",
+            "text": "La niebla ya llega a la torre. Hay que cerrar las ventanas y comprobar quién duerme dentro."
+        },
+        {
+            "speaker": "lumo",
+            "mood": "thinking",
+            "text": "Escribí esta consulta a toda prisa y el libro me responde con un error. Creo que se me ha olvidado algo pequeñito… Lee el mensaje de error: suele dar una buena pista."
+        }
+    ],
+    "task": "La consulta del editor debería mostrar `nombre` y `especie` de los dragones cuyo `nido` es `torre`, pero da error. Arréglala.",
+    "starterSql": "SELECT nombre, especie FROM dragones WHERE nido = torre;",
+    "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+    "solution": "SELECT nombre, especie FROM dragones WHERE nido = 'torre';",
+    "hints": [
+        "Lee el error con calma: el libro cree que `torre` es el nombre de una columna.",
+        "Sin comillas, una palabra se interpreta como el nombre de una columna. Para que sea un texto necesita comillas simples, y en minúsculas, como está guardado.",
+        "SELECT nombre, especie FROM dragones WHERE nido = ___torre___;"
+    ],
+    "visualize": ["from", "where", "select"],
+    "watch": [
+        "missing_quotes_text",
+        "double_quotes_text",
+        "case_sensitive_text"
+    ],
+    "success": [
+        {
+            "speaker": "lumo",
+            "mood": "happy",
+            "text": "¡Ahora sí! Chispita, Borrasca y Pelusa, a resguardo en la torre con las ventanas cerradas."
+        },
+        {
+            "speaker": "nimbo",
+            "name": "Borrasca",
+            "mood": "worried",
+            "text": "Soy Borrasca. Antes de cerrar he visto la niebla colarse en la sala del libro… y las páginas se estaban quedando en blanco."
+        },
+        {
+            "speaker": "lumo",
+            "mood": "worried",
+            "text": "Entonces mañana tendremos trabajo. Descansa: vamos a necesitar toda tu luz."
+        }
+    ],
+    "tests": {
+        "accept": [
+            "SELECT nombre, especie FROM dragones WHERE nido = 'torre';",
+            "select nombre, especie from dragones where nido in ('torre')",
+            "SELECT nombre, especie FROM dragones WHERE 'torre' = nido;"
+        ],
+        "reject": [
+            {
+                "sql": "SELECT nombre, especie FROM dragones WHERE nido = torre;",
+                "expect": "syntax"
+            },
+            {
+                "sql": "SELECT nombre, especie FROM dragones WHERE nido = 'Torre';",
+                "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, especie FROM dragones WHERE nombre IN ('Chispita', 'Borrasca', 'Pelusa');",
+                "expect": "hidden_data"
+            }
+        ]
+    }
+}

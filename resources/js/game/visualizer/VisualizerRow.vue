@@ -8,6 +8,8 @@ import type { Verdict } from './trace';
 const props = defineProps<{
     rid: number;
     columns: ColumnView[];
+    /** Species slug of the dragon in this row (drawn next to it). */
+    portrait?: string | null;
     values: SqlValue[];
     verdict: Verdict | null;
     /** Column keys to flag as "this NULL made the condition unknown". */
@@ -58,7 +60,7 @@ const tone = computed(() => {
             :class="tone"
         >
             <span
-                class="viz-badge flex items-center justify-center text-base font-bold"
+                class="viz-badge flex items-center justify-center gap-1 text-base font-bold"
                 role="cell"
                 :class="{
                     'text-rf-moss': verdict === 'pass',
@@ -66,6 +68,15 @@ const tone = computed(() => {
                     'text-rf-null': verdict === 'unknown',
                 }"
             >
+                <img
+                    v-if="portrait"
+                    :src="`/dragones/${portrait}.svg`"
+                    alt=""
+                    width="26"
+                    height="26"
+                    class="viz-portrait"
+                    loading="lazy"
+                />
                 <template v-if="badge">
                     <span aria-hidden="true">{{ badge.icon }}</span>
                     <span class="sr-only">{{ badge.label }}</span>
@@ -95,6 +106,12 @@ const tone = computed(() => {
 </template>
 
 <style scoped>
+.viz-portrait {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+}
+
 .viz-cut-after::after,
 .viz-cut-before::before {
     content: '';

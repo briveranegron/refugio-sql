@@ -1,202 +1,337 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import gsap from 'gsap';
+import { gsap } from 'gsap';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import CharacterStage from '@/game/stage/CharacterStage.vue';
-import type { MapLevel, MapProps } from '@/game/types';
-import ChapterZone from '@/game/ui/map/ChapterZone.vue';
+import { saveContinue } from '@/game/map/continueStore';
+import MapHeader from '@/game/map/MapHeader.vue';
+import {
+    DEFAULT_ANCHORS,
+    sortedChapters,
+    trailStops,
+} from '@/game/map/mapLayout';
+import ValleyMap from '@/game/map/ValleyMap.vue';
+import type { MapProps } from '@/game/types';
+import { setGameChrome } from '@/game/ui/gameChrome';
+import GameIcon from '@/game/ui/GameIcon.vue';
+import { levelTypeLabel } from '@/game/ui/labels';
 import { prefersReducedMotion } from '@/game/ui/motion';
+import StarMeter from '@/game/ui/StarMeter.vue';
 import { levelUrl } from '@/game/ui/urls';
-import { register } from '@/routes';
+
+defineOptions({ inheritAttrs: false });
 
 const props = defineProps<MapProps>();
+
+setGameChrome({
+    title: 'El Valle Bruma',
+    kicker: 'Mapa del refugio',
+    tagColor: 'lantern',
+});
+
+const chapters = computed(() => sortedChapters(props.chapters));
+const stops = computed(() => trailStops(chapters.value, DEFAULT_ANCHORS));
+const next = computed(
+    () => stops.value.find((stop) => stop.status === 'available') ?? null,
+);
 
 const root = ref<HTMLElement | null>(null);
 let ctx: gsap.Context | null = null;
 
-const chapters = computed(() =>
-    [...props.chapters]
-        .sort((a, b) => a.position - b.position)
-        .map((chapter) => ({
-            ...chapter,
-            levels: [...chapter.levels].sort((a, b) => a.position - b.position),
-        })),
-);
-
-const nextLevel = computed<MapLevel | null>(
-    () =>
-        chapters.value
-            .flatMap((chapter) => chapter.levels)
-            .find((level) => level.status === 'available') ?? null,
-);
-
-const progress = computed(() =>
-    props.player.totalLevels > 0
-        ? Math.round((props.player.solved / props.player.totalLevels) * 100)
-        : 0,
-);
-
-const greeting = computed(() => {
-    if (props.player.solved === 0) {
-        return 'Te damos la bienvenida al refugio. Las criaturas guardan sus fichas en una base de datos: sigue las huellas brillantes y aprende a consultarla.';
-    }
-
-    if (!nextLevel.value) {
-        return '¡Has recorrido todas las huellas del refugio! Puedes volver a cualquier nivel para mejorar tus estrellas.';
-    }
-
-    return `¡Buen trabajo! La siguiente huella te espera: «${nextLevel.value.title}».`;
-});
-
 onMounted(() => {
+    saveContinue({
+        slug: next.value?.slug ?? null,
+        title: next.value?.title ?? null,
+        chapterTitle: next.value?.chapterTitle ?? null,
+        position: next.value?.position ?? null,
+        solved: props.player.solved,
+        total: props.player.totalLevels,
+    });
+
     if (!root.value) {
         return;
     }
 
-    const reduced = prefersReducedMotion();
-
     ctx = gsap.context(() => {
-        if (!reduced) {
-            gsap.from('[data-zone]', {
-                y: 40,
-                autoAlpha: 0,
-                duration: 0.6,
-                ease: 'power2.out',
-                stagger: 0.12,
-            });
-            gsap.from('[data-footprint]', {
-                scale: 0.4,
-                autoAlpha: 0,
-                duration: 0.45,
-                ease: 'back.out(2)',
-                stagger: 0.035,
-                delay: 0.25,
-            });
-            gsap.to('[data-glow]', {
-                scale: 1.25,
-                opacity: 0.35,
-                duration: 1.1,
-                ease: 'sine.inOut',
-                repeat: -1,
-                yoyo: true,
-            });
+        if (prefersReducedMotion()) {
+            gsap.from('[data-rise]', { autoAlpha: 0, duration: 0.45 });
+
+            return;
         }
-    }, root.value);
 
-    const next = root.value.querySelector<HTMLElement>('[data-next]');
-    const rect = next?.getBoundingClientRect();
-
-    if (next && rect && rect.top > window.innerHeight) {
-        next.scrollIntoView({
-            block: 'center',
-            behavior: reduced ? 'auto' : 'smooth',
+        gsap.from('[data-rise]', {
+            autoAlpha: 0,
+            y: 28,
+            duration: 0.6,
+            ease: 'power2.out',
+            stagger: 0.12,
         });
-    }
+    }, root.value);
 });
 
 onBeforeUnmount(() => ctx?.revert());
 </script>
 
 <template>
-    <Head title="Mapa del refugio" />
+    <Head title="Mapa del valle" />
 
-    <div ref="root" class="relative isolate overflow-hidden">
-        <div
-            class="absolute inset-0 -z-10 bg-cover bg-top opacity-90 dark:opacity-50"
-            :style="{ backgroundImage: 'url(/escenas/map.svg)' }"
-            aria-hidden="true"
-        />
-        <div
-            class="absolute inset-0 -z-10 bg-gradient-to-b from-rf-bg/30 via-rf-bg/10 to-rf-bg/60"
-            aria-hidden="true"
-        />
+    <div ref="root" class="mp">
+        <h1 class="rf-sr-only">Mapa del Valle Bruma</h1>
 
-        <div
-            class="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-6 sm:px-6 sm:py-10"
-        >
-            <section
-                class="rf-card flex flex-col items-center gap-4 p-4 sm:flex-row sm:items-end sm:p-6"
-                aria-labelledby="map-title"
-            >
-                <div class="w-28 shrink-0 sm:w-32">
-                    <CharacterStage
-                        character="lumo"
-                        :size="128"
-                        fluid
-                        :listen="false"
-                    />
-                </div>
-                <div class="flex w-full flex-col gap-3">
-                    <h1 id="map-title" class="rf-title text-3xl sm:text-4xl">
-                        El Refugio del Valle Bruma
-                    </h1>
-                    <p
-                        class="relative rounded-2xl bg-rf-lantern-soft px-4 py-3 text-base"
-                    >
-                        <span class="font-semibold">Lumo:</span>
-                        {{ greeting }}
-                    </p>
-                    <div class="flex flex-wrap items-center gap-3">
-                        <div class="min-w-48 flex-1">
-                            <div
-                                class="h-3 overflow-hidden rounded-full border-2 border-rf-ink bg-rf-surface-2"
-                                role="progressbar"
-                                :aria-valuenow="player.solved"
-                                aria-valuemin="0"
-                                :aria-valuemax="player.totalLevels"
-                                :aria-label="`Progreso: ${player.solved} de ${player.totalLevels} niveles`"
-                            >
-                                <div
-                                    class="h-full bg-rf-moss transition-[width] duration-700"
-                                    :style="{ width: `${progress}%` }"
-                                />
-                            </div>
-                            <p class="mt-1 text-xs text-rf-ink-soft">
-                                {{ player.solved }} de {{ player.totalLevels }}
-                                niveles resueltos
-                            </p>
-                        </div>
-                        <Link
-                            v-if="nextLevel"
-                            :href="levelUrl(nextLevel.slug)"
-                            class="rf-btn rf-btn-primary"
-                        >
-                            {{ player.solved === 0 ? 'Empezar' : 'Continuar' }}
-                        </Link>
-                    </div>
-                    <p v-if="player.isGuest" class="text-xs text-rf-ink-soft">
-                        Juegas como invitado: tu progreso se guarda en este
-                        navegador.
-                        <Link
-                            :href="register()"
-                            class="font-semibold text-rf-sky underline underline-offset-2"
-                        >
-                            Crea una cuenta
-                        </Link>
-                        para no perderlo.
-                    </p>
-                </div>
-            </section>
-
-            <div class="relative flex flex-col gap-10">
-                <div
-                    class="pointer-events-none absolute inset-y-6 left-1/2 hidden w-0 border-l-4 border-dotted border-rf-ink/20 md:block"
-                    aria-hidden="true"
-                />
-                <ChapterZone
-                    v-for="(chapter, i) in chapters"
-                    :key="chapter.slug"
-                    :chapter="chapter"
-                    :next-slug="nextLevel?.slug ?? null"
-                    :side="i % 2 === 0 ? 'left' : 'right'"
-                />
-                <p
-                    v-if="chapters.length === 0"
-                    class="rf-card p-6 text-center text-rf-ink-soft"
-                >
-                    Todavía no hay zonas abiertas en el refugio.
-                </p>
-            </div>
+        <div data-rise>
+            <MapHeader :player="player" :next="next" />
         </div>
+
+        <section data-rise class="mp__valley" aria-labelledby="valley-title">
+            <h2 id="valley-title" class="rf-sr-only">Camino de farolillos</h2>
+            <ValleyMap
+                v-if="chapters.length > 0"
+                :chapters="chapters"
+                :current-slug="next?.slug ?? null"
+            />
+            <p v-else class="mp__empty rf-hand">
+                Todavía no hay zonas abiertas en el refugio.
+            </p>
+            <p class="mp__keys rf-hand">
+                Con el teclado: <kbd>Tab</kbd> llega al camino y las
+                <kbd>flechas</kbd> recorren los farolillos.
+            </p>
+        </section>
+
+        <!-- The same trail as a plain list (small screens, screen readers,
+             and any level beyond the drawn anchors). -->
+        <details data-rise class="mp__list">
+            <summary>
+                <GameIcon name="clipboard" :size="24" />
+                <span>Lista de encargos</span>
+            </summary>
+            <div class="mp__chapters">
+                <section
+                    v-for="chapter in chapters"
+                    :key="chapter.slug"
+                    class="mp__chapter"
+                    :aria-labelledby="`ch-${chapter.slug}`"
+                >
+                    <h3 :id="`ch-${chapter.slug}`" class="mp__chapter-title">
+                        {{ chapter.title }}
+                    </h3>
+                    <p class="mp__intro">{{ chapter.intro }}</p>
+                    <ol class="mp__levels">
+                        <li
+                            v-for="level in chapter.levels"
+                            :key="level.slug"
+                            class="mp__level"
+                            :class="`mp__level--${level.status}`"
+                        >
+                            <span class="mp__num">{{ level.position }}</span>
+                            <Link
+                                v-if="level.status !== 'locked'"
+                                :href="levelUrl(level.slug)"
+                                class="mp__level-link"
+                            >
+                                {{ level.title }}
+                            </Link>
+                            <span v-else class="mp__level-locked">
+                                {{ level.title }}
+                                <span class="rf-sr-only">(bloqueado)</span>
+                            </span>
+                            <span class="mp__type">{{
+                                levelTypeLabel[level.type]
+                            }}</span>
+                            <StarMeter
+                                v-if="level.status === 'solved'"
+                                :value="level.stars"
+                                :size="16"
+                            />
+                            <GameIcon
+                                v-else-if="level.status === 'locked'"
+                                name="lock"
+                                :size="18"
+                            />
+                            <GameIcon
+                                v-else
+                                name="lantern"
+                                :size="18"
+                                label="Disponible"
+                            />
+                        </li>
+                    </ol>
+                </section>
+            </div>
+        </details>
     </div>
 </template>
+
+<style scoped>
+.mp {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0.75rem 16px 3rem;
+}
+
+.mp__valley {
+    position: relative;
+}
+
+.mp__empty {
+    padding: 2rem;
+    border-radius: 20px;
+    background: var(--paper);
+    text-align: center;
+    font-size: 1.3rem;
+}
+
+.mp__keys {
+    margin-top: 0.6rem;
+    text-align: center;
+    font-size: 1.05rem;
+    color: var(--paper);
+    text-shadow:
+        0 2px 0 var(--ink),
+        0 0 6px rgba(43, 37, 64, 0.85);
+}
+
+.mp__keys kbd {
+    padding: 0 0.35rem;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-code);
+    font-size: 0.8rem;
+    text-shadow: none;
+}
+
+@media (hover: none) {
+    .mp__keys {
+        display: none;
+    }
+}
+
+.mp__list {
+    border: 2.5px solid var(--ink);
+    border-radius: 16px;
+    background-color: var(--paper);
+    background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 22px 22px;
+    box-shadow: 0 4px 0 var(--ink);
+}
+
+.mp__list summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    font-family: var(--font-title);
+    font-weight: 600;
+    font-size: 1.1rem;
+    cursor: pointer;
+    list-style: none;
+}
+
+.mp__list summary::-webkit-details-marker {
+    display: none;
+}
+
+.mp__list summary::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    margin-left: auto;
+    border-right: 3px solid var(--ink);
+    border-bottom: 3px solid var(--ink);
+    transform: rotate(45deg);
+    transition: transform 160ms ease;
+}
+
+.mp__list[open] summary::after {
+    transform: rotate(225deg);
+}
+
+.mp__chapters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem 1.5rem;
+    padding: 0 1rem 1.1rem;
+}
+
+.mp__chapter-title {
+    font-family: var(--font-title);
+    font-weight: 700;
+    font-size: 1.2rem;
+}
+
+.mp__intro {
+    margin: 0.2rem 0 0.5rem;
+    font-size: 0.88rem;
+    color: var(--ink-soft);
+}
+
+.mp__levels {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mp__level {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 36px;
+}
+
+.mp__num {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--lantern);
+    font-family: var(--font-title);
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.mp__level--locked .mp__num {
+    background: var(--paper-3);
+}
+
+.mp__level-link {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: rgba(90, 166, 214, 0.6);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+}
+
+.mp__level-locked {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--ink-soft);
+}
+
+.mp__type {
+    flex: none;
+    font-family: var(--font-handwriting);
+    color: var(--ink-soft);
+}
+
+@media (max-width: 640px) {
+    .mp {
+        gap: 1rem;
+    }
+}
+</style>

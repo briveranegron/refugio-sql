@@ -1,0 +1,86 @@
+{
+    "slug": "c03-n01-apodos-borrados",
+    "position": 1,
+    "type": "write",
+    "title": "Apodos borrados",
+    "concepts": ["is-null"],
+    "dataset": "refugio",
+    "character": "penumbra",
+    "reveals": ["penumbra"],
+    "briefing": [
+        {
+            "speaker": "lumo",
+            "mood": "worried",
+            "text": "La niebla ha pasado por el libro y se ha llevado algunos apodos. Donde antes había un apodo, ahora no hay nada."
+        },
+        {
+            "speaker": "penumbra",
+            "name": "Mora",
+            "mood": "surprised",
+            "text": "Soy Mora. Yo veo muy bien en la oscuridad… ¡y te aseguro que ayer mi apodo estaba aquí!"
+        },
+        {
+            "speaker": "lumo",
+            "mood": "thinking",
+            "text": "Cuando falta un dato, SQL guarda `NULL`. No es cero ni un texto vacío: significa «no se sabe». Y como no se sabe, `apodo = NULL` nunca es verdadero, ni siquiera cuando el apodo falta."
+        },
+        {
+            "speaker": "lumo",
+            "mood": "idle",
+            "text": "Para encontrar los huecos hay una forma especial: `IS NULL`, como en `WHERE apodo IS NULL`. Y para lo contrario, quedarte con las filas que sí tienen el dato, se usa `IS NOT NULL`."
+        }
+    ],
+    "task": "Muestra `nombre` y `especie` de los dragones cuyo `apodo` es NULL.",
+    "starterSql": "",
+    "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+    "solution": "SELECT nombre, especie FROM dragones WHERE apodo IS NULL;",
+    "hints": [
+        "Busca las filas en las que la columna `apodo` no tiene ningún valor.",
+        "Con `= NULL` no saldrá nada: NULL no es igual a nada, ni siquiera a otro NULL. Usa `IS NULL`.",
+        "SELECT nombre, especie FROM dragones WHERE ___ IS ___;"
+    ],
+    "visualize": ["from", "where", "select"],
+    "watch": ["eq_null"],
+    "success": [
+        {
+            "speaker": "lumo",
+            "mood": "happy",
+            "text": "¡Ahí están! Cerilla, Bígaro, Mica, Mora y Cometa: cinco crías sin apodo."
+        },
+        {
+            "speaker": "penumbra",
+            "name": "Mora",
+            "mood": "happy",
+            "text": "Con tu luz y mis ojos de noche, a esta niebla no se le escapa nada."
+        },
+        {
+            "speaker": "lumo",
+            "mood": "worried",
+            "text": "Antes de que se lleve más, hay que poner a salvo los apodos que todavía se leen. Para eso nos servirá `IS NOT NULL`."
+        }
+    ],
+    "tests": {
+        "accept": [
+            "select nombre, especie from dragones where apodo is null",
+            "SELECT d.nombre, d.especie FROM dragones AS d WHERE NOT (d.apodo IS NOT NULL);"
+        ],
+        "reject": [
+            {
+                "sql": "SELECT nombre, especie FROM dragones WHERE apodo = NULL;",
+                "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, especie FROM dragones WHERE apodo = '';",
+                "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, especie FROM dragones WHERE apodo IS NOT NULL;",
+                "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, especie FROM dragones WHERE nombre IN ('Cerilla', 'Bígaro', 'Mica', 'Mora', 'Cometa');",
+                "expect": "hidden_data"
+            }
+        ]
+    }
+}

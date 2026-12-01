@@ -1,57 +1,131 @@
-/* Refugio SQL — game design tokens and a few shared component classes.
-   Imported from app.css. Colors are exposed to Tailwind as `rf-*`. */
+/* Refugio SQL v2 — "Cuaderno de campo del Valle Bruma".
+   Design tokens, surfaces (sky, grid paper, moss cloth) and a few shared
+   classes. Imported from app.css. Tailwind colors are exposed as `rf-*`,
+   fonts as `font-display` (Fredoka), `font-hand` (Patrick Hand),
+   `font-body` (Nunito) and `font-mono` (JetBrains Mono).
+
+   The game is always "dusk in the valley": tokens do NOT change with the
+   app-wide `.dark` class. Motion: only transform/opacity, and every loop
+   stops under prefers-reduced-motion. */
 
 :root {
-    --rf-bg: #fbf5e9; /* parchment */
-    --rf-surface: #fffdf7;
-    --rf-surface-2: #f3ead6;
-    --rf-ink: #2b2540; /* same plum ink used by the art outlines */
-    --rf-ink-soft: #5b536d;
-    --rf-line: #e0d3b8;
-    --rf-moss: #3d7a3b; /* primary action */
-    --rf-moss-soft: #dcefd6;
-    --rf-on-moss: #ffffff;
-    --rf-lantern: #e9a52c; /* Lumo's glow, stars, XP */
-    --rf-lantern-soft: #fdf0cf;
-    --rf-ember: #b8462a; /* errors */
-    --rf-ember-soft: #fbe3da;
-    --rf-sky: #3f6fb0; /* info, links */
-    --rf-sky-soft: #e1ebf8;
-    --rf-plum: #6d4f9a;
-    --rf-null: #7d7590;
-    --rf-code-bg: #f1e7d2;
-    --rf-editor-bg: #fffaf0;
-    --rf-shadow: 0 2px 0 rgb(43 37 64 / 0.12), 0 8px 24px rgb(43 37 64 / 0.08);
-    --rf-radius: 1rem;
-}
+    /* Sky and valley */
+    --sky-1: #2a2350;
+    --sky-2: #4b3f7a;
+    --sky-3: #9b86c9;
+    --dusk: #f3b89a;
+    --mist: #d9cdf0;
 
-.dark {
-    --rf-bg: #1a1726; /* night in the valley */
-    --rf-surface: #242034;
-    --rf-surface-2: #2e2943;
-    --rf-ink: #f4eddf;
-    --rf-ink-soft: #bdb4cc;
-    --rf-line: #3e3757;
-    --rf-moss: #7cc274;
-    --rf-moss-soft: #22361f;
-    --rf-on-moss: #10200e;
-    --rf-lantern: #f5c45e;
-    --rf-lantern-soft: #3a2f17;
-    --rf-ember: #f39373;
-    --rf-ember-soft: #3d221b;
-    --rf-sky: #94bbef;
-    --rf-sky-soft: #1d2a40;
-    --rf-plum: #b79ae0;
-    --rf-null: #a49cb8;
-    --rf-code-bg: #332d48;
-    --rf-editor-bg: #1f1b2e;
-    --rf-shadow: 0 2px 0 rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25);
+    /* Cloth cover and foliage */
+    --moss: #4f7d4a;
+    --moss-dark: #355a35;
+    --leaf: #8fbf6a;
+
+    /* Light */
+    --lantern: #ffc65a;
+    --lantern-deep: #f29a3a;
+    --ember: #e86a4a;
+
+    /* Paper and ink */
+    --paper: #fbf4e4;
+    --paper-2: #f3e8cf;
+    --paper-3: #e9dcbd;
+    --grid: rgba(84, 110, 160, 0.13);
+    --margin-line: rgba(226, 104, 104, 0.55);
+    --ink: #2b2540;
+    --ink-soft: #5b5372;
+    --ink-faint: rgba(43, 37, 64, 0.38);
+
+    /* States */
+    --ok: #4fa36b;
+    --ok-bg: #e6f4e3;
+    --bad: #d9534f;
+    --bad-bg: #fbe3df;
+    --hint: #5aa6d6;
+    --hint-bg: #e2f0fa;
+    --sky-btn: #bfe0f5;
+
+    /* Washi tape (translucent so the grid shows through) */
+    --washi-lantern: rgba(255, 198, 90, 0.82);
+    --washi-mint: rgba(143, 191, 106, 0.78);
+    --washi-lilac: rgba(185, 160, 230, 0.8);
+    --washi-rose: rgba(255, 150, 170, 0.75);
+    --washi-sky: rgba(122, 190, 230, 0.78);
+
+    /* Elements (badges in the bestiary, same hues as the dragons' skin) */
+    --el-fuego: #f7744a;
+    --el-agua: #43c3d0;
+    --el-planta: #7cc95a;
+    --el-tormenta: #8f7ae6;
+    --el-roca: #b8946c;
+    --el-hielo: #8fd3f0;
+    --el-sombra: #5b4a7e;
+    --el-viento: #84cdb8;
+
+    /* Shape */
+    --radius-btn: 14px;
+    --radius-card: 12px;
+    --shadow-hard: 0 4px 0 var(--ink);
+    --shadow-card:
+        0 1px 0 rgba(43, 37, 64, 0.08), 0 12px 24px -10px rgba(30, 18, 60, 0.45);
+    --shadow-float: 0 18px 40px -16px rgba(20, 10, 45, 0.65);
+
+    /* Fonts */
+    --font-title: 'Fredoka', 'Nunito', ui-rounded, system-ui, sans-serif;
+    --font-handwriting: 'Patrick Hand', 'Comic Sans MS', ui-rounded, cursive;
+    --font-text: 'Nunito', ui-rounded, system-ui, sans-serif;
+    --font-code:
+        'JetBrains Mono', ui-monospace, 'Cascadia Code', Menlo, monospace;
+
+    /* ---- v1 aliases (kept so older components render in the new palette) */
+    --rf-bg: var(--paper);
+    --rf-surface: #fffaf0;
+    --rf-surface-2: var(--paper-2);
+    --rf-ink: var(--ink);
+    --rf-ink-soft: var(--ink-soft);
+    --rf-line: var(--paper-3);
+    --rf-moss: var(--moss);
+    --rf-moss-soft: var(--ok-bg);
+    --rf-on-moss: #ffffff;
+    --rf-lantern: var(--lantern);
+    --rf-lantern-soft: #fff1cc;
+    --rf-ember: var(--bad);
+    --rf-ember-soft: var(--bad-bg);
+    --rf-sky: var(--hint);
+    --rf-sky-soft: var(--hint-bg);
+    --rf-plum: var(--sky-2);
+    --rf-null: #8a829e;
+    --rf-code-bg: var(--paper-2);
+    --rf-editor-bg: #fffaf0;
+    --rf-shadow: var(--shadow-card);
+    --rf-radius: var(--radius-card);
 }
 
 @theme inline {
-    --font-display:
-        'Baloo 2', 'Instrument Sans', ui-rounded, system-ui, sans-serif;
+    --font-display: var(--font-title);
+    --font-hand: var(--font-handwriting);
+    --font-body: var(--font-text);
+    --font-mono: var(--font-code);
 
+    --color-rf-sky-1: var(--sky-1);
+    --color-rf-sky-2: var(--sky-2);
+    --color-rf-sky-3: var(--sky-3);
+    --color-rf-dusk: var(--dusk);
+    --color-rf-mist: var(--mist);
+    --color-rf-moss-dark: var(--moss-dark);
+    --color-rf-leaf: var(--leaf);
+    --color-rf-lantern-deep: var(--lantern-deep);
+    --color-rf-paper: var(--paper);
+    --color-rf-paper-2: var(--paper-2);
+    --color-rf-paper-3: var(--paper-3);
+    --color-rf-ok: var(--ok);
+    --color-rf-ok-bg: var(--ok-bg);
+    --color-rf-bad: var(--bad);
+    --color-rf-bad-bg: var(--bad-bg);
+    --color-rf-hint: var(--hint);
+    --color-rf-hint-bg: var(--hint-bg);
+
+    /* v1 names */
     --color-rf-bg: var(--rf-bg);
     --color-rf-surface: var(--rf-surface);
     --color-rf-surface-2: var(--rf-surface-2);
@@ -64,6 +138,7 @@
     --color-rf-lantern: var(--rf-lantern);
     --color-rf-lantern-soft: var(--rf-lantern-soft);
     --color-rf-ember: var(--rf-ember);
+    --color-rf-ember-deco: var(--ember);
     --color-rf-ember-soft: var(--rf-ember-soft);
     --color-rf-sky: var(--rf-sky);
     --color-rf-sky-soft: var(--rf-sky-soft);
@@ -72,24 +147,340 @@
     --color-rf-code-bg: var(--rf-code-bg);
 }
 
+/* The scrollbar keeps its room: filtering a list that stops scrolling
+   must not shift the whole page sideways. */
+html {
+    scrollbar-gutter: stable;
+}
+
+/* ------------------------------------------------------------------ */
+/* Keyframes (transform / opacity only)                                */
+/* ------------------------------------------------------------------ */
+
+@keyframes rf-sway {
+    0%,
+    100% {
+        transform: rotate(-1.6deg);
+    }
+    50% {
+        transform: rotate(1.6deg);
+    }
+}
+
+@keyframes rf-float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+@keyframes rf-twinkle {
+    0%,
+    100% {
+        opacity: 0.35;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+@keyframes rf-pop-in {
+    0% {
+        opacity: 0;
+        transform: scale(0.6) translateY(8px);
+    }
+    60% {
+        opacity: 1;
+        transform: scale(1.06) translateY(0);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes rf-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes rf-wiggle {
+    0%,
+    100% {
+        transform: rotate(0);
+    }
+    25% {
+        transform: rotate(-6deg);
+    }
+    75% {
+        transform: rotate(6deg);
+    }
+}
+
+@keyframes rf-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Surfaces                                                            */
+/* ------------------------------------------------------------------ */
+
 @layer components {
     .rf-game {
-        background-color: var(--rf-bg);
-        color: var(--rf-ink);
+        font-family: var(--font-text);
+        font-weight: 500;
+        color: var(--ink);
+        color-scheme: light;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
     }
+
+    /* Dusk sky behind everything. Painted on fixed pseudo-elements so
+       scrolling never repaints the gradient. */
+    .rf-sky {
+        position: relative;
+        isolation: isolate;
+        background-color: var(--sky-1);
+    }
+
+    .rf-sky::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -2;
+        pointer-events: none;
+        background:
+            radial-gradient(
+                120% 55% at 50% 108%,
+                rgba(243, 184, 154, 0.95) 0%,
+                rgba(243, 184, 154, 0) 60%
+            ),
+            radial-gradient(
+                70% 40% at 12% 92%,
+                rgba(217, 205, 240, 0.55) 0%,
+                rgba(217, 205, 240, 0) 70%
+            ),
+            linear-gradient(
+                180deg,
+                var(--sky-1) 0%,
+                var(--sky-2) 38%,
+                var(--sky-3) 74%,
+                var(--dusk) 100%
+            );
+    }
+
+    /* Tiny stars at the top of the sky, twinkling slowly. */
+    .rf-sky::after {
+        content: '';
+        position: fixed;
+        inset: 0 0 45% 0;
+        z-index: -1;
+        pointer-events: none;
+        background-image:
+            radial-gradient(
+                1.6px 1.6px at 12% 18%,
+                #fff6d8 50%,
+                transparent 51%
+            ),
+            radial-gradient(
+                1.2px 1.2px at 28% 8%,
+                #ffffff 50%,
+                transparent 51%
+            ),
+            radial-gradient(
+                1.8px 1.8px at 46% 22%,
+                #fff3c4 50%,
+                transparent 51%
+            ),
+            radial-gradient(
+                1.2px 1.2px at 63% 11%,
+                #ffffff 50%,
+                transparent 51%
+            ),
+            radial-gradient(
+                1.6px 1.6px at 78% 26%,
+                #fff6d8 50%,
+                transparent 51%
+            ),
+            radial-gradient(
+                1.2px 1.2px at 91% 9%,
+                #ffffff 50%,
+                transparent 51%
+            ),
+            radial-gradient(
+                1.2px 1.2px at 6% 40%,
+                #ffffff 50%,
+                transparent 51%
+            ),
+            radial-gradient(
+                1.4px 1.4px at 37% 44%,
+                #fff6d8 50%,
+                transparent 51%
+            ),
+            radial-gradient(
+                1.2px 1.2px at 85% 47%,
+                #ffffff 50%,
+                transparent 51%
+            );
+        background-size: 560px 340px;
+        opacity: 0.8;
+        animation: rf-twinkle 6s ease-in-out infinite;
+    }
+
+    /* Cream grid paper (notebook pages, cards). */
+    .rf-paper {
+        background-color: var(--paper);
+        background-image:
+            linear-gradient(var(--grid) 1px, transparent 1px),
+            linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+        background-size: 22px 22px;
+        background-position: -1px -1px;
+        color: var(--ink);
+    }
+
+    /* Grid paper with the red notebook margin on the left. */
+    .rf-paper-margin {
+        background-image:
+            linear-gradient(
+                90deg,
+                transparent var(--margin-x, 40px),
+                var(--margin-line) var(--margin-x, 40px),
+                var(--margin-line) calc(var(--margin-x, 40px) + 2px),
+                transparent calc(var(--margin-x, 40px) + 2px)
+            ),
+            linear-gradient(var(--grid) 1px, transparent 1px),
+            linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+        background-size:
+            100% 100%,
+            22px 22px,
+            22px 22px;
+    }
+
+    /* Plain cardstock (no grid): stickers, tags, polaroids. */
+    .rf-cardstock {
+        background-color: #fffaf0;
+        color: var(--ink);
+    }
+
+    /* Moss-green cloth cover with a stitched border. */
+    .rf-cloth {
+        position: relative;
+        border-radius: 22px;
+        background-color: var(--moss);
+        background-image:
+            repeating-linear-gradient(
+                45deg,
+                rgba(255, 255, 255, 0.05) 0 2px,
+                transparent 2px 5px
+            ),
+            repeating-linear-gradient(
+                -45deg,
+                rgba(0, 0, 0, 0.06) 0 2px,
+                transparent 2px 5px
+            ),
+            radial-gradient(
+                120% 90% at 30% 10%,
+                rgba(143, 191, 106, 0.35),
+                transparent 60%
+            );
+        box-shadow:
+            inset 0 0 0 3px var(--moss-dark),
+            inset 0 3px 0 4px rgba(255, 255, 255, 0.07),
+            var(--shadow-float);
+    }
+
+    .rf-cloth::before {
+        content: '';
+        position: absolute;
+        inset: 8px;
+        border-radius: 16px;
+        border: 2px dashed rgba(255, 244, 214, 0.38);
+        pointer-events: none;
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* Type                                                              */
+    /* ---------------------------------------------------------------- */
 
     .rf-title {
-        font-family: var(--font-display);
+        font-family: var(--font-title);
         font-weight: 700;
-        line-height: 1.15;
-        letter-spacing: -0.01em;
+        line-height: 1.1;
+        letter-spacing: 0.005em;
     }
 
+    /* Chunky outlined title for the sky (logo, zone names). */
+    .rf-title-outline {
+        font-family: var(--font-title);
+        font-weight: 700;
+        line-height: 1.05;
+        color: var(--paper);
+        text-shadow:
+            2.5px 0 0 var(--ink),
+            -2.5px 0 0 var(--ink),
+            0 2.5px 0 var(--ink),
+            0 -2.5px 0 var(--ink),
+            1.8px 1.8px 0 var(--ink),
+            -1.8px 1.8px 0 var(--ink),
+            1.8px -1.8px 0 var(--ink),
+            -1.8px -1.8px 0 var(--ink),
+            0 5px 0 var(--ink);
+    }
+
+    .rf-hand {
+        font-family: var(--font-handwriting);
+        font-weight: 400;
+        letter-spacing: 0.01em;
+    }
+
+    .rf-eyebrow {
+        font-family: var(--font-title);
+        font-weight: 600;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+    }
+
+    .rf-code {
+        font-family: var(--font-code);
+        font-size: 0.88em;
+        font-weight: 600;
+        padding: 0.05em 0.4em;
+        border-radius: 6px;
+        background-color: var(--paper-2);
+        box-shadow: inset 0 0 0 1.5px rgba(43, 37, 64, 0.18);
+        color: var(--ink);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    /* Narration in the diary (italic with a side rule). */
+    .rf-narration {
+        font-style: italic;
+        color: var(--ink-soft);
+        border-left: 3px solid var(--sky-3);
+        padding-left: 0.85rem;
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* v1 helpers, restyled                                              */
+    /* ---------------------------------------------------------------- */
+
     .rf-card {
-        background-color: var(--rf-surface);
-        border: 2px solid var(--rf-line);
-        border-radius: var(--rf-radius);
-        box-shadow: var(--rf-shadow);
+        background-color: #fffaf0;
+        border: 2.5px solid var(--ink);
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow-card);
     }
 
     .rf-btn {
@@ -99,29 +490,30 @@
         gap: 0.5rem;
         min-height: 2.75rem;
         padding: 0.5rem 1.1rem;
-        border-radius: 999px;
-        border: 2px solid var(--rf-ink);
-        font-family: var(--font-display);
+        border-radius: var(--radius-btn);
+        border: 3px solid var(--ink);
+        font-family: var(--font-title);
         font-weight: 600;
         font-size: 1rem;
         line-height: 1;
-        background-color: var(--rf-surface);
-        color: var(--rf-ink);
-        box-shadow: 0 3px 0 var(--rf-ink);
+        background-color: var(--paper);
+        color: var(--ink);
+        box-shadow: var(--shadow-hard);
         transition:
-            transform 120ms ease,
-            box-shadow 120ms ease,
-            background-color 120ms ease;
+            transform 110ms ease,
+            box-shadow 110ms ease,
+            background-color 110ms ease;
         cursor: pointer;
     }
 
     .rf-btn:hover:not(:disabled) {
-        background-color: var(--rf-surface-2);
+        transform: translateY(-1px);
+        box-shadow: 0 5px 0 var(--ink);
     }
 
     .rf-btn:active:not(:disabled) {
-        transform: translateY(2px);
-        box-shadow: 0 1px 0 var(--rf-ink);
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 var(--ink);
     }
 
     .rf-btn:disabled {
@@ -129,46 +521,16 @@
         cursor: not-allowed;
     }
 
-    .rf-btn-primary {
-        background-color: var(--rf-moss);
-        color: var(--rf-on-moss);
-    }
-
-    .rf-btn-primary:hover:not(:disabled) {
-        background-color: color-mix(in oklab, var(--rf-moss) 88%, black);
-    }
-
+    .rf-btn-primary,
     .rf-btn-lantern {
-        background-color: var(--rf-lantern);
-        color: #2b2540;
-    }
-
-    .rf-btn-lantern:hover:not(:disabled) {
-        background-color: color-mix(in oklab, var(--rf-lantern) 88%, black);
+        background-color: var(--lantern);
+        color: var(--ink);
     }
 
     .rf-btn-ghost {
         border-color: transparent;
         box-shadow: none;
         background-color: transparent;
-    }
-
-    .rf-code {
-        font-family:
-            ui-monospace, 'Cascadia Code', 'Fira Code', Menlo, monospace;
-        font-size: 0.9em;
-        padding: 0.05em 0.35em;
-        border-radius: 0.35em;
-        background-color: var(--rf-code-bg);
-        color: var(--rf-ink);
-        white-space: pre-wrap;
-    }
-
-    /* Visible focus everywhere inside the game */
-    .rf-game :focus-visible {
-        outline: 3px solid var(--rf-sky);
-        outline-offset: 2px;
-        border-radius: 0.4rem;
     }
 
     .rf-sr-only {
@@ -182,15 +544,30 @@
         white-space: nowrap;
         border: 0;
     }
+
+    /* Visible focus everywhere inside the game (works on sky and paper). */
+    .rf-game :focus-visible {
+        outline: 3px solid var(--hint);
+        outline-offset: 3px;
+    }
+
+    .rf-game ::selection {
+        background: rgba(255, 198, 90, 0.55);
+        color: var(--ink);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .rf-sky::after {
+        animation: none;
+    }
+
+    /* Safety net: ambient CSS loops stop; one-shot fades end instantly. */
     .rf-game *,
     .rf-game *::before,
     .rf-game *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
 }

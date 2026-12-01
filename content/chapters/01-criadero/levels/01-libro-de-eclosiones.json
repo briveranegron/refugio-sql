@@ -1,0 +1,77 @@
+{
+    "slug": "c01-n01-libro-de-eclosiones",
+    "position": 1,
+    "type": "write",
+    "title": "El libro de eclosiones",
+    "concepts": ["select-from"],
+    "dataset": "refugio",
+    "character": "brasilla",
+    "reveals": ["brasilla"],
+    "briefing": [
+        {
+            "speaker": "lumo",
+            "mood": "happy",
+            "text": "¡Hola! Te damos la bienvenida al refugio del Valle Bruma. Soy Lumo, una polilla-farol: de noche ilumino el criadero para que ningún huevo pase frío."
+        },
+        {
+            "speaker": "brasilla",
+            "name": "Cerilla",
+            "mood": "surprised",
+            "text": "¡Grr… digo, hola! Soy Cerilla, la brasilla más pequeña del criadero. ¿Ya salgo en el libro?"
+        },
+        {
+            "speaker": "lumo",
+            "mood": "idle",
+            "text": "Todo lo que sabemos de las crías está en una tabla llamada `dragones`. Cada fila es un dragón y cada columna, un dato sobre él: su nombre, su especie, su edad…"
+        },
+        {
+            "speaker": "lumo",
+            "mood": "thinking",
+            "text": "Para preguntarle cosas al libro usamos SQL. `SELECT` dice qué columnas quieres ver y `FROM`, de qué tabla. El asterisco `*` significa «todas las columnas»."
+        }
+    ],
+    "task": "Muestra todas las columnas de todos los dragones de la tabla `dragones`.",
+    "starterSql": "",
+    "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+    "solution": "SELECT * FROM dragones;",
+    "hints": [
+        "Quieres ver el libro completo, sin dejar fuera ninguna columna ni ninguna fila.",
+        "Después de `SELECT` va lo que quieres ver (el `*` lo trae todo) y después de `FROM`, el nombre de la tabla.",
+        "SELECT ___ FROM ___;"
+    ],
+    "visualize": ["from", "select"],
+    "watch": [],
+    "success": [
+        {
+            "speaker": "lumo",
+            "mood": "happy",
+            "text": "¡Ahí están las 18 crías! Desde Grava, la cría de geodo que ya pasa de los 16 kilos, hasta Cometa, la cría de vilano de 2 meses que no llega ni a medio kilo."
+        },
+        {
+            "speaker": "brasilla",
+            "name": "Cerilla",
+            "mood": "happy",
+            "text": "¡Y yo estoy en la fila 3! Cerilla, brasilla, pradera… ¡Qué importante me siento!"
+        },
+        {
+            "speaker": "lumo",
+            "mood": "idle",
+            "text": "Fíjate en las columnas: `nombre`, `especie`, `nido`, `apodo`… Las vas a usar muchísimo a partir de ahora."
+        }
+    ],
+    "tests": {
+        "accept": [
+            "select * from dragones",
+            "SELECT id, nombre, especie, edad_meses, peso_kg, salud, nido, apodo, llegada FROM dragones;",
+            "SELECT d.* FROM dragones AS d;"
+        ],
+        "reject": [
+            { "sql": "SELECT nombre FROM dragones;", "expect": "columns" },
+            { "sql": "SELECT * FROM especies;", "expect": "columns" },
+            {
+                "sql": "SELECT * FROM dragones WHERE id <= 18;",
+                "expect": "hidden_data"
+            }
+        ]
+    }
+}

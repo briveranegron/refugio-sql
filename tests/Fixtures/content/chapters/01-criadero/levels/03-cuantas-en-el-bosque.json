@@ -1,0 +1,42 @@
+{
+    "slug": "c01-n03-cuantas-en-el-bosque",
+    "position": 3,
+    "type": "predict",
+    "title": "¿Cuántas en el bosque?",
+    "concepts": ["where"],
+    "dataset": "refugio",
+    "character": "lumo",
+    "briefing": [
+        {
+            "speaker": "lumo",
+            "mood": "thinking",
+            "text": "Antes de ejecutar, piensa cuántas filas saldrán."
+        }
+    ],
+    "task": "Muestra el `nombre` de los dragones del nido `'bosque'`.",
+    "starterSql": "SELECT nombre FROM dragones WHERE nido = 'bosque';",
+    "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+    "solution": "SELECT nombre FROM dragones WHERE nido = 'bosque';",
+    "hints": ["Cuenta los dragones cuyo nido es bosque."],
+    "predict": { "question": "¿Cuántas filas crees que saldrán?" },
+    "visualize": ["from", "where", "select"],
+    "watch": [
+        "missing_quotes_text",
+        "double_quotes_text",
+        "case_sensitive_text"
+    ],
+    "success": [{ "speaker": "lumo", "mood": "happy", "text": "¡Bien visto!" }],
+    "tests": {
+        "accept": [],
+        "reject": [
+            {
+                "sql": "SELECT nombre FROM dragones WHERE nido = bosque",
+                "expect": "syntax"
+            },
+            {
+                "sql": "SELECT nombre FROM dragones WHERE nido = 'Bosque'",
+                "expect": "missing_rows"
+            }
+        ]
+    }
+}

@@ -40,7 +40,7 @@ enum Misconception: string
             self::LikeWithoutWildcard => '`LIKE` sin `%` ni `_` busca el texto exacto, casi como `=`. '
                 .'Usa `%` para «cualquier cosa», por ejemplo `LIKE \'Bru%\'`.',
             self::CaseSensitiveText => 'Con `=`, `\'bruma\'` y `\'Bruma\'` son textos distintos. Escribe el texto '
-                .'exactamente como aparece en los datos (míralo con `SELECT DISTINCT corral FROM criaturas`).',
+                .'exactamente como aparece en los datos (míralo con `SELECT DISTINCT` sobre esa columna).',
         };
     }
 

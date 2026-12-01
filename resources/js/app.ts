@@ -12,8 +12,10 @@ void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
+            // Full-screen valley cover: transparent bar with sound + sign in.
             case name === 'Welcome':
-                return null;
+                return [GameLayout, { variant: 'cover' }];
+            // Map, level, manual, bestiary: sky + top bar (setGameChrome()).
             case name.startsWith('play/'):
                 return GameLayout;
             case name.startsWith('auth/'):
@@ -34,11 +36,12 @@ void createInertiaApp({
         });
     },
     progress: {
-        color: '#e9a52c',
+        color: '#ffc65a',
     },
 });
 
-// This will set light / dark mode on page load...
+// Light / dark mode for the account pages (the game always uses its own
+// dusk palette and ignores it)...
 initializeTheme();
 
 // This will listen for flash toast data from the server...

@@ -11,6 +11,16 @@ class PlayPagesTest extends TestCase
 {
     use PlaysFixtureLevels, RefreshDatabase;
 
+    private const NEW_PLAYER = [
+        'xp' => 0,
+        'solved' => 0,
+        'totalLevels' => 4,
+        'isGuest' => true,
+        'rank' => ['key' => 'semilla', 'title' => 'Semilla', 'nextAt' => 60],
+        'discovered' => 0,
+        'totalSpecies' => 5,
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -26,8 +36,9 @@ class PlayPagesTest extends TestCase
 
         $this->assertPage($response, 'play/Map')
             ->has('chapters', 2)
-            ->where('chapters.0.slug', 'c01-recepcion')
-            ->where('chapters.0.zone', 'recepcion')
+            ->where('chapters.0.slug', 'c01-criadero')
+            ->where('chapters.0.zone', 'criadero')
+            ->where('chapters.1.zone', 'nidos')
             ->has('chapters.0.levels', 3)
             ->where('chapters.0.levels.0', [
                 'slug' => 'c01-n01-primer-vistazo',
@@ -39,7 +50,7 @@ class PlayPagesTest extends TestCase
             ])
             ->where('chapters.0.levels.1.status', 'locked')
             ->where('chapters.1.levels.0.status', 'locked')
-            ->where('player', ['xp' => 0, 'solved' => 0, 'totalLevels' => 4, 'isGuest' => true]);
+            ->where('player', self::NEW_PLAYER);
 
         $this->assertNoSecrets($response->json('props'), array_values(self::SOLUTIONS));
     }
@@ -49,7 +60,7 @@ class PlayPagesTest extends TestCase
         $response = $this->inertiaGet(route('play.map'));
 
         $this->assertPage($response, 'play/Map')
-            ->where('player', ['xp' => 0, 'solved' => 0, 'totalLevels' => 4, 'isGuest' => true]);
+            ->where('player', self::NEW_PLAYER);
     }
 
     public function test_solving_a_level_unlocks_the_next_one(): void
@@ -74,7 +85,7 @@ class PlayPagesTest extends TestCase
         $response = $this->inertiaGet(route('play.level', 'c01-n02-sin-apodo'));
 
         $this->assertPage($response, 'play/Level')
-            ->has('level', 14)
+            ->has('level', 15)
             ->where('level.slug', 'c01-n02-sin-apodo')
             ->where('level.type', 'write')
             ->where('level.concepts', ['is-null'])
@@ -85,10 +96,14 @@ class PlayPagesTest extends TestCase
             ->where('level.visualize', ['from', 'where', 'select'])
             ->where('level.hintsTotal', 3)
             ->where('level.predict', null)
-            ->where('level.chapter', ['slug' => 'c01-recepcion', 'title' => 'La recepción', 'position' => 1])
+            ->where('level.chapter', ['slug' => 'c01-criadero', 'title' => 'El criadero', 'position' => 1])
             ->where('level.position', 2)
-            ->has('dataset', 2)
-            ->where('dataset.tables.1.name', 'criaturas')
+            ->where('level.zone', 'criadero')
+            ->has('dataset', 3)
+            ->has('dataset.lookup', 6)
+            ->where('dataset.lookup.0', ['id' => 1, 'nombre' => 'Bruma', 'especie' => 'musgario'])
+            ->where('dataset.lookup.5', ['id' => 6, 'nombre' => 'Rayo', 'especie' => 'nimbo'])
+            ->where('dataset.tables.1.name', 'dragones')
             ->where('dataset.tables.1.columns.0', ['name' => 'id', 'type' => 'INTEGER'])
             ->where('hints', [])
             ->where('progress', ['status' => 'available', 'stars' => 0, 'hintsUsed' => 0, 'predicted' => null])

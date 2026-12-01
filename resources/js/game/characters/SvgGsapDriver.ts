@@ -1,28 +1,15 @@
 import { gsap } from 'gsap';
 import type { CharacterDriver, CharacterState } from '../types';
-import { loadSvg } from './svgLoader';
+import { accentMotion, WHOLE_ACCENT } from './accentMotion';
+import type { DragonElement } from './catalog';
+import { buildRig } from './rig';
+import type { Mouth, Rig } from './rig';
+import { loadDecorativeSvg } from './svgLoader';
 
 export type CharacterTrigger = Parameters<CharacterDriver['fire']>[0];
 
-type Mouth = 'neutral' | 'happy' | 'sad';
 type Anim = gsap.core.Animation;
 
-/** Live handles into one inlined character SVG (classes defined in docs/CONTRATO.md). */
-type Rig = {
-    svg: SVGSVGElement;
-    /** Wrapper created at mount: jumps, tilts and squash happen here. */
-    pose: SVGGElement;
-    /** `.c-body`: only breathes, so it never fights the pose. */
-    body: Element;
-    shadow: Element | null;
-    eyes: Element[];
-    pupils: Element[];
-    lids: Element[];
-    mouths: Record<Mouth, Element[]>;
-    accents: SVGElement[];
-};
-
-const SVG_NS = 'http://www.w3.org/2000/svg';
 const BOTTOM = '50% 100%';
 const CENTER = '50% 50%';
 const NEUTRAL_POSE = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
@@ -36,51 +23,20 @@ const STATE_MOUTH: Record<CharacterState, Mouth> = {
     surprised: 'happy',
 };
 
-function all(root: ParentNode, selector: string): Element[] {
-    return Array.from(root.querySelectorAll(selector));
-}
-
-function buildRig(svg: SVGSVGElement): Rig {
-    const shadow = svg.querySelector('.c-shadow');
-    let body = svg.querySelector('.c-body');
-
-    if (!body) {
-        // Art without a .c-body group: wrap everything except the shadow.
-        body = document.createElementNS(SVG_NS, 'g');
-        Array.from(svg.childNodes)
-            .filter(
-                (node) => node !== shadow && !(node instanceof SVGTitleElement),
-            )
-            .forEach((node) => body!.appendChild(node));
-        svg.appendChild(body);
-    }
-
-    const pose = document.createElementNS(SVG_NS, 'g');
-    body.replaceWith(pose);
-    pose.appendChild(body);
-
-    return {
-        svg,
-        pose,
-        body,
-        shadow,
-        eyes: all(svg, '.c-eye'),
-        pupils: all(svg, '.c-pupil'),
-        lids: all(svg, '.c-lid'),
-        mouths: {
-            neutral: all(svg, '.c-mouth-neutral'),
-            happy: all(svg, '.c-mouth-happy'),
-            sad: all(svg, '.c-mouth-sad'),
-        },
-        accents: all(svg, '.c-accent').filter(
-            (el): el is SVGElement => el instanceof SVGElement,
-        ),
-    };
-}
+/** How fast tail and idle wings move in each state (1 = calm). */
+const STATE_ENERGY: Record<CharacterState, number> = {
+    idle: 1,
+    thinking: 0.7,
+    talking: 1.3,
+    happy: 2.4,
+    confused: 0.5,
+    surprised: 1.8,
+};
 
 /**
- * CharacterDriver that inlines a layered SVG and animates it with GSAP.
- * One gsap.context per instance, so destroy() reverts everything it created.
+ * CharacterDriver that inlines a layered dragon SVG and animates it with GSAP:
+ * breathing, wing flutter (or flight), tail wag, blinking, an element accent and
+ * one-shot reactions. One gsap.context per instance, so destroy() reverts it all.
  */
 export class SvgGsapDriver implements CharacterDriver {
     private host: HTMLElement | null = null;
@@ -88,38 +44,40 @@ export class SvgGsapDriver implements CharacterDriver {
     private ctx: gsap.Context | null = null;
     private state: CharacterState = 'idle';
     private reduced = false;
+    private paused = false;
+    private flying = false;
+    private bursting = false;
     private destroyed = false;
     private mouth: Mouth = 'neutral';
 
     private ambient: Anim[] = [];
+    private wings: Anim[] = [];
+    private tail: Anim | null = null;
     private stateAnim: Anim | null = null;
     private reaction: Anim | null = null;
     private blinkCall: Anim | null = null;
     private blinkAnim: Anim | null = null;
     private talkCall: Anim | null = null;
+    private burstCall: Anim | null = null;
 
-    constructor(private readonly src: string) {}
+    constructor(
+        private readonly src: string,
+        private readonly element: DragonElement | null = null,
+    ) {}
 
     async mount(el: HTMLElement): Promise<void> {
-        const svg = await loadSvg(this.src);
+        const svg = await loadDecorativeSvg(this.src);
 
         if (this.destroyed) {
             return;
         }
 
-        svg.querySelector('title')?.remove();
-        svg.removeAttribute('role');
-        svg.removeAttribute('aria-label');
-        svg.setAttribute('aria-hidden', 'true');
-        svg.setAttribute('focusable', 'false');
-        svg.setAttribute('width', '100%');
-        svg.setAttribute('height', '100%');
-        svg.style.display = 'block';
-        svg.style.overflow = 'visible';
-
         el.replaceChildren(svg);
         this.host = el;
-        this.rig = buildRig(svg);
+        this.rig = buildRig(
+            svg,
+            this.element !== null && WHOLE_ACCENT.has(this.element),
+        );
         this.ctx = gsap.context(() => {}, svg);
 
         this.add(() => {
@@ -127,6 +85,7 @@ export class SvgGsapDriver implements CharacterDriver {
             gsap.set(rig.pose, { transformOrigin: BOTTOM });
             gsap.set(rig.pupils, { transformOrigin: CENTER });
             gsap.set(rig.mouths.happy, { transformOrigin: CENTER });
+
             if (rig.shadow) {
                 gsap.set(rig.shadow, { transformOrigin: CENTER });
             }
@@ -134,6 +93,10 @@ export class SvgGsapDriver implements CharacterDriver {
 
         this.startAmbient();
         this.applyState(this.state, true);
+
+        if (this.paused) {
+            this.forEachAnim((anim) => anim.pause());
+        }
     }
 
     setState(state: CharacterState): void {
@@ -146,13 +109,17 @@ export class SvgGsapDriver implements CharacterDriver {
 
         this.state = state;
 
-        if (this.rig) {
+        if (this.rig && !this.paused) {
             this.applyState(state);
         }
     }
 
+    getState(): CharacterState {
+        return this.state;
+    }
+
     fire(trigger: CharacterTrigger): void {
-        if (!this.rig) {
+        if (!this.rig || this.paused) {
             return;
         }
 
@@ -169,6 +136,78 @@ export class SvgGsapDriver implements CharacterDriver {
             this.applyState(this.state);
         });
         this.reaction = timeline;
+    }
+
+    /** Fast wing beats while travelling through the air. */
+    setFlying(flying: boolean): void {
+        if (flying === this.flying) {
+            return;
+        }
+
+        this.flying = flying;
+
+        if (this.rig && !this.reduced) {
+            this.startWings();
+        }
+    }
+
+    /** Squash on touching the ground after a fall or a flight. */
+    land(): void {
+        if (!this.rig || this.reduced || this.paused) {
+            return;
+        }
+
+        const { pose, shadow } = this.rig;
+        const tl = this.add(() => {
+            const timeline = gsap
+                .timeline()
+                .to(pose, {
+                    scaleX: 1.14,
+                    scaleY: 0.86,
+                    y: 0,
+                    duration: 0.08,
+                    ease: 'power1.out',
+                })
+                .to(pose, {
+                    scaleX: 1,
+                    scaleY: 1,
+                    duration: 0.55,
+                    ease: 'elastic.out(1, 0.4)',
+                });
+
+            if (shadow) {
+                timeline.fromTo(
+                    shadow,
+                    { scale: 0.7 },
+                    { scale: 1, duration: 0.3, ease: 'power2.out' },
+                    0,
+                );
+            }
+
+            return timeline;
+        });
+        this.reaction?.kill();
+        this.reaction = tl;
+        tl.eventCallback('onComplete', () => {
+            this.reaction = null;
+        });
+    }
+
+    /** Glance towards a direction (-1..1 on each axis); 0, 0 looks ahead. */
+    look(x: number, y = 0): void {
+        if (!this.rig || this.reduced) {
+            return;
+        }
+
+        const pupils = this.rig.pupils;
+        this.add(() =>
+            gsap.to(pupils, {
+                x: gsap.utils.clamp(-1, 1, x) * 4,
+                y: gsap.utils.clamp(-1, 1, y) * 3,
+                duration: 0.2,
+                overwrite: 'auto',
+            }),
+        );
     }
 
     setReducedMotion(reduced: boolean): void {
@@ -190,11 +229,32 @@ export class SvgGsapDriver implements CharacterDriver {
         this.applyState(this.state, true);
     }
 
+    /** Freezes every animation (scene off-screen); resumes where it was. */
+    setPaused(paused: boolean): void {
+        if (paused === this.paused) {
+            return;
+        }
+
+        this.paused = paused;
+
+        if (!this.rig) {
+            return;
+        }
+
+        if (paused) {
+            this.forEachAnim((anim) => anim.pause());
+        } else {
+            this.forEachAnim((anim) => anim.resume());
+            this.applyState(this.state);
+        }
+    }
+
     destroy(): void {
         this.destroyed = true;
         this.blinkCall?.kill();
         this.blinkAnim?.kill();
         this.talkCall?.kill();
+        this.burstCall?.kill();
         this.ctx?.revert();
         this.ctx = null;
         this.host?.replaceChildren();
@@ -207,6 +267,20 @@ export class SvgGsapDriver implements CharacterDriver {
     /** Runs GSAP calls inside this instance's context so revert() cleans them up. */
     private add<T>(fn: () => T): T {
         return this.ctx ? this.ctx.add(fn) : fn();
+    }
+
+    private forEachAnim(fn: (anim: Anim) => void): void {
+        [
+            ...this.ambient,
+            ...this.wings,
+            this.tail,
+            this.stateAnim,
+            this.reaction,
+            this.blinkCall,
+            this.blinkAnim,
+            this.talkCall,
+            this.burstCall,
+        ].forEach((anim) => anim && fn(anim));
     }
 
     private setMouth(mouth: Mouth, duration = 0, small = false): void {
@@ -229,113 +303,39 @@ export class SvgGsapDriver implements CharacterDriver {
         }
 
         const rig = this.rig!;
-        const random = gsap.utils.random;
 
-        this.ambient = this.add(() => {
-            const anims: Anim[] = [
-                gsap.to(rig.body, {
-                    scaleY: 1.025,
-                    scaleX: 0.99,
-                    transformOrigin: BOTTOM,
-                    duration: 1.75,
-                    ease: 'sine.inOut',
-                    yoyo: true,
-                    repeat: -1,
-                }),
-            ];
+        this.ambient = this.add(() => [
+            gsap.to(rig.body, {
+                scaleY: 1.025,
+                scaleX: 0.99,
+                transformOrigin: BOTTOM,
+                duration: 1.75,
+                ease: 'sine.inOut',
+                yoyo: true,
+                repeat: -1,
+            }),
+            ...accentMotion(this.element, rig.accentParts),
+        ]);
 
-            for (const el of rig.accents) {
-                const transformOrigin = el.dataset.origin ?? BOTTOM;
-                const common = {
-                    transformOrigin,
-                    ease: 'sine.inOut',
-                    yoyo: true,
-                    repeat: -1,
-                    delay: random(0, 1),
-                };
+        if (rig.tail) {
+            const tail = rig.tail;
+            this.tail = this.add(() =>
+                gsap.fromTo(
+                    tail,
+                    { rotation: -4 },
+                    {
+                        rotation: 6,
+                        transformOrigin: '0% 100%',
+                        duration: 1.3,
+                        ease: 'sine.inOut',
+                        yoyo: true,
+                        repeat: -1,
+                    },
+                ),
+            );
+        }
 
-                switch (el.dataset.motion) {
-                    case 'flap':
-                        anims.push(
-                            gsap.to(el, {
-                                ...common,
-                                scaleX: 0.86,
-                                duration: random(0.8, 1.1),
-                            }),
-                        );
-                        break;
-                    case 'float':
-                        anims.push(
-                            gsap.to(el, {
-                                ...common,
-                                y: -7,
-                                opacity: 0.65,
-                                duration: random(1.4, 2),
-                            }),
-                        );
-                        break;
-                    case 'flicker':
-                        anims.push(
-                            gsap.to(el, {
-                                ...common,
-                                yoyo: false,
-                                scale: 'random(0.88, 1.15)',
-                                opacity: 'random(0.7, 1)',
-                                duration: 0.35,
-                                repeatRefresh: true,
-                            }),
-                        );
-                        break;
-                    case 'twinkle':
-                        anims.push(
-                            gsap.to(el, {
-                                ...common,
-                                scale: 1.08,
-                                opacity: 0.75,
-                                duration: random(1, 1.6),
-                            }),
-                        );
-                        break;
-                    case 'bob':
-                        anims.push(
-                            gsap.to(el, {
-                                ...common,
-                                y: -3,
-                                rotation: 2,
-                                duration: random(0.9, 1.3),
-                            }),
-                        );
-                        break;
-                    case 'glow':
-                        anims.push(
-                            gsap.to(el, {
-                                ...common,
-                                scale: 1.08,
-                                opacity: 0.7,
-                                duration: 1.8,
-                            }),
-                        );
-                        break;
-                    default: {
-                        const angle = random(4, 7);
-                        anims.push(
-                            gsap.fromTo(
-                                el,
-                                { rotation: -angle },
-                                {
-                                    ...common,
-                                    rotation: angle,
-                                    duration: random(1.4, 2.2),
-                                },
-                            ),
-                        );
-                    }
-                }
-            }
-
-            return anims;
-        });
-
+        this.startWings();
         this.scheduleBlink();
     }
 
@@ -344,8 +344,112 @@ export class SvgGsapDriver implements CharacterDriver {
         this.blinkCall = null;
         this.blinkAnim?.progress(1).kill();
         this.blinkAnim = null;
+        this.burstCall?.kill();
+        this.burstCall = null;
+        this.bursting = false;
         this.ambient.forEach((anim) => anim.revert());
         this.ambient = [];
+        this.wings.forEach((anim) => anim.revert());
+        this.wings = [];
+        this.tail?.revert();
+        this.tail = null;
+    }
+
+    /** Idle flutter or flight beats. The moth (guide) folds; dragons swing from the shoulder. */
+    private startWings(): void {
+        const { wingL, wingR } = this.rig!;
+        this.wings.forEach((anim) => anim.revert());
+        this.wings = [];
+
+        if (this.reduced) {
+            return;
+        }
+
+        const moth = this.element === 'guia';
+        const fast = this.flying || this.bursting;
+        const duration = fast ? 0.11 : 1.1;
+        const pairs: [Element | null, 1 | -1][] = [
+            [wingL, 1],
+            [wingR, -1],
+        ];
+
+        this.wings = this.add(() =>
+            pairs.flatMap(([wing, side]) => {
+                if (!wing) {
+                    return [];
+                }
+
+                const base = {
+                    duration,
+                    ease: 'sine.inOut',
+                    yoyo: true,
+                    repeat: -1,
+                };
+
+                if (moth) {
+                    return [
+                        gsap.fromTo(
+                            wing,
+                            { scaleX: 1 },
+                            {
+                                ...base,
+                                scaleX: fast ? 0.55 : 0.88,
+                                transformOrigin:
+                                    side === 1 ? '100% 60%' : '0% 60%',
+                            },
+                        ),
+                    ];
+                }
+
+                const [down, up] = fast ? [-14, 24] : [-3, 6];
+
+                return [
+                    gsap.fromTo(
+                        wing,
+                        { rotation: down * side, scaleX: 1 },
+                        {
+                            ...base,
+                            rotation: up * side,
+                            scaleX: fast ? 0.86 : 0.97,
+                            transformOrigin:
+                                side === 1 ? '100% 100%' : '0% 100%',
+                        },
+                    ),
+                ];
+            }),
+        );
+
+        if (this.paused) {
+            this.wings.forEach((anim) => anim.pause());
+        }
+
+        this.setEnergy(STATE_ENERGY[this.state]);
+    }
+
+    /** Speeds idle wings and tail up or down without restarting them. */
+    private setEnergy(energy: number): void {
+        const scale = this.flying || this.bursting ? 1 : energy;
+        this.wings.forEach((anim) => anim.timeScale(scale));
+        this.tail?.timeScale(energy);
+    }
+
+    /** A short burst of flight beats (jumps, startles). */
+    private flapBurst(seconds: number): void {
+        if (this.flying || this.reduced) {
+            return;
+        }
+
+        this.burstCall?.kill();
+        this.bursting = true;
+        this.startWings();
+        this.burstCall = gsap.delayedCall(seconds, () => {
+            this.burstCall = null;
+            this.bursting = false;
+
+            if (this.rig) {
+                this.startWings();
+            }
+        });
     }
 
     private scheduleBlink(): void {
@@ -411,6 +515,7 @@ export class SvgGsapDriver implements CharacterDriver {
         this.stopStateAnim();
         this.reaction?.kill();
         this.reaction = null;
+        this.setEnergy(STATE_ENERGY[state]);
 
         this.stateAnim = this.add(() =>
             this.reduced
@@ -518,7 +623,7 @@ export class SvgGsapDriver implements CharacterDriver {
 
     // ---------- body timelines (full motion) ----------
 
-    /** Anticipation, jump, squash on landing (≈ 0.8 s). */
+    /** Anticipation, jump with wing beats, squash on landing (≈ 0.9 s). */
     private jump(height = 30): gsap.core.Timeline {
         const { pose, shadow, pupils } = this.rig!;
         const tl = gsap.timeline();
@@ -528,14 +633,16 @@ export class SvgGsapDriver implements CharacterDriver {
                 pose,
                 {
                     rotation: 0,
-                    scaleX: 1.08,
-                    scaleY: 0.9,
+                    x: 0,
+                    scaleX: 1.1,
+                    scaleY: 0.88,
                     y: 0,
-                    duration: 0.09,
+                    duration: 0.12,
                     ease: 'power1.in',
                 },
                 0,
             )
+            .add(() => this.flapBurst(0.6))
             .to(pose, {
                 y: -height,
                 scaleX: 0.94,
@@ -551,8 +658,8 @@ export class SvgGsapDriver implements CharacterDriver {
                 ease: 'power2.in',
             })
             .to(pose, {
-                scaleX: 1.08,
-                scaleY: 0.92,
+                scaleX: 1.1,
+                scaleY: 0.9,
                 duration: 0.07,
                 ease: 'power1.out',
             })
@@ -567,8 +674,8 @@ export class SvgGsapDriver implements CharacterDriver {
             tl.to(
                 shadow,
                 { scale: 0.72, duration: 0.26, ease: 'power2.out' },
-                0.09,
-            ).to(shadow, { scale: 1, duration: 0.2, ease: 'power2.in' }, 0.35);
+                0.12,
+            ).to(shadow, { scale: 1, duration: 0.2, ease: 'power2.in' }, 0.38);
         }
 
         return tl;
@@ -601,6 +708,7 @@ export class SvgGsapDriver implements CharacterDriver {
         const tl = gsap
             .timeline()
             .to(pupils, { x: 0, y: 0, scale: 0.72, duration: 0.1 }, 0)
+            .add(() => this.flapBurst(0.4), 0)
             .to(
                 pose,
                 {
@@ -640,10 +748,12 @@ export class SvgGsapDriver implements CharacterDriver {
         switch (trigger) {
             case 'correct':
                 this.setMouth('happy');
+                this.setEnergy(STATE_ENERGY.happy);
                 tl.add(this.jump()).to({}, { duration: 0.6 });
                 break;
             case 'wrong':
                 this.setMouth('sad');
+                this.setEnergy(STATE_ENERGY.confused);
                 tl.add(this.shrink()).to({}, { duration: 0.9 });
                 break;
             case 'syntaxError':

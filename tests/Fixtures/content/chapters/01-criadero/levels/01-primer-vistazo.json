@@ -1,0 +1,47 @@
+{
+    "slug": "c01-n01-primer-vistazo",
+    "position": 1,
+    "type": "write",
+    "title": "Primer vistazo",
+    "concepts": ["select"],
+    "dataset": "refugio",
+    "character": "lumo",
+    "briefing": [
+        {
+            "speaker": "lumo",
+            "mood": "happy",
+            "text": "Te damos la bienvenida al refugio."
+        }
+    ],
+    "task": "Muestra el `nombre` de todos los dragones.",
+    "starterSql": "",
+    "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+    "solution": "SELECT nombre FROM dragones;",
+    "hints": [
+        "Empieza con SELECT.",
+        "La tabla es dragones.",
+        "SELECT ___ FROM ___"
+    ],
+    "visualize": ["from", "select"],
+    "watch": ["select_star"],
+    "success": [
+        {
+            "speaker": "lumo",
+            "mood": "happy",
+            "text": "¡Ya conoces a todo el mundo!"
+        }
+    ],
+    "tests": {
+        "accept": [
+            "SELECT c.nombre FROM dragones AS c",
+            "select NOMBRE from dragones order by id desc"
+        ],
+        "reject": [
+            { "sql": "SELECT * FROM dragones", "expect": "columns" },
+            {
+                "sql": "SELECT nombre FROM dragones WHERE id < 3",
+                "expect": "missing_rows"
+            }
+        ]
+    }
+}

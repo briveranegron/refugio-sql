@@ -1,0 +1,77 @@
+{
+    "slug": "c02-n05-dientes-de-leche",
+    "position": 5,
+    "type": "write",
+    "title": "Dientes de leche",
+    "concepts": ["between"],
+    "dataset": "refugio",
+    "character": "escarcha",
+    "reveals": [],
+    "briefing": [
+        {
+            "speaker": "lumo",
+            "mood": "idle",
+            "text": "Algunas crías están echando los dientes de leche y lo muerden todo, ¡hasta las esquinas del libro! Las que tienen entre 6 y 12 meses, ambos incluidos, recibirán un mordedor de raíz de regaliz."
+        },
+        {
+            "speaker": "escarcha",
+            "name": "Copo",
+            "mood": "surprised",
+            "text": "Soy Copo. Ñam… ¡Uy, perdón! Me estaba comiendo la página de los nidos."
+        },
+        {
+            "speaker": "lumo",
+            "mood": "thinking",
+            "text": "Para rangos existe `BETWEEN`: `WHERE salud BETWEEN 60 AND 80`. Incluye los dos extremos, así que 60 y 80 también entran."
+        }
+    ],
+    "task": "Muestra `nombre` y `edad_meses` de los dragones que tienen entre 6 y 12 meses, ambos incluidos.",
+    "starterSql": "",
+    "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+    "solution": "SELECT nombre, edad_meses FROM dragones WHERE edad_meses BETWEEN 6 AND 12;",
+    "hints": [
+        "Filtra por la columna `edad_meses` con un rango.",
+        "`BETWEEN` va seguido del mínimo, `AND` y el máximo. Recuerda que los extremos cuentan: con 6 o con 12 meses también hay mordedor.",
+        "SELECT nombre, edad_meses FROM dragones WHERE edad_meses BETWEEN ___ AND ___;"
+    ],
+    "visualize": ["from", "where", "select"],
+    "watch": ["select_star"],
+    "success": [
+        {
+            "speaker": "lumo",
+            "mood": "happy",
+            "text": "Siete mordedores: desde Pistacho, con 6 meses justos, hasta Ondina y Mica, con 12. ¡Los extremos también cuentan!"
+        },
+        {
+            "speaker": "escarcha",
+            "name": "Copo",
+            "mood": "happy",
+            "text": "¡Regaliz helado! Mi favorito."
+        },
+        {
+            "speaker": "lumo",
+            "mood": "thinking",
+            "text": "Qué raro… el mordedor que sobró está húmedo y frío, como si hubiera pasado la noche al raso, entre la niebla."
+        }
+    ],
+    "tests": {
+        "accept": [
+            "SELECT nombre, edad_meses FROM dragones WHERE edad_meses >= 6 AND edad_meses <= 12;",
+            "select d.nombre, d.edad_meses from dragones d where d.edad_meses between 6 and 12"
+        ],
+        "reject": [
+            {
+                "sql": "SELECT nombre, edad_meses FROM dragones WHERE edad_meses > 6 AND edad_meses < 12;",
+                "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, edad_meses FROM dragones WHERE edad_meses BETWEEN 6 AND 14;",
+                "expect": "extra_rows"
+            },
+            {
+                "sql": "SELECT nombre, edad_meses FROM dragones WHERE nombre IN ('Pimienta', 'Ondina', 'Pistacho', 'Chispita', 'Mica', 'Copo', 'Medianoche');",
+                "expect": "hidden_data"
+            }
+        ]
+    }
+}

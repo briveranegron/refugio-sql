@@ -9,3 +9,9 @@ export const levelUrl = (slug: string): string =>
 export const submitUrl = (slug: string): string => `${levelUrl(slug)}/entregas`;
 
 export const hintUrl = (slug: string): string => `${levelUrl(slug)}/pistas`;
+
+export const homeUrl = '/';
+
+export const manualUrl = '/manual';
+
+export const bestiaryUrl = '/bestiario';

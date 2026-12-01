@@ -10,8 +10,8 @@ use Tests\TestCase;
 class SandboxSecurityTest extends TestCase
 {
     private const SETUP = <<<'SQL'
-        CREATE TABLE criaturas (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, corral TEXT NOT NULL, apodo TEXT);
-        INSERT INTO criaturas VALUES (1, 'Bruma', 'bosque', NULL), (2, 'Tizón', 'cueva', 'Tizo'), (3, 'Ola', 'laguna', NULL);
+        CREATE TABLE dragones (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, nido TEXT NOT NULL, apodo TEXT);
+        INSERT INTO dragones VALUES (1, 'Bruma', 'bosque', NULL), (2, 'Tizón', 'cueva', 'Tizo'), (3, 'Ola', 'laguna', NULL);
         SQL;
 
     private SandboxRunner $sandbox;
@@ -25,7 +25,7 @@ class SandboxSecurityTest extends TestCase
 
     public function test_runs_a_plain_select(): void
     {
-        $result = $this->visible("SELECT nombre, upper(corral) AS c FROM criaturas WHERE nombre LIKE 'b%' ORDER BY id");
+        $result = $this->visible("SELECT nombre, upper(nido) AS c FROM dragones WHERE nombre LIKE 'b%' ORDER BY id");
 
         $this->assertTrue($result->ok, (string) $result->error);
         $this->assertSame(['nombre', 'c'], $result->columns);
@@ -36,10 +36,10 @@ class SandboxSecurityTest extends TestCase
     public function test_allows_common_functions_and_read_only_pragmas(): void
     {
         $sql = 'SELECT count(*) OVER (), row_number() OVER (ORDER BY id), coalesce(apodo, \'-\'), '
-            ."date('2025-01-01', '+1 day'), round(2.567, 1) FROM criaturas";
+            ."date('2025-01-01', '+1 day'), round(2.567, 1) FROM dragones";
 
         $this->assertTrue($this->visible($sql)->ok);
-        $this->assertTrue($this->visible('PRAGMA table_info(criaturas)')->ok);
+        $this->assertTrue($this->visible('PRAGMA table_info(dragones)')->ok);
     }
 
     /** @return array<string, array{0: string}> */
@@ -52,7 +52,7 @@ class SandboxSecurityTest extends TestCase
             'other pragma' => ['PRAGMA journal_mode'],
             'randomblob' => ['SELECT randomblob(16)'],
             'zeroblob' => ['SELECT zeroblob(1000000000)'],
-            'printf' => ["SELECT printf('%s', nombre) FROM criaturas"],
+            'printf' => ["SELECT printf('%s', nombre) FROM dragones"],
             'random' => ['SELECT random()'],
         ];
     }
@@ -93,7 +93,7 @@ class SandboxSecurityTest extends TestCase
 
     public function test_result_mode_rejects_writes(): void
     {
-        foreach (['DELETE FROM criaturas', 'DROP TABLE criaturas', "INSERT INTO criaturas VALUES (9, 'X', 'y', NULL)"] as $sql) {
+        foreach (['DELETE FROM dragones', 'DROP TABLE dragones', "INSERT INTO dragones VALUES (9, 'X', 'y', NULL)"] as $sql) {
             $result = $this->visible($sql);
 
             $this->assertFalse($result->ok);
@@ -103,7 +103,7 @@ class SandboxSecurityTest extends TestCase
 
     public function test_result_mode_rejects_two_statements(): void
     {
-        $result = $this->visible('SELECT nombre FROM criaturas; SELECT id FROM criaturas');
+        $result = $this->visible('SELECT nombre FROM dragones; SELECT id FROM dragones');
 
         $this->assertFalse($result->ok);
         $this->assertSame('multi_statement', $result->errorCode);
@@ -167,7 +167,7 @@ class SandboxSecurityTest extends TestCase
             'json_each without columns' => ["SELECT count(*) FROM json_each('[1,2]')"],
             'json_tree' => ["SELECT key FROM json_tree('{\"a\":1}')"],
             'pragma function outside the whitelist' => ['SELECT * FROM pragma_function_list'],
-            'explain' => ['EXPLAIN SELECT nombre FROM criaturas'],
+            'explain' => ['EXPLAIN SELECT nombre FROM dragones'],
         ];
     }
 
@@ -184,9 +184,9 @@ class SandboxSecurityTest extends TestCase
     {
         foreach ([
             'WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c LIMIT 3) SELECT 5 FROM c',
-            'WITH c AS MATERIALIZED (SELECT nombre FROM criaturas) SELECT count(*) FROM c, c AS d',
-            'SELECT count(*) FROM (SELECT 1 FROM criaturas) s',
-            "SELECT name FROM pragma_table_info('criaturas')",
+            'WITH c AS MATERIALIZED (SELECT nombre FROM dragones) SELECT count(*) FROM c, c AS d',
+            'SELECT count(*) FROM (SELECT 1 FROM dragones) s',
+            "SELECT name FROM pragma_table_info('dragones')",
             "SELECT name FROM sqlite_master WHERE type = 'table'",
         ] as $sql) {
             $this->assertTrue($this->visible($sql)->ok, $sql);
@@ -231,9 +231,9 @@ class SandboxSecurityTest extends TestCase
 
     public function test_every_dataset_runs_in_its_own_database(): void
     {
-        $outcome = $this->sandbox->run('SELECT count(*) FROM criaturas', [
+        $outcome = $this->sandbox->run('SELECT count(*) FROM dragones', [
             'visible' => self::SETUP,
-            'a' => 'CREATE TABLE criaturas (id INTEGER); INSERT INTO criaturas VALUES (1);',
+            'a' => 'CREATE TABLE dragones (id INTEGER); INSERT INTO dragones VALUES (1);',
         ]);
 
         $this->assertSame([[3]], $outcome->dataset('visible')?->rows);

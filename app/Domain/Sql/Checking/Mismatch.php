@@ -40,7 +40,7 @@ enum Mismatch: string
             self::MissingRows => 'Faltan filas en tu resultado.',
             self::ExtraRows => 'Tu resultado tiene filas de más.',
             self::Order => 'Las filas son correctas, pero el orden no.',
-            self::HiddenData => 'Con estas criaturas funciona, pero con otras del refugio da otro resultado. Revisa que la '
+            self::HiddenData => 'Con estos dragones funciona, pero con otros del refugio da otro resultado. Revisa que la '
                 .'condición haga exactamente lo que pide la tarea (límites como «menos de» o «ambos incluidos», '
                 .'`NULL` frente a texto vacío) y que no dependa de nombres o números concretos.',
             self::NotReadOnly => 'Aquí solo se permite consultar (SELECT), no modificar datos.',

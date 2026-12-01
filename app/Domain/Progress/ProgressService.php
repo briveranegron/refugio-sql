@@ -2,6 +2,7 @@
 
 namespace App\Domain\Progress;
 
+use App\Domain\Bestiary\Discoveries;
 use App\Domain\Levels\LevelType;
 use App\Domain\Sql\Checking\Evaluation;
 use App\Models\Attempt;
@@ -26,7 +27,10 @@ class ProgressService
     /** @var Collection<int, Level>|null */
     private ?Collection $ordered = null;
 
-    public function __construct(private readonly StarRater $stars) {}
+    public function __construct(
+        private readonly StarRater $stars,
+        private readonly Discoveries $discoveries,
+    ) {}
 
     /**
      * Every level in play order, with its chapter loaded.
@@ -92,7 +96,11 @@ class ProgressService
         return ['prev' => $slugs[$index - 1] ?? null, 'next' => $slugs[$index + 1] ?? null];
     }
 
-    /** @return array{xp: int, solved: int, totalLevels: int, isGuest: bool} */
+    /**
+     * PlayerSummary (resources/js/game/types.ts).
+     *
+     * @return array{xp: int, solved: int, totalLevels: int, isGuest: bool, rank: array{key: string, title: string, nextAt: int|null}, discovered: int, totalSpecies: int}
+     */
     public function summary(Player $player): array
     {
         return [
@@ -100,6 +108,9 @@ class ProgressService
             'solved' => $player->progress()->where('status', LevelProgress::SOLVED)->count(),
             'totalLevels' => $this->orderedLevels()->count(),
             'isGuest' => $player->isGuest(),
+            'rank' => Rank::forXp($player->xp),
+            'discovered' => count($this->discoveries->slugs($player)),
+            'totalSpecies' => $this->discoveries->totalSpecies(),
         ];
     }
 

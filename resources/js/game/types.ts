@@ -7,6 +7,7 @@ export type DialogueLine = {
     speaker: string; // 'lumo' or a species slug
     mood: Mood;
     text: string; // may contain `code` in backticks
+    name?: string; // the character's own name ('Cerilla'); speaker is the species
 };
 
 export type LevelType = 'write' | 'predict' | 'debug';
@@ -28,6 +29,46 @@ export type MismatchCode =
 
 export type LevelStatus = 'locked' | 'available' | 'solved';
 
+/** Illustrated zone of the valley; one per chapter (v2). */
+export type Zone = 'criadero' | 'nidos' | 'niebla';
+
+export type RankKey = 'semilla' | 'brote' | 'farolillo' | 'luz';
+
+/** Keeper rank by XP: semilla 0, brote 60, farolillo 150, luz 300. */
+export type PlayerRank = {
+    key: RankKey;
+    title: string; // 'Semilla', 'Brote', 'Farolillo', 'Luz del Valle'
+    nextAt: number | null; // XP of the next rank, null at the top
+};
+
+export type DragonElement =
+    | 'fuego'
+    | 'agua'
+    | 'planta'
+    | 'tormenta'
+    | 'roca'
+    | 'hielo'
+    | 'sombra'
+    | 'viento';
+
+/** A bestiary card. Undiscovered species come with discovered=false and an empty fact. */
+export type SpeciesCard = {
+    slug: string; // brasilla, marejo, ...
+    name: string;
+    element: string; // one of DragonElement
+    diet: string;
+    fact: string;
+    image: string; // '/dragones/{slug}.svg'
+    discovered: boolean;
+};
+
+/** A visible row of the `dragones` table, to recognise dragons in a result (by id, nombre or especie). */
+export type DragonLookup = {
+    id: number;
+    nombre: string;
+    especie: string;
+};
+
 // ---------- Inertia props ----------
 
 export type MapLevel = {
@@ -44,7 +85,7 @@ export type MapChapter = {
     position: number;
     title: string;
     intro: string;
-    zone: string;
+    zone: string; // one of Zone
     levels: MapLevel[];
 };
 
@@ -53,6 +94,9 @@ export type PlayerSummary = {
     solved: number;
     totalLevels: number;
     isGuest: boolean;
+    rank: PlayerRank;
+    discovered: number; // species discovered
+    totalSpecies: number;
 };
 
 export type MapProps = {
@@ -79,10 +123,12 @@ export type LevelProps = {
         predict: { question: string } | null;
         chapter: { slug: string; title: string; position: number };
         position: number;
+        zone: Zone;
     };
     dataset: {
         setupSql: string; // visible schema + seed only
         tables: TableInfo[];
+        lookup: DragonLookup[]; // visible dragons only, ordered by id
     };
     hints: string[]; // already unlocked hints, in order
     progress: {
@@ -93,6 +139,31 @@ export type LevelProps = {
         predicted?: number | null;
     };
     nav: { prev: string | null; next: string | null };
+    player: PlayerSummary;
+};
+
+export type ManualConcept = {
+    key: string; // 'select', 'is-null', ...
+    title: string; // 'SELECT … FROM'
+    formula: string; // may contain `code`
+    example: string; // '' while the concept is not learned
+    explanation: string;
+    learned: boolean;
+    /** Where it is taught (for "Se aprende en {chapterTitle} · {position}"). */
+    learnedIn: {
+        chapterTitle: string;
+        levelTitle: string;
+        position: number;
+    } | null;
+};
+
+export type ManualProps = {
+    concepts: ManualConcept[];
+    player: PlayerSummary;
+};
+
+export type BestiaryProps = {
+    species: SpeciesCard[]; // every species, in bestiary order
     player: PlayerSummary;
 };
 
@@ -138,6 +209,7 @@ export type SubmitResponse = {
     player: PlayerSummary;
     success: DialogueLine[]; // non-empty only when correct
     next: string | null; // next level slug
+    discovered: SpeciesCard[]; // species unlocked by this very submission (usually empty)
 };
 
 export type HintResponse = {

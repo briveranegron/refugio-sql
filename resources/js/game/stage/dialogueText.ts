@@ -45,8 +45,8 @@ export function pauseAfter(char: string | undefined): number {
     }
 
     if ('.!?…'.includes(char)) {
-        return 8;
+        return 5;
     }
 
-    return ',;:'.includes(char) ? 4 : 1;
+    return ',;:'.includes(char) ? 2 : 1;
 }

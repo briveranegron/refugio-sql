@@ -2,7 +2,9 @@
 import { ArrowDown } from '@lucide/vue';
 import { usePreferredReducedMotion } from '@vueuse/core';
 import { computed, nextTick, reactive, ref, shallowRef, watch } from 'vue';
-import type { SqlClient, VisualStep } from '../types';
+import { castFromResult } from '../stage/sceneActors';
+import type { LookupRow } from '../stage/sceneActors';
+import type { SqlClient, SqlValue, VisualStep } from '../types';
 import { animateFrame, transitionTo } from './animations';
 import type { StageHost } from './animations';
 import { buildFrames, MAX_VISIBLE_ROWS } from './frames';
@@ -30,8 +32,14 @@ const props = withDefaults(
         client: SqlClient;
         /** Start playing as soon as the trace is ready. */
         autoplay?: boolean;
+        /** Draw its own card (false inside a drawer that already is one). */
+        framed?: boolean;
+        /** Show the first step (FROM: every row) as soon as it is ready. */
+        startOnFirst?: boolean;
+        /** Visible dragons, to draw each row's dragon next to it. */
+        lookup?: readonly LookupRow[];
     }>(),
-    { autoplay: false },
+    { autoplay: false, framed: true, startOnFirst: false, lookup: () => [] },
 );
 
 const emit = defineEmits<{ status: [status: VisualizerStatus] }>();
@@ -173,6 +181,9 @@ watch(plan, (value) => {
 
     if (value && props.autoplay && value.frames.length > 0) {
         void nextTick().then(togglePlay);
+    } else if (value && props.startOnFirst && value.frames.length > 0) {
+        // No empty table: the first step (all the rows of FROM) right away.
+        void nextTick().then(() => startFrame(0).catch(ignoreCancelled));
     }
 });
 
@@ -392,9 +403,33 @@ const visibleRids = computed(
 const hiddenCount = computed(() =>
     Math.max(0, (display.value?.rids.length ?? 0) - MAX_VISIBLE_ROWS),
 );
+/** Species of the dragon a row is about (by id, nombre or especie). */
+function portraitOf(values: SqlValue[]): string | null {
+    const columns = display.value?.columns.map((c) => c.label) ?? [];
+
+    if (props.lookup.length === 0 || columns.length === 0) {
+        return null;
+    }
+
+    return (
+        castFromResult(columns, [values], props.lookup).dragons[0]?.slug ?? null
+    );
+}
+
+const hasPortraits = computed(() => {
+    const snapshot = display.value;
+
+    return (
+        snapshot !== null &&
+        snapshot.rids.some(
+            (rid) => portraitOf(snapshot.cells[rid] ?? []) !== null,
+        )
+    );
+});
+
 const gridColumns = computed(() =>
     [
-        '2rem',
+        hasPortraits.value ? '3.6rem' : '2rem',
         ...(display.value?.columns ?? []).map(
             (c) => `calc(${c.width}ch + 1rem)`,
         ),
@@ -425,6 +460,7 @@ function rowView(rid: number, index: number) {
 
     return {
         values: snapshot.cells[rid] ?? [],
+        portrait: portraitOf(snapshot.cells[rid] ?? []),
         verdict,
         nullKeys:
             verdict === 'unknown'
@@ -443,12 +479,19 @@ function rowView(rid: number, index: number) {
 <template>
     <section
         ref="root"
-        class="flex flex-col gap-3 rounded-(--rf-radius) border border-rf-line bg-rf-surface p-4 text-rf-ink shadow-(--rf-shadow)"
+        class="flex flex-col gap-3 text-rf-ink"
+        :class="
+            framed
+                ? 'rounded-(--rf-radius) border-[2.5px] border-rf-ink bg-rf-surface p-4 shadow-(--rf-shadow)'
+                : ''
+        "
         aria-label="Visualizador de ejecución"
     >
         <header class="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 class="text-base font-semibold">Así se ejecuta tu consulta</h3>
-            <p class="text-xs text-rf-ink-soft">
+            <h3 class="font-display text-lg font-semibold">
+                Así se ejecuta tu consulta
+            </h3>
+            <p class="font-hand text-base text-rf-ink-soft">
                 Orden de ejecución, no de escritura
             </p>
         </header>
@@ -510,7 +553,7 @@ function rowView(rid: number, index: number) {
             </div>
 
             <div
-                class="overflow-x-auto rounded-xl bg-rf-surface-2 p-2"
+                class="overflow-x-auto rounded-xl border-2 border-rf-ink/25 bg-rf-surface-2 p-2"
                 :style="{ '--viz-cols': gridColumns }"
             >
                 <div

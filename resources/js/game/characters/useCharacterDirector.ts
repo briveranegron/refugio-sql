@@ -6,7 +6,7 @@ import type { CharacterDriver, CharacterState } from '../types';
 import { moodToState } from './catalog';
 
 /** Typewriter speed shared with DialogueBox, used to guess how long a line is "spoken". */
-export const TYPEWRITER_MS_PER_CHAR = 28;
+export const TYPEWRITER_MS_PER_CHAR = 17;
 
 const HAPPY_HOLD_MS = 2400;
 const CONFUSED_HOLD_MS = 2200;

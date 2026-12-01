@@ -1,0 +1,80 @@
+{
+    "slug": "c02-n04-aviso-de-chaparron",
+    "position": 4,
+    "type": "write",
+    "title": "Aviso de chaparrón",
+    "concepts": ["in"],
+    "dataset": "refugio",
+    "character": "nimbo",
+    "reveals": ["vilano"],
+    "briefing": [
+        {
+            "speaker": "lumo",
+            "mood": "surprised",
+            "text": "¡Se acerca un chaparrón! A tres especies no les sienta nada bien mojarse: a las brasillas se les apaga la llamita de la cola, a los nimbos se les cargan las chispas y los vilanos, con las alas mojadas, no pueden volar. Hay que llevarlos bajo techo."
+        },
+        {
+            "speaker": "lumo",
+            "mood": "thinking",
+            "text": "Podrías encadenar varios `OR`, pero hay un atajo: `IN` comprueba si un valor está en una lista. Por ejemplo: `WHERE nido IN ('bosque', 'torre')`."
+        },
+        {
+            "speaker": "nimbo",
+            "name": "Chispita",
+            "mood": "worried",
+            "text": "Bzzt… ¡Soy Chispita y ya noto cosquillas en las alas!"
+        }
+    ],
+    "task": "Muestra `nombre` y `especie` de los dragones cuya `especie` es `brasilla`, `nimbo` o `vilano`.",
+    "starterSql": "",
+    "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+    "solution": "SELECT nombre, especie FROM dragones WHERE especie IN ('brasilla', 'nimbo', 'vilano');",
+    "hints": [
+        "La columna que importa es `especie`, y hay tres valores que te sirven.",
+        "Con `IN` escribes la lista entre paréntesis, cada texto entre comillas simples y separados por comas. En la columna `especie` todo va en minúsculas, por ejemplo `brasilla`.",
+        "SELECT nombre, especie FROM dragones WHERE especie IN ('___', '___', '___');"
+    ],
+    "visualize": ["from", "where", "select"],
+    "watch": [
+        "double_quotes_text",
+        "missing_quotes_text",
+        "case_sensitive_text"
+    ],
+    "success": [
+        {
+            "speaker": "nimbo",
+            "name": "Chispita",
+            "mood": "happy",
+            "text": "¡Todos a cubierto! Bzzt… ¡gracias!"
+        },
+        {
+            "speaker": "lumo",
+            "mood": "happy",
+            "text": "Ocho crías bajo techo: Tostada, Pimienta y Cerilla; Chispita y Borrasca; Pirueta, Pelusa y Cometa. Ya puede llover lo que quiera."
+        }
+    ],
+    "tests": {
+        "accept": [
+            "SELECT nombre, especie FROM dragones WHERE especie = 'brasilla' OR especie = 'nimbo' OR especie = 'vilano';",
+            "select nombre, especie from dragones where especie in ('vilano', 'nimbo', 'brasilla')"
+        ],
+        "reject": [
+            {
+                "sql": "SELECT nombre, especie FROM dragones WHERE especie IN ('brasilla', 'nimbo');",
+                "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, especie FROM dragones WHERE especie IN ('Brasilla', 'Nimbo', 'Vilano');",
+                "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, especie FROM dragones WHERE nido IN ('torre', 'pradera');",
+                "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, especie FROM dragones WHERE nombre IN ('Tostada', 'Pimienta', 'Cerilla', 'Chispita', 'Borrasca', 'Pirueta', 'Pelusa', 'Cometa');",
+                "expect": "hidden_data"
+            }
+        ]
+    }
+}

@@ -4,6 +4,7 @@ namespace Tests\Feature\Play;
 
 use App\Domain\Sql\Sandbox\SandboxRunner;
 use App\Models\Attempt;
+use App\Models\Level;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Play\Concerns\PlaysFixtureLevels;
@@ -24,7 +25,7 @@ class SubmissionTest extends TestCase
     {
         $player = $this->actAsGuest();
 
-        $this->postJson(route('play.submit', 'c01-n01-primer-vistazo'), ['sql' => 'SELECT nombre FROM criaturas'])
+        $this->postJson(route('play.submit', 'c01-n01-primer-vistazo'), ['sql' => 'SELECT nombre FROM dragones'])
             ->assertOk()
             ->assertExactJson([
                 'correct' => true,
@@ -35,13 +36,77 @@ class SubmissionTest extends TestCase
                 'diff' => null,
                 'stars' => 3,
                 'xpGained' => 30,
-                'player' => ['xp' => 30, 'solved' => 1, 'totalLevels' => 4, 'isGuest' => true],
+                'player' => [
+                    'xp' => 30,
+                    'solved' => 1,
+                    'totalLevels' => 4,
+                    'isGuest' => true,
+                    'rank' => ['key' => 'semilla', 'title' => 'Semilla', 'nextAt' => 60],
+                    'discovered' => 4,
+                    'totalSpecies' => 5,
+                ],
                 'success' => [['speaker' => 'lumo', 'mood' => 'happy', 'text' => '¡Ya conoces a todo el mundo!']],
                 'next' => 'c01-n02-sin-apodo',
+                'discovered' => [
+                    $this->card('brasilla', 'Brasilla', 'fuego', 'carbón dulce', 'Calienta su nido soplando sobre las piedras.'),
+                    $this->card('marejo', 'Marejo', 'agua', 'algas', 'Duerme flotando boca arriba.'),
+                    $this->card('musgario', 'Musgario', 'planta', 'hojas tiernas', 'Le crecen flores cuando está contento.'),
+                    $this->card('nimbo', 'Nimbo', 'tormenta', 'gotas de rocío', 'Sus chispitas no queman, hacen cosquillas.'),
+                ],
             ]);
 
         $this->assertSame(30, $player->refresh()->xp);
         $this->assertDatabaseHas('attempts', ['player_id' => $player->id, 'correct' => true]);
+    }
+
+    public function test_only_new_species_are_announced_as_discovered(): void
+    {
+        $this->actAsGuest();
+        // Narrow what the first level reveals, so that the second one brings new species.
+        Level::query()->where('slug', 'c01-n01-primer-vistazo')->update(['reveals' => json_encode(['musgario'])]);
+
+        $this->postJson(route('play.submit', 'c01-n01-primer-vistazo'), ['sql' => self::SOLUTIONS['c01-n01-primer-vistazo']])
+            ->assertJsonPath('discovered.*.slug', ['musgario'])
+            ->assertJsonPath('player.discovered', 1);
+
+        // Solving again discovers nothing new.
+        $this->postJson(route('play.submit', 'c01-n01-primer-vistazo'), ['sql' => self::SOLUTIONS['c01-n01-primer-vistazo']])
+            ->assertJsonPath('discovered', []);
+
+        // A wrong answer never discovers anything.
+        $this->postJson(route('play.submit', 'c01-n02-sin-apodo'), ['sql' => 'SELECT nombre FROM dragones'])
+            ->assertJsonPath('correct', false)
+            ->assertJsonPath('discovered', []);
+
+        // Tizón (brasilla), Ola (marejo) and Helecho (musgario, already known).
+        $this->postJson(route('play.submit', 'c01-n02-sin-apodo'), ['sql' => self::SOLUTIONS['c01-n02-sin-apodo']])
+            ->assertJsonPath('discovered.*.slug', ['brasilla', 'marejo'])
+            ->assertJsonPath('discovered.0.discovered', true)
+            ->assertJsonPath('player.discovered', 3);
+    }
+
+    public function test_rank_follows_xp(): void
+    {
+        $player = $this->actAsGuest();
+        $player->forceFill(['xp' => 140])->save();
+
+        $this->postJson(route('play.submit', 'c01-n01-primer-vistazo'), ['sql' => self::SOLUTIONS['c01-n01-primer-vistazo']])
+            ->assertJsonPath('player.xp', 170)
+            ->assertJsonPath('player.rank', ['key' => 'farolillo', 'title' => 'Farolillo', 'nextAt' => 300]);
+    }
+
+    /** @return array<string, string|bool> */
+    private function card(string $slug, string $name, string $element, string $diet, string $fact): array
+    {
+        return [
+            'slug' => $slug,
+            'name' => $name,
+            'element' => $element,
+            'diet' => $diet,
+            'fact' => $fact,
+            'image' => "/dragones/{$slug}.svg",
+            'discovered' => true,
+        ];
     }
 
     public function test_wrong_answer_explains_the_mismatch_without_leaking_hidden_data(): void
@@ -50,7 +115,7 @@ class SubmissionTest extends TestCase
         $this->solve('c01-n01-primer-vistazo');
 
         $response = $this->postJson(route('play.submit', 'c01-n02-sin-apodo'), [
-            'sql' => 'SELECT nombre FROM criaturas WHERE apodo = NULL',
+            'sql' => 'SELECT nombre FROM dragones WHERE apodo = NULL',
         ])->assertOk();
 
         $response->assertJsonPath('correct', false)
@@ -78,7 +143,7 @@ class SubmissionTest extends TestCase
         $this->solve('c01-n01-primer-vistazo');
 
         $response = $this->postJson(route('play.submit', 'c01-n02-sin-apodo'), [
-            'sql' => 'SELECT nombre FROM criaturas WHERE id IN (2, 4, 5)',
+            'sql' => 'SELECT nombre FROM dragones WHERE id IN (2, 4, 5)',
         ]);
 
         $response->assertOk()
@@ -93,7 +158,7 @@ class SubmissionTest extends TestCase
     {
         $this->actAsGuest();
 
-        $this->postJson(route('play.submit', 'c01-n01-primer-vistazo'), ['sql' => 'SELECT nmbre FROM criaturas'])
+        $this->postJson(route('play.submit', 'c01-n01-primer-vistazo'), ['sql' => 'SELECT nmbre FROM dragones'])
             ->assertOk()
             ->assertJsonPath('mismatch', 'syntax')
             ->assertJsonPath('error', 'La columna `nmbre` no existe. ¿Quisiste decir `nombre`?');
@@ -105,7 +170,7 @@ class SubmissionTest extends TestCase
         $url = route('play.submit', 'c01-n01-primer-vistazo');
 
         $this->postJson($url, ['sql' => ''])->assertOk()->assertJsonPath('mismatch', 'syntax');
-        $this->postJson($url, ['sql' => 'DROP TABLE criaturas'])->assertOk()->assertJsonPath('mismatch', 'not_read_only');
+        $this->postJson($url, ['sql' => 'DROP TABLE dragones'])->assertOk()->assertJsonPath('mismatch', 'not_read_only');
         $this->postJson($url, ['sql' => 'SELECT 1; SELECT 2'])->assertOk()->assertJsonPath('mismatch', 'multi_statement');
     }
 
@@ -115,7 +180,7 @@ class SubmissionTest extends TestCase
         $url = route('play.submit', 'c01-n01-primer-vistazo');
 
         foreach (range(1, 3) as $ignored) {
-            $this->postJson($url, ['sql' => 'SELECT id FROM criaturas'])->assertJsonPath('correct', false);
+            $this->postJson($url, ['sql' => 'SELECT id FROM dragones'])->assertJsonPath('correct', false);
         }
         $this->postJson(route('play.hint', 'c01-n01-primer-vistazo'))->assertOk();
 
@@ -164,7 +229,7 @@ class SubmissionTest extends TestCase
         $this->solve('c01-n01-primer-vistazo');
         $this->solve('c01-n02-sin-apodo');
         $url = route('play.submit', 'c01-n03-cuantas-en-el-bosque');
-        $wrong = 'SELECT nombre FROM criaturas WHERE 0';
+        $wrong = 'SELECT nombre FROM dragones WHERE 0';
 
         $this->postJson($url, ['sql' => $wrong])->assertJsonPath('mismatch', 'missing_rows')->assertJsonPath('diff', null);
         $this->postJson($url, ['sql' => $wrong, 'predicted' => 1])->assertJsonPath('diff.missingCount', 2);
@@ -175,7 +240,7 @@ class SubmissionTest extends TestCase
         $this->actAsGuest();
         $this->app->instance(SandboxRunner::class, new SandboxRunner(base_path('tests/Fixtures/sandbox-crash.php')));
 
-        $response = $this->postJson(route('play.submit', 'c01-n01-primer-vistazo'), ['sql' => 'SELECT nombre FROM criaturas'])
+        $response = $this->postJson(route('play.submit', 'c01-n01-primer-vistazo'), ['sql' => 'SELECT nombre FROM dragones'])
             ->assertOk()
             ->assertJsonPath('correct', false)
             ->assertJsonPath('mismatch', 'too_large')
@@ -192,7 +257,7 @@ class SubmissionTest extends TestCase
         $lock->get();
 
         try {
-            $this->postJson(route('play.submit', 'c01-n01-primer-vistazo'), ['sql' => 'SELECT nombre FROM criaturas'])
+            $this->postJson(route('play.submit', 'c01-n01-primer-vistazo'), ['sql' => 'SELECT nombre FROM dragones'])
                 ->assertStatus(409);
         } finally {
             $lock->release();
@@ -218,7 +283,7 @@ class SubmissionTest extends TestCase
 
         // Same IP, another player: a whole classroom behind one NAT can keep playing.
         $this->actAsGuest();
-        $this->postJson($url, ['sql' => 'SELECT nombre FROM criaturas'])->assertOk();
+        $this->postJson($url, ['sql' => 'SELECT nombre FROM dragones'])->assertOk();
     }
 
     public function test_submissions_are_throttled_to_20_per_minute(): void
@@ -231,7 +296,7 @@ class SubmissionTest extends TestCase
             $this->postJson($url, ['sql' => ['not', 'a', 'string']])->assertUnprocessable();
         }
 
-        $this->postJson($url, ['sql' => 'SELECT nombre FROM criaturas'])->assertTooManyRequests();
+        $this->postJson($url, ['sql' => 'SELECT nombre FROM dragones'])->assertTooManyRequests();
     }
 
     public function test_hints_unlock_in_order_and_stop_at_the_last_one(): void
@@ -242,7 +307,7 @@ class SubmissionTest extends TestCase
         $this->postJson($url)->assertOk()->assertExactJson([
             'hint' => 'Empieza con SELECT.', 'index' => 0, 'hintsUsed' => 1, 'hintsTotal' => 3,
         ]);
-        $this->postJson($url)->assertJsonPath('index', 1)->assertJsonPath('hint', 'La tabla es criaturas.');
+        $this->postJson($url)->assertJsonPath('index', 1)->assertJsonPath('hint', 'La tabla es dragones.');
         $this->postJson($url)->assertJsonPath('index', 2)->assertJsonPath('hintsUsed', 3);
         $this->postJson($url)->assertJsonPath('index', 2)->assertJsonPath('hintsUsed', 3);
     }

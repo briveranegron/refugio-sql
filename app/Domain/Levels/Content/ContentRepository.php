@@ -9,6 +9,7 @@ use JsonException;
  *
  *   datasets/{id}/schema.sql, seed.sql, hidden/*.sql
  *   chapters/{NN-slug}/chapter.json, levels/*.json
+ *   concepts.json (manual) and species.json (bestiary facts): optional, null when missing
  */
 class ContentRepository
 {
@@ -59,6 +60,48 @@ class ContentRepository
         return $chapters;
     }
 
+    /**
+     * The keeper's manual, in order (a list, or an object with a `concepts` list).
+     *
+     * @return list<ConceptDefinition>|null null when concepts.json does not exist
+     *
+     * @throws ContentException
+     */
+    public function concepts(): ?array
+    {
+        $entries = $this->optionalList('concepts.json', 'concepts');
+
+        if ($entries === null) {
+            return null;
+        }
+
+        $concepts = $this->definitions($entries, 'concepts.json', ConceptDefinition::fromArray(...));
+        $this->assertUnique(array_map(fn (ConceptDefinition $concept) => $concept->key, $concepts), 'concepts.json: la key');
+
+        return $concepts;
+    }
+
+    /**
+     * Bestiary facts, in order (a list, or an object with a `species` list).
+     *
+     * @return list<SpeciesDefinition>|null null when species.json does not exist
+     *
+     * @throws ContentException
+     */
+    public function species(): ?array
+    {
+        $entries = $this->optionalList('species.json', 'species');
+
+        if ($entries === null) {
+            return null;
+        }
+
+        $species = $this->definitions($entries, 'species.json', SpeciesDefinition::fromArray(...));
+        $this->assertUnique(array_map(fn (SpeciesDefinition $entry) => $entry->slug, $species), 'species.json: el slug');
+
+        return $species;
+    }
+
     /** @throws ContentException */
     public function dataset(string $id): DatasetDefinition
     {
@@ -94,7 +137,12 @@ class ContentRepository
         $position = $reader->int('position');
         $title = $reader->string('title');
         $intro = $reader->string('intro', required: false);
-        $zone = $reader->string('zone', required: false);
+        $zone = $reader->string('zone');
+
+        if ($zone !== '' && ! in_array($zone, ChapterDefinition::ZONES, true)) {
+            $reader->fail('zone debe ser '.implode(', ', ChapterDefinition::ZONES));
+        }
+
         $reader->throwIfFailed();
 
         $levels = [];
@@ -155,6 +203,78 @@ class ContentRepository
         }
 
         return $errors;
+    }
+
+    /**
+     * @return list<mixed>|null null when the file does not exist
+     *
+     * @throws ContentException
+     */
+    private function optionalList(string $file, string $key): ?array
+    {
+        $path = "{$this->path}/{$file}";
+
+        if (! is_file($path)) {
+            return null;
+        }
+
+        $data = $this->json($path);
+        $list = array_is_list($data) ? $data : ($data[$key] ?? null);
+
+        if (! is_array($list) || ! array_is_list($list)) {
+            throw ContentException::single("{$file}: se esperaba una lista (o un objeto con la lista «{$key}»)");
+        }
+
+        return $list;
+    }
+
+    /**
+     * @template T
+     *
+     * @param  list<mixed>  $entries
+     * @param  callable(array<mixed>, string): T  $factory
+     * @return list<T>
+     *
+     * @throws ContentException
+     */
+    private function definitions(array $entries, string $file, callable $factory): array
+    {
+        $definitions = [];
+        $errors = [];
+
+        foreach ($entries as $index => $entry) {
+            if (! is_array($entry)) {
+                $errors[] = "{$file}[{$index}]: se esperaba un objeto";
+
+                continue;
+            }
+
+            try {
+                $definitions[] = $factory($entry, "{$file}[{$index}]");
+            } catch (ContentException $e) {
+                array_push($errors, ...$e->errors);
+            }
+        }
+
+        if ($errors !== []) {
+            throw new ContentException($errors);
+        }
+
+        return $definitions;
+    }
+
+    /**
+     * @param  list<string>  $values
+     *
+     * @throws ContentException
+     */
+    private function assertUnique(array $values, string $what): void
+    {
+        $repeated = array_keys(array_filter(array_count_values($values), fn (int $count) => $count > 1));
+
+        if ($repeated !== []) {
+            throw ContentException::single("{$what} está repetido: ".implode(', ', $repeated));
+        }
     }
 
     /**

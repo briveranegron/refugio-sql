@@ -18,12 +18,13 @@ use Illuminate\Support\Carbon;
  * @property string $setup_sql
  * @property array<string, string> $hidden_setups
  * @property list<array{name: string, columns: list<array{name: string, type: string}>}> $tables
+ * @property list<array{id: int, nombre: string, especie: string}>|null $lookup visible dragon rows (public)
  * @property string $content_hash
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 #[Table('datasets')]
-#[Fillable(['slug', 'setup_sql', 'hidden_setups', 'tables', 'content_hash'])]
+#[Fillable(['slug', 'setup_sql', 'hidden_setups', 'tables', 'lookup', 'content_hash'])]
 #[Hidden(['hidden_setups'])]
 class Dataset extends Model
 {
@@ -44,6 +45,7 @@ class Dataset extends Model
         return [
             'hidden_setups' => 'array',
             'tables' => 'array',
+            'lookup' => 'array',
         ];
     }
 }

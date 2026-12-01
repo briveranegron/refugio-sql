@@ -116,7 +116,7 @@ final class DefinitionReader
         return array_values(array_intersect($values, $allowed));
     }
 
-    /** @return list<array{speaker: string, mood: string, text: string}> */
+    /** @return list<array{speaker: string, mood: string, text: string, name?: string}> */
     public function dialogue(string $key, bool $required = true): array
     {
         $value = $this->data[$key] ?? null;
@@ -143,7 +143,22 @@ final class DefinitionReader
                 continue;
             }
 
-            $lines[] = ['speaker' => $speaker, 'mood' => $mood, 'text' => $text];
+            $name = is_array($line) ? ($line['name'] ?? null) : null;
+
+            if ($name !== null && (! is_string($name) || trim($name) === '' || mb_strlen($name) > 40)) {
+                $this->fail("{$key}[{$index}].name debe ser un texto corto");
+
+                continue;
+            }
+
+            $entry = ['speaker' => $speaker, 'mood' => $mood, 'text' => $text];
+
+            // The character's own name ("Cerilla"); the speaker is the species.
+            if (is_string($name)) {
+                $entry['name'] = trim($name);
+            }
+
+            $lines[] = $entry;
         }
 
         return $lines;

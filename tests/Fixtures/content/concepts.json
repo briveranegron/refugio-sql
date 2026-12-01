@@ -1,0 +1,34 @@
+[
+    {
+        "key": "select",
+        "title": "SELECT … FROM",
+        "formula": "SELECT columna FROM tabla",
+        "example": "SELECT nombre, nido FROM dragones",
+        "explanation": "Elige qué columnas ver y de qué tabla.",
+        "introducedBy": "c01-n01-primer-vistazo"
+    },
+    {
+        "key": "is-null",
+        "title": "IS NULL",
+        "formula": "WHERE columna IS NULL",
+        "example": "SELECT nombre FROM dragones WHERE apodo IS NULL",
+        "explanation": "Encuentra los datos que faltan.",
+        "introducedBy": "c01-n02-sin-apodo"
+    },
+    {
+        "key": "where",
+        "title": "WHERE",
+        "formula": "WHERE columna = 'texto'",
+        "example": "SELECT nombre FROM dragones WHERE nido = 'cueva'",
+        "explanation": "Quédate solo con las filas que cumplen una condición.",
+        "introducedBy": "c01-n03-cuantas-en-el-bosque"
+    },
+    {
+        "key": "order-by",
+        "title": "ORDER BY",
+        "formula": "ORDER BY columna DESC",
+        "example": "SELECT nombre FROM dragones ORDER BY edad_meses",
+        "explanation": "Ordena el resultado.",
+        "introducedBy": null
+    }
+]
