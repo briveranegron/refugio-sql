@@ -1,0 +1,77 @@
+{
+    "slug": "c02-n03-mantas",
+    "position": 3,
+    "type": "write",
+    "title": "Mantas para la noche",
+    "concepts": ["and-or", "parentheses"],
+    "dataset": "refugio",
+    "character": "musgario",
+    "reveals": [],
+    "briefing": [
+        {
+            "speaker": "lumo",
+            "mood": "worried",
+            "text": "Esta noche va a helar. Las crías de menos de 12 meses que duermen en el `bosque` o en la `cueva` necesitan una manta."
+        },
+        {
+            "speaker": "lumo",
+            "mood": "thinking",
+            "text": "Puedes unir condiciones con `AND` (se cumplen las dos) y `OR` (basta con una). Ojo: `AND` se evalúa antes que `OR`. Usa paréntesis para agrupar: `WHERE (a OR b) AND c`."
+        },
+        {
+            "speaker": "musgario",
+            "name": "Pistacho",
+            "mood": "happy",
+            "text": "¡Soy Pistacho y quiero la manta de cuadritos verdes!"
+        }
+    ],
+    "task": "Muestra `nombre`, `nido` y `edad_meses` de los dragones que duermen en el `bosque` o en la `cueva` y que tienen menos de 12 meses.",
+    "starterSql": "",
+    "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+    "solution": "SELECT nombre, nido, edad_meses FROM dragones WHERE (nido = 'bosque' OR nido = 'cueva') AND edad_meses < 12;",
+    "hints": [
+        "Hay dos ideas: el nido (bosque o cueva) y la edad (menos de 12). La edad vale para los dos nidos.",
+        "Sin paréntesis, `nido = 'bosque' OR nido = 'cueva' AND edad_meses < 12` se lee como «todo el bosque, o crías de la cueva». Agrupa los dos nidos entre paréntesis.",
+        "... WHERE (nido = '___' OR nido = '___') AND edad_meses ___ 12;"
+    ],
+    "visualize": ["from", "where", "select"],
+    "watch": ["double_quotes_text", "missing_quotes_text"],
+    "success": [
+        {
+            "speaker": "musgario",
+            "name": "Pistacho",
+            "mood": "happy",
+            "text": "¡Tengo manta! Y Pimienta y Medianoche, en la cueva, también."
+        },
+        {
+            "speaker": "lumo",
+            "mood": "idle",
+            "text": "Trébol dice que con 26 meses ya es mayor para mantas, y Mica, con 12 justos, tampoco entra: «menos de 12» no incluye el 12. Bien hecho: sin los paréntesis, Trébol se habría colado."
+        }
+    ],
+    "tests": {
+        "accept": [
+            "SELECT nombre, nido, edad_meses FROM dragones WHERE edad_meses < 12 AND (nido = 'cueva' OR nido = 'bosque');",
+            "SELECT nombre, nido, edad_meses FROM dragones WHERE (nido = 'bosque' AND edad_meses < 12) OR (nido = 'cueva' AND edad_meses < 12);",
+            "SELECT nombre, nido, edad_meses FROM dragones WHERE nido IN ('bosque', 'cueva') AND edad_meses < 12;"
+        ],
+        "reject": [
+            {
+                "sql": "SELECT nombre, nido, edad_meses FROM dragones WHERE nido = 'bosque' OR nido = 'cueva' AND edad_meses < 12;",
+                "expect": "extra_rows"
+            },
+            {
+                "sql": "SELECT nombre, nido, edad_meses FROM dragones WHERE nido = 'bosque' AND nido = 'cueva' AND edad_meses < 12;",
+                "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, nido, edad_meses FROM dragones WHERE (nido = 'bosque' OR nido = 'cueva') AND edad_meses <= 12;",
+                "expect": "extra_rows"
+            },
+            {
+                "sql": "SELECT nombre, nido, edad_meses FROM dragones WHERE nombre IN ('Pistacho', 'Pimienta', 'Medianoche');",
+                "expect": "hidden_data"
+            }
+        ]
+    }
+}

@@ -1,225 +1,389 @@
 <script setup lang="ts">
+// Game cover: the valley at dusk, the logo, Lumo fluttering around it and a
+// few dragonlings peeking out of the bushes. GameLayout ('cover' variant)
+// floats the sound / sign-in buttons on top.
 import { Head, Link } from '@inertiajs/vue3';
-import { Eye, Footprints, Sparkles } from '@lucide/vue';
-import gsap from 'gsap';
-import { onBeforeUnmount, onMounted, ref } from 'vue';
-import CharacterStage from '@/game/stage/CharacterStage.vue';
-import { prefersReducedMotion } from '@/game/ui/motion';
-import RefugioMark from '@/game/ui/RefugioMark.vue';
-import { mapUrl } from '@/game/ui/urls';
-import { login, register } from '@/routes';
+import { useMediaQuery } from '@vueuse/core';
+import { gsap } from 'gsap';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useReduced } from '@/game/effects/motion';
+import { readContinue } from '@/game/map/continueStore';
+import type { ContinueBookmark } from '@/game/map/continueStore';
+import PeekingDragon from '@/game/map/home/PeekingDragon.vue';
+import ValleyCover from '@/game/map/home/ValleyCover.vue';
+import WavyTitle from '@/game/map/home/WavyTitle.vue';
+import DragonSprite from '@/game/stage/DragonSprite.vue';
+import Fireflies from '@/game/stage/Fireflies.vue';
+import ChunkyButton from '@/game/ui/ChunkyButton.vue';
+import { levelUrl, mapUrl } from '@/game/ui/urls';
+import WashiTape from '@/game/ui/WashiTape.vue';
 
-const root = ref<HTMLElement | null>(null);
+defineOptions({ inheritAttrs: false });
+
+const reduced = useReduced();
+const narrow = useMediaQuery('(max-width: 640px)');
+
+const bookmark = ref<ContinueBookmark | null>(null);
+
+const resume = computed(() => {
+    const b = bookmark.value;
+
+    if (!b || b.solved === 0) {
+        return null;
+    }
+
+    if (b.slug === null) {
+        return {
+            label: 'Volver al valle',
+            href: mapUrl,
+            line: `Has encendido los ${b.total} farolillos del valle.`,
+        };
+    }
+
+    const where =
+        b.chapterTitle && b.position !== null
+            ? `${b.chapterTitle} · ${b.position}`
+            : 'Siguiente encargo';
+
+    return {
+        label: 'Continuar',
+        href: levelUrl(b.slug),
+        line: `${where} — ${b.title ?? ''}`,
+    };
+});
+
+const peekers = computed(() => {
+    const all = [
+        { slug: 'brasilla', place: 'left: 4%', delay: 0.9, flip: true },
+        { slug: 'musgario', place: 'left: 21%', delay: 1.15, flip: true },
+        { slug: 'marejo', place: 'right: 20%', delay: 1.4, flip: false },
+        { slug: 'vilano', place: 'right: 3%', delay: 1.65, flip: false },
+    ];
+
+    return narrow.value ? [all[0], all[3]] : all;
+});
+const peekSize = computed(() => (narrow.value ? 112 : 150));
+
+// ---------- Lumo flutters around the logo ----------
+
+const flightArea = ref<HTMLElement | null>(null);
+const lumo = ref<HTMLElement | null>(null);
+const lumoFlip = ref(true);
 let ctx: gsap.Context | null = null;
 
-const creatures = [
-    { slug: 'musgolin', name: 'Musgolín', place: 'left-[4%] bottom-[6%]' },
-    { slug: 'chispurra', name: 'Chispurra', place: 'right-[6%] bottom-[10%]' },
-    { slug: 'gotalina', name: 'Gotalina', place: 'right-[24%] bottom-[2%]' },
-    { slug: 'cantillo', name: 'Cantillo', place: 'left-[24%] bottom-[0%]' },
-];
-
-const features = [
-    {
-        icon: Eye,
-        title: 'El bestiario es tu base de datos',
-        text: 'Cada criatura tiene su ficha. Con SQL la buscas, la filtras y la ordenas.',
-    },
-    {
-        icon: Footprints,
-        title: 'Sigue las huellas',
-        text: 'Niveles cortos, con pistas graduales y estrellas. Sin prisas.',
-    },
-    {
-        icon: Sparkles,
-        title: 'Mira tu consulta por dentro',
-        text: 'Ve cómo FROM, WHERE y SELECT transforman las filas, paso a paso.',
-    },
-];
-
 onMounted(() => {
-    if (!root.value || prefersReducedMotion()) {
+    bookmark.value = readContinue();
+
+    const area = flightArea.value;
+    const moth = lumo.value;
+
+    if (!area || !moth) {
         return;
     }
 
     ctx = gsap.context(() => {
-        gsap.from('[data-hero]', {
-            y: 24,
+        gsap.from('[data-intro]', {
             autoAlpha: 0,
+            y: reduced.value ? 0 : 26,
             duration: 0.7,
             ease: 'power2.out',
-            stagger: 0.12,
+            stagger: 0.18,
         });
-        gsap.from('[data-creature]', {
-            y: 60,
-            autoAlpha: 0,
-            duration: 0.8,
-            ease: 'back.out(1.6)',
-            stagger: 0.15,
-            delay: 0.3,
-        });
-        gsap.to('[data-float]', {
-            y: -10,
-            duration: 2.4,
+
+        if (reduced.value) {
+            return;
+        }
+
+        const span = () =>
+            Math.max(40, area.clientWidth / 2 - (narrow.value ? 72 : 64));
+
+        gsap.fromTo(
+            moth,
+            { x: () => -span() - 160, autoAlpha: 0 },
+            {
+                x: () => -span(),
+                autoAlpha: 1,
+                duration: 1.2,
+                ease: 'power2.out',
+                delay: 0.4,
+                onComplete: () => {
+                    // Back and forth over the title (Lumo looks where it flies).
+                    gsap.to(moth, {
+                        x: () => span(),
+                        duration: 7.5,
+                        ease: 'sine.inOut',
+                        repeat: -1,
+                        yoyo: true,
+                        onStart: () => (lumoFlip.value = true),
+                        onRepeat: () => (lumoFlip.value = !lumoFlip.value),
+                    });
+                },
+            },
+        );
+        // Phone: a short bob, so Lumo stays below the top bar (72 px).
+        gsap.to(moth, {
+            y: () => (narrow.value ? -10 : -34),
+            duration: 1.9,
             ease: 'sine.inOut',
             repeat: -1,
             yoyo: true,
-            stagger: { each: 0.6, from: 'random' },
         });
-    }, root.value);
+        gsap.to(moth, {
+            rotation: 6,
+            duration: 2.7,
+            ease: 'sine.inOut',
+            repeat: -1,
+            yoyo: true,
+        });
+    });
 });
 
 onBeforeUnmount(() => ctx?.revert());
 </script>
 
 <template>
-    <Head title="Aprende SQL cuidando criaturas" />
+    <Head title="Aprende SQL cuidando dragoncitos" />
 
-    <div ref="root" class="rf-game flex min-h-dvh flex-col">
-        <header
-            class="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-4 sm:px-6"
-        >
-            <span
-                class="flex items-center gap-2 font-display text-xl font-bold"
-            >
-                <RefugioMark :size="34" />
-                Refugio SQL
-            </span>
-            <nav class="ml-auto flex items-center gap-2" aria-label="Cuenta">
-                <template v-if="$page.props.auth.user">
-                    <Link :href="mapUrl" class="rf-btn rf-btn-ghost text-sm">
-                        Mi refugio
-                    </Link>
-                </template>
-                <template v-else>
-                    <Link :href="login()" class="rf-btn rf-btn-ghost text-sm">
-                        Entrar
-                    </Link>
-                    <Link :href="register()" class="rf-btn text-sm">
-                        Crear cuenta
-                    </Link>
-                </template>
-            </nav>
-        </header>
+    <div class="wc">
+        <ValleyCover />
+        <Fireflies :count="narrow ? 12 : 22" :top="38" :bottom="92" />
 
-        <main class="flex flex-1 flex-col">
-            <section
-                class="relative isolate mx-auto grid w-full max-w-6xl items-center gap-8 px-4 pt-6 pb-10 sm:px-6 lg:grid-cols-2 lg:pt-12"
-                aria-labelledby="hero-title"
-            >
-                <div class="flex flex-col items-start gap-5">
-                    <p
-                        data-hero
-                        class="rounded-full bg-rf-lantern-soft px-3 py-1 text-sm font-semibold"
-                    >
-                        Un juego para aprender SQL desde cero
-                    </p>
-                    <h1
-                        id="hero-title"
-                        data-hero
-                        class="rf-title text-5xl sm:text-6xl"
-                    >
-                        Refugio SQL
-                    </h1>
-                    <p data-hero class="max-w-prose text-lg text-rf-ink-soft">
-                        En el Valle Bruma hay un refugio de criaturas
-                        fantásticas que necesita una nueva persona cuidadora.
-                        Lumo, la polilla-farol, te enseñará a consultar el
-                        bestiario con SQL: una pregunta cada vez.
-                    </p>
-                    <div data-hero class="flex flex-wrap items-center gap-3">
-                        <Link
-                            :href="mapUrl"
-                            class="rf-btn rf-btn-primary px-6 text-lg"
-                        >
-                            Entrar al refugio
-                        </Link>
-                        <span class="text-sm text-rf-ink-soft">
-                            Sin registro. Crea una cuenta si quieres guardar tu
-                            progreso.
-                        </span>
-                    </div>
-                </div>
-
+        <div class="wc__content">
+            <div ref="flightArea" class="wc__brand">
                 <div
-                    class="relative mx-auto aspect-[5/4] w-full max-w-xl overflow-hidden rounded-[2rem] border-2 border-rf-line bg-gradient-to-b from-rf-sky-soft to-rf-moss-soft"
+                    ref="lumo"
+                    class="wc__lumo"
+                    :class="{ 'wc__lumo--still': reduced }"
                     aria-hidden="true"
                 >
-                    <!-- soft valley hills (decorative) -->
-                    <svg
-                        viewBox="0 0 500 400"
-                        preserveAspectRatio="none"
-                        class="absolute inset-0 size-full"
-                    >
-                        <circle
-                            cx="400"
-                            cy="80"
-                            r="34"
-                            class="fill-rf-lantern/60"
-                        />
-                        <path
-                            d="M0 260 C 90 210 170 230 250 250 S 420 210 500 240 V400 H0z"
-                            class="fill-rf-moss/25"
-                        />
-                        <path
-                            d="M0 310 C 120 280 220 300 300 320 S 440 300 500 310 V400 H0z"
-                            class="fill-rf-moss/40"
-                        />
-                    </svg>
-                    <div
-                        data-creature
-                        class="absolute top-[8%] left-1/2 w-[34%] -translate-x-1/2"
-                    >
-                        <div data-float>
-                            <CharacterStage
-                                character="lumo"
-                                :size="170"
-                                fluid
-                                :listen="false"
-                            />
-                        </div>
-                    </div>
-                    <div
-                        v-for="creature in creatures"
-                        :key="creature.slug"
-                        data-creature
-                        class="absolute w-[24%]"
-                        :class="creature.place"
-                    >
-                        <CharacterStage
-                            :character="creature.slug"
-                            :size="120"
-                            fluid
-                            :listen="false"
-                        />
-                    </div>
-                </div>
-            </section>
-
-            <section
-                class="mx-auto grid w-full max-w-6xl gap-4 px-4 pb-14 sm:px-6 md:grid-cols-3"
-                aria-label="Cómo se juega"
-            >
-                <article
-                    v-for="feature in features"
-                    :key="feature.title"
-                    class="rf-card flex flex-col gap-2 p-5"
-                >
-                    <component
-                        :is="feature.icon"
-                        class="size-7 text-rf-plum"
-                        aria-hidden="true"
+                    <DragonSprite
+                        slug="lumo"
+                        :size="narrow ? 84 : 112"
+                        :flip="!reduced && lumoFlip"
+                        :flying="!reduced"
+                        label=""
                     />
-                    <h2 class="font-display text-xl font-semibold">
-                        {{ feature.title }}
-                    </h2>
-                    <p class="text-rf-ink-soft">{{ feature.text }}</p>
-                </article>
-            </section>
-        </main>
+                </div>
 
-        <footer class="py-6 text-center text-xs text-rf-ink-soft">
-            Refugio SQL · criaturas y mundo originales
-        </footer>
+                <div data-intro>
+                    <WavyTitle text="Refugio SQL" />
+                </div>
+
+                <div data-intro class="wc__note">
+                    <WashiTape
+                        class="wc__tape wc__tape--l"
+                        color="mint"
+                        :angle="-28"
+                        :width="58"
+                    />
+                    <WashiTape
+                        class="wc__tape wc__tape--r"
+                        color="rose"
+                        :angle="24"
+                        :width="58"
+                    />
+                    <p class="wc__subtitle">
+                        un refugio de dragoncitos que se cuida con SQL
+                    </p>
+                </div>
+            </div>
+
+            <div data-intro class="wc__cta">
+                <ChunkyButton
+                    size="lg"
+                    :href="resume?.href ?? mapUrl"
+                    :icon="resume ? undefined : 'lantern'"
+                    :icon-right="resume ? 'arrow-right' : undefined"
+                >
+                    {{ resume?.label ?? 'Entrar al refugio' }}
+                </ChunkyButton>
+                <p v-if="resume" class="wc__resume">
+                    {{ resume.line }}
+                </p>
+                <p class="wc__fine">
+                    Aprende SQL desde cero · sin registro
+                    <template v-if="resume">
+                        ·
+                        <Link :href="mapUrl" class="wc__maplink"
+                            >ver el mapa</Link
+                        >
+                    </template>
+                </p>
+            </div>
+        </div>
+
+        <div class="wc__peekers" aria-hidden="true">
+            <PeekingDragon
+                v-for="peeker in peekers"
+                :key="peeker.slug"
+                class="wc__peeker"
+                :style="peeker.place"
+                :slug="peeker.slug"
+                :size="peekSize"
+                :delay="peeker.delay"
+                :flip="peeker.flip"
+            />
+        </div>
     </div>
 </template>
+
+<style scoped>
+.wc {
+    --peek-h: 118px;
+
+    position: relative;
+    isolation: isolate;
+    min-height: 100dvh;
+    overflow: hidden;
+}
+
+.wc__content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    min-height: 100dvh;
+    padding: max(92px, 12vh) 16px calc(var(--peek-h) + 28px);
+    pointer-events: none;
+}
+
+.wc__brand {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.1rem;
+    width: min(100%, 46rem);
+}
+
+.wc__lumo {
+    position: absolute;
+    left: 50%;
+    top: -70px;
+    margin-left: -56px;
+    z-index: 3;
+    will-change: transform;
+}
+
+.wc__lumo--still {
+    top: -84px;
+    margin-left: 0;
+    left: auto;
+    right: 4%;
+}
+
+.wc__note {
+    position: relative;
+    /* The washi strips stick out ~22 px: they stay inside the 16 px gutter. */
+    max-width: calc(100% - 48px);
+    padding: 0.55rem 1.4rem 0.6rem;
+    border: 2.5px solid var(--ink);
+    border-radius: 6px 14px 8px 12px;
+    background-color: var(--paper);
+    background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 18px 18px;
+    box-shadow:
+        0 4px 0 var(--ink),
+        0 18px 30px -16px rgba(20, 10, 45, 0.8);
+    transform: rotate(-1.6deg);
+}
+
+.wc__tape {
+    position: absolute;
+    top: -10px;
+}
+
+.wc__tape--l {
+    left: -22px;
+}
+
+.wc__tape--r {
+    right: -22px;
+}
+
+.wc__subtitle {
+    font-family: var(--font-handwriting);
+    font-size: clamp(1.2rem, 3.4vw, 1.65rem);
+    line-height: 1.2;
+    text-align: center;
+    color: var(--ink);
+}
+
+.wc__cta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    pointer-events: auto;
+}
+
+.wc__resume {
+    max-width: 22rem;
+    padding: 0.15rem 0.75rem 0.25rem;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: var(--paper);
+    box-shadow: 0 3px 0 var(--ink);
+    font-family: var(--font-handwriting);
+    font-size: 1.1rem;
+    line-height: 1.2;
+    text-align: center;
+    transform: rotate(1deg);
+}
+
+.wc__fine {
+    font-family: var(--font-title);
+    font-weight: 500;
+    font-size: 0.92rem;
+    color: var(--paper);
+    text-align: center;
+    text-shadow:
+        0 2px 0 rgba(43, 37, 64, 0.85),
+        0 0 10px rgba(43, 37, 64, 0.6);
+}
+
+.wc__maplink {
+    color: var(--lantern);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.wc__peekers {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    height: var(--peek-h);
+}
+
+.wc__peeker {
+    position: absolute;
+    bottom: 0;
+}
+
+@media (max-width: 640px) {
+    .wc {
+        --peek-h: 88px;
+    }
+
+    /* Lumo flies over the logo, below the top bar, never behind its buttons. */
+    .wc__content {
+        padding-top: 128px;
+    }
+
+    .wc__lumo {
+        top: -42px;
+        margin-left: -42px;
+    }
+
+    .wc__note {
+        padding: 0.45rem 0.9rem 0.5rem;
+    }
+}
+</style>

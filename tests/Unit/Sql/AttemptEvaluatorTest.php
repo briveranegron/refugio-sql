@@ -26,7 +26,7 @@ class AttemptEvaluatorTest extends TestCase
 
     public function test_accepts_a_correct_query_on_every_dataset(): void
     {
-        $evaluation = $this->evaluator->evaluate($this->spec('c01-n02-sin-apodo'), 'SELECT nombre FROM criaturas WHERE apodo IS NULL');
+        $evaluation = $this->evaluator->evaluate($this->spec('c01-n02-sin-apodo'), 'SELECT nombre FROM dragones WHERE apodo IS NULL');
 
         $this->assertTrue($evaluation->correct);
         $this->assertNull($evaluation->mismatch);
@@ -36,7 +36,7 @@ class AttemptEvaluatorTest extends TestCase
 
     public function test_query_hardcoded_to_the_visible_data_fails_with_hidden_data(): void
     {
-        $evaluation = $this->evaluator->evaluate($this->spec('c01-n02-sin-apodo'), 'SELECT nombre FROM criaturas WHERE id IN (2, 4, 5)');
+        $evaluation = $this->evaluator->evaluate($this->spec('c01-n02-sin-apodo'), 'SELECT nombre FROM dragones WHERE id IN (2, 4, 5)');
 
         $this->assertFalse($evaluation->correct);
         $this->assertSame(Mismatch::HiddenData, $evaluation->mismatch);
@@ -45,7 +45,7 @@ class AttemptEvaluatorTest extends TestCase
 
     public function test_eq_null_gives_missing_rows_a_diff_and_the_misconception(): void
     {
-        $evaluation = $this->evaluator->evaluate($this->spec('c01-n02-sin-apodo'), 'SELECT nombre FROM criaturas WHERE apodo = NULL');
+        $evaluation = $this->evaluator->evaluate($this->spec('c01-n02-sin-apodo'), 'SELECT nombre FROM dragones WHERE apodo = NULL');
 
         $this->assertSame(Mismatch::MissingRows, $evaluation->mismatch);
         $this->assertSame(Misconception::EqNull, $evaluation->misconception);
@@ -56,7 +56,7 @@ class AttemptEvaluatorTest extends TestCase
 
     public function test_select_star_gives_a_columns_mismatch(): void
     {
-        $evaluation = $this->evaluator->evaluate($this->spec('c01-n01-primer-vistazo'), 'SELECT * FROM criaturas');
+        $evaluation = $this->evaluator->evaluate($this->spec('c01-n01-primer-vistazo'), 'SELECT * FROM dragones');
 
         $this->assertSame(Mismatch::Columns, $evaluation->mismatch);
         $this->assertSame(Misconception::SelectStar, $evaluation->misconception);
@@ -64,7 +64,7 @@ class AttemptEvaluatorTest extends TestCase
 
     public function test_unknown_column_is_explained_in_spanish_with_a_suggestion(): void
     {
-        $evaluation = $this->evaluator->evaluate($this->spec('c01-n01-primer-vistazo'), 'SELECT nmbre FROM criaturas');
+        $evaluation = $this->evaluator->evaluate($this->spec('c01-n01-primer-vistazo'), 'SELECT nmbre FROM dragones');
 
         $this->assertSame(Mismatch::Syntax, $evaluation->mismatch);
         $this->assertStringContainsString('`nombre`', (string) $evaluation->error);
@@ -72,7 +72,7 @@ class AttemptEvaluatorTest extends TestCase
 
     public function test_text_without_quotes_is_detected(): void
     {
-        $evaluation = $this->evaluator->evaluate($this->spec('c01-n03-cuantas-en-el-bosque'), 'SELECT nombre FROM criaturas WHERE corral = bosque');
+        $evaluation = $this->evaluator->evaluate($this->spec('c01-n03-cuantas-en-el-bosque'), 'SELECT nombre FROM dragones WHERE nido = bosque');
 
         $this->assertSame(Mismatch::Syntax, $evaluation->mismatch);
         $this->assertSame(Misconception::MissingQuotesText, $evaluation->misconception);
@@ -81,7 +81,7 @@ class AttemptEvaluatorTest extends TestCase
 
     public function test_wrong_case_text_is_detected(): void
     {
-        $evaluation = $this->evaluator->evaluate($this->spec('c01-n03-cuantas-en-el-bosque'), "SELECT nombre FROM criaturas WHERE corral = 'Bosque'");
+        $evaluation = $this->evaluator->evaluate($this->spec('c01-n03-cuantas-en-el-bosque'), "SELECT nombre FROM dragones WHERE nido = 'Bosque'");
 
         $this->assertSame(Mismatch::MissingRows, $evaluation->mismatch);
         $this->assertSame(Misconception::CaseSensitiveText, $evaluation->misconception);
@@ -89,7 +89,7 @@ class AttemptEvaluatorTest extends TestCase
 
     public function test_order_mismatch_when_order_matters(): void
     {
-        $evaluation = $this->evaluator->evaluate($this->spec('c02-n01-de-mayor-a-menor'), 'SELECT nombre, peso_kg FROM criaturas ORDER BY peso_kg');
+        $evaluation = $this->evaluator->evaluate($this->spec('c02-n01-de-mayor-a-menor'), 'SELECT nombre, peso_kg FROM dragones ORDER BY peso_kg');
 
         $this->assertSame(Mismatch::Order, $evaluation->mismatch);
     }
@@ -98,8 +98,8 @@ class AttemptEvaluatorTest extends TestCase
     {
         $spec = $this->spec('c01-n01-primer-vistazo');
 
-        $this->assertSame(Mismatch::MultiStatement, $this->evaluator->evaluate($spec, 'SELECT nombre FROM criaturas; SELECT 1')->mismatch);
-        $this->assertSame(Mismatch::NotReadOnly, $this->evaluator->evaluate($spec, 'DELETE FROM criaturas')->mismatch);
+        $this->assertSame(Mismatch::MultiStatement, $this->evaluator->evaluate($spec, 'SELECT nombre FROM dragones; SELECT 1')->mismatch);
+        $this->assertSame(Mismatch::NotReadOnly, $this->evaluator->evaluate($spec, 'DELETE FROM dragones')->mismatch);
         $this->assertSame(Mismatch::Forbidden, $this->evaluator->evaluate($spec, "ATTACH 'x.db' AS x")->mismatch);
     }
 

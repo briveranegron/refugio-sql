@@ -3,6 +3,7 @@ import {
     autocompletion,
     closeBrackets,
     closeBracketsKeymap,
+    closeCompletion,
     completionKeymap,
 } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
@@ -43,6 +44,8 @@ const emit = defineEmits<{ run: [] }>();
 
 const host = ref<HTMLDivElement | null>(null);
 let view: EditorView | null = null;
+let resizeObserver: ResizeObserver | null = null;
+let lastWidth = 0;
 const language = new Compartment();
 const editable = new Compartment();
 
@@ -78,7 +81,8 @@ const runKeymap = Prec.highest(
     keymap.of([
         {
             key: 'Mod-Enter',
-            run: () => {
+            run: (target) => {
+                closeCompletion(target);
                 emit('run');
 
                 return true;
@@ -117,6 +121,19 @@ onMounted(() => {
                 editable.of(editableFor(props.disabled)),
                 placeholderExt(props.placeholder),
                 EditorView.lineWrapping,
+                // A completion that opens just as focus leaves (fast typing,
+                // then a click on "Llamar") must not stay floating.
+                EditorView.domEventHandlers({
+                    blur: (_event, target) => {
+                        window.setTimeout(() => {
+                            if (!target.hasFocus) {
+                                closeCompletion(target);
+                            }
+                        }, 150);
+
+                        return false;
+                    },
+                }),
                 EditorView.contentAttributes.of({
                     'aria-label': props.label,
                     'aria-multiline': 'true',
@@ -133,6 +150,36 @@ onMounted(() => {
             ],
         }),
     });
+});
+
+/**
+ * Asks CodeMirror to measure itself again. It caches line heights: measured
+ * while the page was still settling (almost no width, web fonts not loaded),
+ * the placeholder wraps letter by letter and the editor stays ~1800 px tall.
+ */
+function remeasure(): void {
+    view?.requestMeasure();
+}
+
+onMounted(() => {
+    if (!host.value) {
+        return;
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver((entries) => {
+            const width = entries[0]?.contentRect.width ?? 0;
+
+            // Only width changes matter (height follows the content).
+            if (Math.abs(width - lastWidth) > 0.5) {
+                lastWidth = width;
+                remeasure();
+            }
+        });
+        resizeObserver.observe(host.value);
+    }
+
+    document.fonts?.ready.then(remeasure).catch(() => undefined);
 });
 
 // External changes (reset, starter SQL, level navigation).
@@ -161,6 +208,8 @@ watch(
 );
 
 onBeforeUnmount(() => {
+    resizeObserver?.disconnect();
+    resizeObserver = null;
     view?.destroy();
     view = null;
 });
@@ -187,7 +236,7 @@ function focus(): void {
     view?.focus();
 }
 
-defineExpose({ insert, focus });
+defineExpose({ insert, focus, remeasure });
 </script>
 
 <template>

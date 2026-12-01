@@ -1,0 +1,58 @@
+[
+    {
+        "slug": "brasilla",
+        "name": "Brasilla",
+        "element": "fuego",
+        "diet": "castañas tostadas",
+        "fact": "Duerme enroscada alrededor de su propia cola: la llamita le sirve de lamparilla de noche. Cuando está contenta, la llama se vuelve color melocotón."
+    },
+    {
+        "slug": "marejo",
+        "name": "Marejo",
+        "element": "agua",
+        "diet": "algas dulces",
+        "fact": "Guarda burbujas de aire bajo las aletas para echarse la siesta en el fondo de la laguna. Para saludar, suelta una burbuja con forma de corazón."
+    },
+    {
+        "slug": "musgario",
+        "name": "Musgario",
+        "element": "planta",
+        "diet": "brotes y rocío",
+        "fact": "Su cresta de hojas cambia de color con las estaciones. Si le da el sol de la mañana, se pasa el día tarareando y le brota alguna florecita nueva."
+    },
+    {
+        "slug": "nimbo",
+        "name": "Nimbo",
+        "element": "tormenta",
+        "diet": "arándanos",
+        "fact": "Cuando está feliz chisporrotea como una bengala diminuta. Si se asusta, se hincha como una nube y hay que esperar a que escampe para darle un abrazo."
+    },
+    {
+        "slug": "geodo",
+        "name": "Geodo",
+        "element": "roca",
+        "diet": "minerales",
+        "fact": "Los cristales de su espalda crecen un poquito cada vez que aprende algo nuevo. Por eso le encanta que le lean cuentos antes de dormir."
+    },
+    {
+        "slug": "escarcha",
+        "name": "Escarcha",
+        "element": "hielo",
+        "diet": "bayas heladas",
+        "fact": "Estornuda copitos de nieve. En verano, las demás crías hacen cola para echarse la siesta a su lado, que se está fresquito."
+    },
+    {
+        "slug": "penumbra",
+        "name": "Penumbra",
+        "element": "sombra",
+        "diet": "néctar nocturno",
+        "fact": "La luna de su pecho crece y mengua con la luna de verdad. En las noches sin luna brilla lo justo para que ninguna cría tenga miedo."
+    },
+    {
+        "slug": "vilano",
+        "name": "Vilano",
+        "element": "viento",
+        "diet": "semillas",
+        "fact": "Tiene las alas de pelusa de diente de león. Cuando estornuda se le escapan unas cuantas semillas, y donde caen nace una flor amarilla."
+    }
+]

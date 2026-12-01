@@ -1,0 +1,77 @@
+{
+    "slug": "c03-n03-carteles-de-nido",
+    "position": 3,
+    "type": "write",
+    "title": "Carteles de nido",
+    "concepts": ["coalesce"],
+    "dataset": "refugio",
+    "character": "penumbra",
+    "reveals": [],
+    "briefing": [
+        {
+            "speaker": "lumo",
+            "mood": "idle",
+            "text": "En la entrada de cada nido hay un cartel con el apodo de quien duerme dentro. Con la niebla, algunos carteles se han quedado en blanco y las crías se equivocan de nido."
+        },
+        {
+            "speaker": "lumo",
+            "mood": "thinking",
+            "text": "`COALESCE(a, b)` devuelve `a` si no es NULL y, si lo es, devuelve `b`. Así puedes rellenar huecos: `COALESCE(apodo, 'desconocido')`. Recuerda que con `AS` le pones nombre a la columna."
+        },
+        {
+            "speaker": "penumbra",
+            "name": "Medianoche",
+            "mood": "worried",
+            "text": "Soy Medianoche. En la oscuridad veo de maravilla… pero en esta niebla no veo ni mi propio cartel. ¿Cuál era mi nido?"
+        }
+    ],
+    "task": "Muestra el `nombre` de cada dragón y una columna `cartel` con su `apodo`. Si el apodo es NULL, el cartel debe decir `sin apodo`.",
+    "starterSql": "",
+    "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+    "solution": "SELECT nombre, COALESCE(apodo, 'sin apodo') AS cartel FROM dragones;",
+    "hints": [
+        "Quieres todos los dragones (sin `WHERE`), pero cambiando los apodos que faltan por un texto.",
+        "Usa `COALESCE` con el apodo primero y el texto `'sin apodo'` después, y llama a la columna `cartel` con `AS`.",
+        "SELECT nombre, COALESCE(___, '___') AS ___ FROM dragones;"
+    ],
+    "visualize": ["from", "select"],
+    "watch": ["eq_null", "double_quotes_text"],
+    "success": [
+        {
+            "speaker": "penumbra",
+            "name": "Medianoche",
+            "mood": "happy",
+            "text": "¡«Lunita»! Ese es mi cartel. Gracias: ya me iba a dormir en la laguna, con lo fría que está."
+        },
+        {
+            "speaker": "lumo",
+            "mood": "happy",
+            "text": "Dieciocho carteles: trece con apodo y cinco que dicen «sin apodo». Nadie volverá a equivocarse de nido."
+        }
+    ],
+    "tests": {
+        "accept": [
+            "SELECT nombre, IFNULL(apodo, 'sin apodo') AS cartel FROM dragones;",
+            "SELECT nombre, CASE WHEN apodo IS NULL THEN 'sin apodo' ELSE apodo END AS cartel FROM dragones;",
+            "select d.nombre, coalesce(d.apodo, 'sin apodo') cartel from dragones d"
+        ],
+        "reject": [
+            {
+                "sql": "SELECT nombre, COALESCE(apodo, 'sin apodo') FROM dragones;",
+                "expect": "columns"
+            },
+            {
+                "sql": "SELECT nombre, apodo AS cartel FROM dragones;",
+                "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, COALESCE(apodo, 'sin apodo') AS cartel FROM dragones WHERE apodo IS NOT NULL;",
+                "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, COALESCE(apodo, 'sin apodo') AS cartel FROM dragones WHERE id <= 18;",
+                "expect": "hidden_data"
+            }
+        ]
+    }
+}

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight, Pause, Play } from '@lucide/vue';
+// Playback controls of the step-by-step visualizer, with the same chunky
+// buttons as the rest of the notebook.
+import IconButton from '../ui/IconButton.vue';
 
 defineProps<{
     canPrev: boolean;
@@ -19,66 +21,46 @@ const emit = defineEmits<{
 }>();
 
 const SPEEDS = [0.5, 1, 2] as const;
-
-const baseClass =
-    'inline-flex items-center justify-center rounded-full border transition-colors focus-visible:ring-2 focus-visible:ring-rf-sky focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40';
-const buttonClass = `${baseClass} size-9 border-rf-line bg-rf-surface text-rf-ink hover:bg-rf-surface-2`;
-const playClass = `${baseClass} size-10 border-rf-moss bg-rf-moss text-rf-on-moss hover:opacity-90`;
 </script>
 
 <template>
-    <div class="flex flex-wrap items-center gap-3">
-        <div class="flex items-center gap-1.5">
-            <button
-                type="button"
-                :class="buttonClass"
+    <div class="vc-ctl">
+        <div class="vc-ctl__play">
+            <IconButton
+                icon="back"
+                label="Paso anterior"
+                size="sm"
                 :disabled="!canPrev"
-                aria-label="Paso anterior"
                 @click="emit('prev')"
-            >
-                <ChevronLeft class="size-4" aria-hidden="true" />
-            </button>
-            <button
-                type="button"
-                :class="playClass"
-                :aria-label="playing ? 'Pausar' : 'Reproducir'"
+            />
+            <IconButton
+                :icon="playing ? 'pause' : 'play'"
+                :label="playing ? 'Pausar' : 'Reproducir'"
+                variant="primary"
                 @click="emit('toggle')"
-            >
-                <Pause v-if="playing" class="size-4" aria-hidden="true" />
-                <Play v-else class="size-4" aria-hidden="true" />
-            </button>
-            <button
-                type="button"
-                :class="buttonClass"
+            />
+            <IconButton
+                icon="arrow-right"
+                label="Paso siguiente"
+                size="sm"
                 :disabled="!canNext"
-                aria-label="Paso siguiente"
                 @click="emit('next')"
-            >
-                <ChevronRight class="size-4" aria-hidden="true" />
-            </button>
+            />
         </div>
 
-        <span class="text-xs text-rf-ink-soft tabular-nums">
+        <span class="vc-ctl__step rf-hand">
             Paso {{ current }} de {{ total }}
         </span>
 
-        <div
-            role="radiogroup"
-            aria-label="Velocidad"
-            class="ml-auto flex items-center rounded-full border border-rf-line bg-rf-surface p-0.5"
-        >
+        <div role="radiogroup" aria-label="Velocidad" class="vc-ctl__speeds">
             <button
                 v-for="value in SPEEDS"
                 :key="value"
                 type="button"
                 role="radio"
+                class="vc-ctl__speed"
+                :class="{ 'is-on': speed === value }"
                 :aria-checked="speed === value"
-                class="rounded-full px-2.5 py-1 font-mono text-xs transition-colors focus-visible:ring-2 focus-visible:ring-rf-sky focus-visible:outline-none"
-                :class="
-                    speed === value
-                        ? 'bg-rf-ink text-rf-surface'
-                        : 'text-rf-ink-soft hover:bg-rf-surface-2'
-                "
                 @click="emit('speed', value)"
             >
                 {{ value }}x
@@ -86,3 +68,74 @@ const playClass = `${baseClass} size-10 border-rf-moss bg-rf-moss text-rf-on-mos
         </div>
     </div>
 </template>
+
+<style scoped>
+.vc-ctl {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.vc-ctl__play {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.vc-ctl__step {
+    font-size: 1.05rem;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+}
+
+.vc-ctl__speeds {
+    display: flex;
+    gap: 0.35rem;
+    margin-left: auto;
+}
+
+.vc-ctl__speed {
+    min-width: 2.6rem;
+    min-height: 32px;
+    padding: 0.1rem 0.55rem;
+    border: 2.5px solid var(--ink);
+    border-radius: 999px;
+    background: var(--paper);
+    box-shadow: 0 3px 0 var(--ink);
+    font-family: var(--font-title);
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--ink);
+    cursor: pointer;
+    transition:
+        transform 90ms ease-out,
+        box-shadow 90ms ease-out,
+        background-color 120ms ease;
+}
+
+.vc-ctl__speed:hover {
+    background: #fffaf0;
+}
+
+.vc-ctl__speed.is-on {
+    background: var(--lantern);
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--ink);
+}
+
+.vc-ctl__speed:focus-visible {
+    outline: 3px solid var(--hint);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vc-ctl__speed {
+        transition: background-color 120ms ease;
+    }
+
+    .vc-ctl__speed.is-on {
+        transform: none;
+    }
+}
+</style>

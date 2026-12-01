@@ -2,20 +2,26 @@
 
 namespace App\Http\Controllers\Play;
 
+use App\Domain\Bestiary\Discoveries;
 use App\Domain\Levels\Dataset;
 use App\Domain\Progress\ProgressService;
 use App\Models\Chapter;
+use App\Models\Concept;
 use App\Models\Level;
 use App\Models\LevelProgress;
 use App\Models\Player;
 
 /**
- * Builds Inertia props exactly as typed in resources/js/game/types.ts (MapProps, LevelProps).
+ * Builds Inertia props exactly as typed in resources/js/game/types.ts (MapProps, LevelProps,
+ * ManualProps, BestiaryProps).
  * Every field is listed explicitly: solution, expected results and hidden datasets never appear.
  */
 class PlayProps
 {
-    public function __construct(private readonly ProgressService $progress) {}
+    public function __construct(
+        private readonly ProgressService $progress,
+        private readonly Discoveries $discoveries,
+    ) {}
 
     /** @return array<string, mixed> MapProps */
     public function map(Player $player): array
@@ -73,10 +79,12 @@ class PlayProps
                     'position' => $level->chapter->position,
                 ],
                 'position' => $level->position,
+                'zone' => $level->chapter->zone,
             ],
             'dataset' => [
                 'setupSql' => $dataset->setup_sql,
                 'tables' => $dataset->tables,
+                'lookup' => $dataset->lookup ?? [],
             ],
             'hints' => $this->progress->unlockedHints($player, $level),
             'progress' => [
@@ -86,6 +94,58 @@ class PlayProps
                 'predicted' => $progress?->predicted,
             ],
             'nav' => $this->progress->neighbours($level),
+            'player' => $this->progress->summary($player),
+        ];
+    }
+
+    /**
+     * ManualProps. A concept is learned once a solved level uses it; until then its example (which
+     * may be close to a solution) stays hidden and learnedIn says where it is taught.
+     *
+     * @return array<string, mixed>
+     */
+    public function manual(Player $player): array
+    {
+        $statuses = $this->progress->statuses($player);
+        $levels = $this->progress->orderedLevels();
+        $bySlug = $levels->keyBy('slug');
+
+        $concepts = Concept::query()->orderBy('position')->get()->map(function (Concept $concept) use ($levels, $bySlug, $statuses) {
+            $teaching = $levels->filter(fn (Level $level) => in_array($concept->key, $level->concepts, true));
+            $introLevel = ($concept->introduced_by !== null ? $bySlug->get($concept->introduced_by) : null) ?? $teaching->first();
+
+            if ($introLevel !== null) {
+                $teaching->push($introLevel);
+            }
+
+            $learned = $teaching->contains(fn (Level $level) => ($statuses[$level->id] ?? null) === LevelProgress::SOLVED);
+
+            return [
+                'key' => $concept->key,
+                'title' => $concept->title,
+                'formula' => $concept->formula,
+                'example' => $learned ? $concept->example : '',
+                'explanation' => $concept->explanation,
+                'learned' => $learned,
+                'learnedIn' => $introLevel === null ? null : [
+                    'chapterTitle' => $introLevel->chapter->title,
+                    'levelTitle' => $introLevel->title,
+                    'position' => $introLevel->position,
+                ],
+            ];
+        })->values()->all();
+
+        return [
+            'concepts' => $concepts,
+            'player' => $this->progress->summary($player),
+        ];
+    }
+
+    /** @return array<string, mixed> BestiaryProps */
+    public function bestiary(Player $player): array
+    {
+        return [
+            'species' => $this->discoveries->cards($player),
             'player' => $this->progress->summary($player),
         ];
     }

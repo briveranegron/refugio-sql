@@ -34,10 +34,12 @@ class LevelsSync extends Command
         }
 
         $this->components->info(sprintf(
-            '%d capítulos, %d niveles y %d datasets sincronizados.',
+            '%d capítulos, %d niveles, %d datasets, %d especies y %d conceptos sincronizados.',
             $report['chapters'],
             $report['levels'],
             $report['datasets'],
+            $report['species'],
+            $report['concepts'],
         ));
 
         return self::SUCCESS;

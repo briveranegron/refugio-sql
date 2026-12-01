@@ -18,13 +18,14 @@ final readonly class LevelDefinition
 
     /**
      * @param  list<string>  $concepts
-     * @param  list<array{speaker: string, mood: string, text: string}>  $briefing
+     * @param  list<array{speaker: string, mood: string, text: string, name?: string}>  $briefing
      * @param  list<string>  $hints
      * @param  list<string>  $visualize
      * @param  list<string>  $watch
-     * @param  list<array{speaker: string, mood: string, text: string}>  $success
+     * @param  list<array{speaker: string, mood: string, text: string, name?: string}>  $success
      * @param  list<string>  $accept
      * @param  list<array{sql: string, expect: string}>  $reject
+     * @param  list<string>|null  $reveals  species this level reveals; null = computed from the solution
      */
     public function __construct(
         public string $slug,
@@ -47,6 +48,7 @@ final readonly class LevelDefinition
         public array $success,
         public array $accept,
         public array $reject,
+        public ?array $reveals = null,
     ) {}
 
     /**
@@ -102,6 +104,7 @@ final readonly class LevelDefinition
             success: $reader->dialogue('success', required: false),
             accept: array_values(array_filter((array) ($tests['accept'] ?? []), 'is_string')),
             reject: self::rejectTests($tests['reject'] ?? [], $reader),
+            reveals: array_key_exists('reveals', $data) ? $reader->strings('reveals') : null,
         );
 
         foreach ($definition->watch as $code) {

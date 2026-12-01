@@ -57,7 +57,7 @@ class ErrorExplainer
             '/do not have the same number of result columns/i' => fn () => 'Las consultas unidas con `UNION` deben tener el mismo número de columnas.',
             '/^sub-select returns (\d+) columns - expected 1$/i' => fn (array $m) => "La subconsulta devuelve {$m[1]} columnas y aquí solo cabe una.",
             '/^row value misused$/i' => fn () => 'Hay paréntesis con varios valores donde SQLite espera uno solo.',
-            '/^empty query$/i' => fn () => 'La consulta está vacía. Escribe algo como `SELECT nombre FROM criaturas`.',
+            '/^empty query$/i' => fn () => 'La consulta está vacía. Escribe algo como `'.$this->sampleQuery($schema).'`.',
         ];
 
         foreach ($patterns as $pattern => $explain) {
@@ -67,6 +67,21 @@ class ErrorExplainer
         }
 
         return "SQLite responde (en inglés): {$error}. Revisa comas, paréntesis y comillas.";
+    }
+
+    /** A tiny query on the dataset's own tables: the last one (the main table), its `nombre` if any. */
+    private function sampleQuery(DatasetSchema $schema): string
+    {
+        $table = $schema->tables === [] ? null : $schema->tables[array_key_last($schema->tables)];
+
+        if ($table === null || $table['columns'] === []) {
+            return 'SELECT columna FROM tabla';
+        }
+
+        $columns = array_column($table['columns'], 'name');
+        $column = in_array('nombre', $columns, true) ? 'nombre' : $columns[0];
+
+        return "SELECT {$column} FROM {$table['name']}";
     }
 
     private function noSuchColumn(string $name, DatasetSchema $schema): string

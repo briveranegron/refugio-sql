@@ -33,20 +33,20 @@ type ParseExample = {
 
 export const PARSE_EXAMPLES: ParseExample[] = [
     {
-        sql: 'SELECT nombre FROM criaturas WHERE apodo IS NULL;',
+        sql: 'SELECT nombre FROM dragones WHERE apodo IS NULL;',
         steps: ['from', 'where', 'select'],
-        table: 'criaturas',
+        table: 'dragones',
         alias: null,
         where: 'apodo IS NULL',
     },
     {
-        sql: 'select c.nombre from criaturas as c where c.apodo is null',
+        sql: 'select c.nombre from dragones as c where c.apodo is null',
         steps: ['from', 'where', 'select'],
         alias: 'c',
         where: 'c.apodo is null',
     },
     {
-        sql: 'SELECT nombre, edad_meses FROM criaturas ORDER BY edad_meses DESC, nombre LIMIT 3 OFFSET 2',
+        sql: 'SELECT nombre, edad_meses FROM dragones ORDER BY edad_meses DESC, nombre LIMIT 3 OFFSET 2',
         steps: ['from', 'select', 'order', 'limit'],
         order: [
             { expression: 'edad_meses', direction: 'desc' },
@@ -56,12 +56,12 @@ export const PARSE_EXAMPLES: ParseExample[] = [
     },
     {
         // SQLite's "LIMIT offset, count" form.
-        sql: 'SELECT * FROM criaturas LIMIT 2, 5',
+        sql: 'SELECT * FROM dragones LIMIT 2, 5',
         steps: ['from', 'select', 'limit'],
         limit: { count: 5, offset: 2 },
     },
     {
-        sql: "SELECT DISTINCT corral FROM criaturas c WHERE nombre LIKE 'B%' -- comentario",
+        sql: "SELECT DISTINCT nido FROM dragones c WHERE nombre LIKE 'B%' -- comentario",
         steps: ['from', 'where', 'select'],
         distinct: true,
         alias: 'c',
@@ -69,51 +69,51 @@ export const PARSE_EXAMPLES: ParseExample[] = [
     },
     {
         // A string that looks like a clause must not confuse the parser.
-        sql: "SELECT nombre FROM criaturas WHERE apodo = 'ORDER BY x' ORDER BY nombre",
+        sql: "SELECT nombre FROM dragones WHERE apodo = 'ORDER BY x' ORDER BY nombre",
         steps: ['from', 'where', 'select', 'order'],
         where: "apodo = 'ORDER BY x'",
     },
     {
         // min(a, b) is a scalar function, not an aggregate.
-        sql: 'SELECT nombre, min(salud, 50) AS tope FROM criaturas',
+        sql: 'SELECT nombre, min(salud, 50) AS tope FROM dragones',
         steps: ['from', 'select'],
     },
     { sql: '', unsupported: 'empty' },
     {
-        sql: 'SELECT nombre FROM criaturas; SELECT 1',
+        sql: 'SELECT nombre FROM dragones; SELECT 1',
         unsupported: 'multiple_statements',
     },
     { sql: 'WITH x AS (SELECT 1) SELECT * FROM x', unsupported: 'cte' },
-    { sql: "UPDATE criaturas SET apodo = 'x'", unsupported: 'not_select' },
+    { sql: "UPDATE dragones SET apodo = 'x'", unsupported: 'not_select' },
     {
-        sql: 'SELECT c.nombre, e.elemento FROM criaturas c JOIN especies e ON e.especie = c.especie',
+        sql: 'SELECT c.nombre, e.elemento FROM dragones c JOIN especies e ON e.especie = c.especie',
         unsupported: 'join',
     },
     {
-        sql: 'SELECT * FROM criaturas, especies',
+        sql: 'SELECT * FROM dragones, especies',
         unsupported: 'multiple_tables',
     },
     {
-        sql: 'SELECT corral FROM criaturas GROUP BY corral',
+        sql: 'SELECT nido FROM dragones GROUP BY nido',
         unsupported: 'group_by',
     },
-    { sql: 'SELECT COUNT(*) FROM criaturas', unsupported: 'aggregate' },
-    { sql: 'SELECT max(salud) FROM criaturas', unsupported: 'aggregate' },
+    { sql: 'SELECT COUNT(*) FROM dragones', unsupported: 'aggregate' },
+    { sql: 'SELECT max(salud) FROM dragones', unsupported: 'aggregate' },
     {
-        sql: 'SELECT nombre FROM criaturas WHERE salud > (SELECT AVG(salud) FROM criaturas)',
+        sql: 'SELECT nombre FROM dragones WHERE salud > (SELECT AVG(salud) FROM dragones)',
         unsupported: 'subquery',
     },
     {
-        sql: 'SELECT nombre FROM criaturas UNION SELECT nombre FROM especies',
+        sql: 'SELECT nombre FROM dragones UNION SELECT nombre FROM especies',
         unsupported: 'compound',
     },
     { sql: 'SELECT 1 + 1', unsupported: 'no_from' },
     {
-        sql: 'SELECT nombre FROM criaturas LIMIT 1 + 1',
+        sql: 'SELECT nombre FROM dragones LIMIT 1 + 1',
         unsupported: 'limit_expression',
     },
     {
-        sql: "SELECT nombre FROM criaturas WHERE apodo = 'sin cerrar",
+        sql: "SELECT nombre FROM dragones WHERE apodo = 'sin cerrar",
         unsupported: 'syntax',
     },
 ];
@@ -123,12 +123,12 @@ export const PARSE_EXAMPLES: ParseExample[] = [
 // ---------------------------------------------------------------------------
 
 export const DERIVED_EXAMPLE = {
-    sql: 'SELECT c.nombre FROM criaturas AS c WHERE c.apodo IS NULL ORDER BY c.edad_meses',
+    sql: 'SELECT c.nombre FROM dragones AS c WHERE c.apodo IS NULL ORDER BY c.edad_meses',
     expected: {
-        from: 'SELECT rowid AS __rid, * FROM criaturas AS c',
-        where: 'SELECT rowid AS __rid, CASE WHEN (c.apodo IS NULL) THEN 1 WHEN NOT (c.apodo IS NULL) THEN 0 ELSE NULL END AS __pass FROM criaturas AS c',
+        from: 'SELECT rowid AS __rid, * FROM dragones AS c',
+        where: 'SELECT rowid AS __rid, CASE WHEN (c.apodo IS NULL) THEN 1 WHEN NOT (c.apodo IS NULL) THEN 0 ELSE NULL END AS __pass FROM dragones AS c',
         projection:
-            'SELECT c.nombre, rowid AS __rid FROM criaturas AS c WHERE c.apodo IS NULL ORDER BY c.edad_meses',
+            'SELECT c.nombre, rowid AS __rid FROM dragones AS c WHERE c.apodo IS NULL ORDER BY c.edad_meses',
         distinctOrder: null,
     },
 };
@@ -139,10 +139,10 @@ export const DERIVED_EXAMPLE = {
 //
 // Table used by every case (rowid = id):
 //   id | nombre  | apodo | edad_meses
-//    1 | Bruma   | 'Bru' | 14
-//    2 | Tizón   | NULL  | 30
+//    1 | Brasa   | 'Bru' | 14
+//    2 | Grava   | NULL  | 30
 //    3 | Lumi    | 'Lu'  | 8
-//    4 | Rocalla | NULL  | 52
+//    4 | Mica | NULL  | 52
 
 const ok = (columns: string[], rows: SqlValue[][]): RunResult => ({
     ok: true,
@@ -156,10 +156,10 @@ const ok = (columns: string[], rows: SqlValue[][]): RunResult => ({
 const FROM_RESULT = ok(
     ['__rid', 'id', 'nombre', 'apodo', 'edad_meses'],
     [
-        [1, 1, 'Bruma', 'Bru', 14],
-        [2, 2, 'Tizón', null, 30],
+        [1, 1, 'Brasa', 'Bru', 14],
+        [2, 2, 'Grava', null, 30],
         [3, 3, 'Lumi', 'Lu', 8],
-        [4, 4, 'Rocalla', null, 52],
+        [4, 4, 'Mica', null, 52],
     ],
 );
 
@@ -188,8 +188,8 @@ type AssembleExample = {
 
 export const ASSEMBLE_EXAMPLES: AssembleExample[] = [
     {
-        title: 'IS NULL: solo pasan las criaturas sin apodo',
-        sql: 'SELECT nombre FROM criaturas WHERE apodo IS NULL',
+        title: 'IS NULL: solo pasan los dragones sin apodo',
+        sql: 'SELECT nombre FROM dragones WHERE apodo IS NULL',
         results: {
             where: ok(
                 ['__rid', '__pass'],
@@ -203,13 +203,13 @@ export const ASSEMBLE_EXAMPLES: AssembleExample[] = [
             projection: ok(
                 ['nombre', '__rid'],
                 [
-                    ['Tizón', 2],
-                    ['Rocalla', 4],
+                    ['Grava', 2],
+                    ['Mica', 4],
                 ],
             ),
             distinctOrder: null,
         },
-        real: ok(['nombre'], [['Tizón'], ['Rocalla']]),
+        real: ok(['nombre'], [['Grava'], ['Mica']]),
         steps: [
             { kind: 'from', output: [1, 2, 3, 4] },
             {
@@ -224,7 +224,7 @@ export const ASSEMBLE_EXAMPLES: AssembleExample[] = [
     },
     {
         title: '= NULL: todas las filas quedan DESCONOCIDAS y no pasa ninguna',
-        sql: 'SELECT nombre FROM criaturas WHERE apodo = NULL',
+        sql: 'SELECT nombre FROM dragones WHERE apodo = NULL',
         results: {
             where: ok(
                 ['__rid', '__pass'],
@@ -258,7 +258,7 @@ export const ASSEMBLE_EXAMPLES: AssembleExample[] = [
     },
     {
         title: "<> 'Bru': las filas con apodo NULL tampoco pasan",
-        sql: "SELECT nombre FROM criaturas WHERE apodo <> 'Bru'",
+        sql: "SELECT nombre FROM dragones WHERE apodo <> 'Bru'",
         results: {
             where: ok(
                 ['__rid', '__pass'],
@@ -286,16 +286,16 @@ export const ASSEMBLE_EXAMPLES: AssembleExample[] = [
             'WHERE: 1 de 4 filas cumple; 1 no cumple y 2 son desconocidas por NULL. Solo pasan las que cumplen.',
     },
     {
-        title: 'ORDER BY DESC + LIMIT: las dos criaturas de más edad',
-        sql: 'SELECT nombre, edad_meses FROM criaturas ORDER BY edad_meses DESC LIMIT 2',
+        title: 'ORDER BY DESC + LIMIT: los dos dragones de más edad',
+        sql: 'SELECT nombre, edad_meses FROM dragones ORDER BY edad_meses DESC LIMIT 2',
         results: {
             where: null,
             projection: ok(
                 ['nombre', 'edad_meses', '__rid'],
                 [
-                    ['Rocalla', 52, 4],
-                    ['Tizón', 30, 2],
-                    ['Bruma', 14, 1],
+                    ['Mica', 52, 4],
+                    ['Grava', 30, 2],
+                    ['Brasa', 14, 1],
                     ['Lumi', 8, 3],
                 ],
             ),
@@ -304,8 +304,8 @@ export const ASSEMBLE_EXAMPLES: AssembleExample[] = [
         real: ok(
             ['nombre', 'edad_meses'],
             [
-                ['Rocalla', 52],
-                ['Tizón', 30],
+                ['Mica', 52],
+                ['Grava', 30],
             ],
         ),
         steps: [
@@ -321,7 +321,7 @@ export const ASSEMBLE_EXAMPLES: AssembleExample[] = [
     },
     {
         title: 'DISTINCT sobre una columna calculada: 4 filas se juntan en 2',
-        sql: 'SELECT DISTINCT apodo IS NULL AS sin_apodo FROM criaturas',
+        sql: 'SELECT DISTINCT apodo IS NULL AS sin_apodo FROM dragones',
         results: {
             where: null,
             projection: ok(
@@ -352,9 +352,9 @@ export const ASSEMBLE_EXAMPLES: AssembleExample[] = [
 export const ORACLE_EXAMPLE = {
     traced: {
         columns: ['nombre'],
-        rows: [['Tizón'], ['Rocalla']] as SqlValue[][],
+        rows: [['Grava'], ['Mica']] as SqlValue[][],
     },
-    realSameRowsOtherOrder: ok(['nombre'], [['Rocalla'], ['Tizón']]),
+    realSameRowsOtherOrder: ok(['nombre'], [['Mica'], ['Grava']]),
     // unordered query → accepted; ordered query (ORDER BY / LIMIT) → rejected
     expected: { unordered: true, ordered: false },
 };

@@ -1,0 +1,37 @@
+[
+    {
+        "slug": "brasilla",
+        "name": "Brasilla",
+        "element": "fuego",
+        "diet": "carbón dulce",
+        "fact": "Calienta su nido soplando sobre las piedras."
+    },
+    {
+        "slug": "marejo",
+        "name": "Marejo",
+        "element": "agua",
+        "diet": "algas",
+        "fact": "Duerme flotando boca arriba."
+    },
+    {
+        "slug": "musgario",
+        "name": "Musgario",
+        "element": "planta",
+        "diet": "hojas tiernas",
+        "fact": "Le crecen flores cuando está contento."
+    },
+    {
+        "slug": "nimbo",
+        "name": "Nimbo",
+        "element": "tormenta",
+        "diet": "gotas de rocío",
+        "fact": "Sus chispitas no queman, hacen cosquillas."
+    },
+    {
+        "slug": "geodo",
+        "name": "Geodo",
+        "element": "roca",
+        "diet": "minerales",
+        "fact": "Sus cristales cambian de color con la luna."
+    }
+]

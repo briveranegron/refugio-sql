@@ -18,10 +18,10 @@ class FeedbackTest extends TestCase
     {
         $this->schema = new DatasetSchema(
             [
-                ['name' => 'criaturas', 'columns' => [
+                ['name' => 'dragones', 'columns' => [
                     ['name' => 'id', 'type' => 'INTEGER'],
                     ['name' => 'nombre', 'type' => 'TEXT'],
-                    ['name' => 'corral', 'type' => 'TEXT'],
+                    ['name' => 'nido', 'type' => 'TEXT'],
                     ['name' => 'apodo', 'type' => 'TEXT'],
                 ]],
                 ['name' => 'especies', 'columns' => [
@@ -29,9 +29,9 @@ class FeedbackTest extends TestCase
                     ['name' => 'nombre', 'type' => 'TEXT'],
                 ]],
             ],
-            "CREATE TABLE criaturas (id, nombre, corral, apodo);\nINSERT INTO criaturas VALUES (1, 'Bruma', 'bosque', NULL);\n"
-            ."CREATE TABLE especies (especie, nombre);\nINSERT INTO especies VALUES ('chispurra', 'Chispurra');\n"
-            ."INSERT INTO criaturas VALUES (2, 'Canela', 'laguna', NULL);",
+            "CREATE TABLE dragones (id, nombre, nido, apodo);\nINSERT INTO dragones VALUES (1, 'Bruma', 'bosque', NULL);\n"
+            ."CREATE TABLE especies (especie, nombre);\nINSERT INTO especies VALUES ('nimbo', 'Nimbo');\n"
+            ."INSERT INTO dragones VALUES (2, 'Canela', 'laguna', NULL);",
         );
     }
 
@@ -54,7 +54,7 @@ class FeedbackTest extends TestCase
     {
         $explainer = new ErrorExplainer;
 
-        $this->assertStringContainsString('`criaturas`', $explainer->explain('no such table: criatura', 'syntax', $this->schema));
+        $this->assertStringContainsString('`dragones`', $explainer->explain('no such table: dragon', 'syntax', $this->schema));
         $this->assertStringContainsString('cerca de `FROM`', $explainer->explain('near "FROM": syntax error', 'syntax', $this->schema));
         $this->assertStringContainsString('`load_extension`', $explainer->explain('not authorized to use function: load_extension', 'forbidden', $this->schema));
         $this->assertStringStartsWith('SQLite responde (en inglés):', $explainer->explain('something unexpected', 'syntax', $this->schema));
@@ -87,22 +87,22 @@ class FeedbackTest extends TestCase
     public static function attempts(): array
     {
         return [
-            'eq null' => ['SELECT nombre FROM criaturas WHERE apodo = NULL', Mismatch::MissingRows, null, Misconception::EqNull],
-            'not eq null' => ['SELECT nombre FROM criaturas WHERE apodo <> NULL', Mismatch::MissingRows, null, Misconception::EqNull],
-            'double quotes' => ['SELECT nombre FROM criaturas WHERE corral = "bosque"', null, null, Misconception::DoubleQuotesText],
-            'double quoted column is fine' => ['SELECT "nombre" FROM criaturas', null, null, null],
-            'missing quotes' => ['SELECT nombre FROM criaturas WHERE corral = bosque', Mismatch::Syntax, 'no such column: bosque', Misconception::MissingQuotesText],
-            'typo is not missing quotes' => ['SELECT nmbre FROM criaturas', Mismatch::Syntax, 'no such column: nmbre', null],
-            'select star' => ['SELECT * FROM criaturas', Mismatch::Columns, null, Misconception::SelectStar],
-            'count star is fine' => ['SELECT count(*) FROM criaturas', Mismatch::Columns, null, null],
-            'like without wildcard' => ["SELECT nombre FROM criaturas WHERE nombre LIKE 'Bru'", Mismatch::MissingRows, null, Misconception::LikeWithoutWildcard],
-            'like with wildcard' => ["SELECT nombre FROM criaturas WHERE nombre LIKE 'Bru%'", Mismatch::MissingRows, null, null],
-            'case sensitive' => ["SELECT nombre FROM criaturas WHERE nombre = 'bruma'", Mismatch::MissingRows, null, Misconception::CaseSensitiveText],
-            'case sensitive in list' => ["SELECT nombre FROM criaturas WHERE corral IN ('Bosque', 'x')", Mismatch::MissingRows, null, Misconception::CaseSensitiveText],
-            'case variant only in another column' => ["SELECT nombre FROM especies WHERE nombre = 'chispurra'", Mismatch::MissingRows, null, Misconception::CaseSensitiveText],
-            'case variant of the compared column' => ["SELECT e.nombre FROM especies e WHERE e.especie IN ('Chispurra')", Mismatch::MissingRows, null, Misconception::CaseSensitiveText],
-            'right case is fine' => ["SELECT nombre FROM especies WHERE especie = 'chispurra'", Mismatch::ExtraRows, null, null],
-            'comment is ignored' => ["SELECT nombre FROM criaturas -- apodo = NULL\nWHERE id = 1", Mismatch::MissingRows, null, null],
+            'eq null' => ['SELECT nombre FROM dragones WHERE apodo = NULL', Mismatch::MissingRows, null, Misconception::EqNull],
+            'not eq null' => ['SELECT nombre FROM dragones WHERE apodo <> NULL', Mismatch::MissingRows, null, Misconception::EqNull],
+            'double quotes' => ['SELECT nombre FROM dragones WHERE nido = "bosque"', null, null, Misconception::DoubleQuotesText],
+            'double quoted column is fine' => ['SELECT "nombre" FROM dragones', null, null, null],
+            'missing quotes' => ['SELECT nombre FROM dragones WHERE nido = bosque', Mismatch::Syntax, 'no such column: bosque', Misconception::MissingQuotesText],
+            'typo is not missing quotes' => ['SELECT nmbre FROM dragones', Mismatch::Syntax, 'no such column: nmbre', null],
+            'select star' => ['SELECT * FROM dragones', Mismatch::Columns, null, Misconception::SelectStar],
+            'count star is fine' => ['SELECT count(*) FROM dragones', Mismatch::Columns, null, null],
+            'like without wildcard' => ["SELECT nombre FROM dragones WHERE nombre LIKE 'Bru'", Mismatch::MissingRows, null, Misconception::LikeWithoutWildcard],
+            'like with wildcard' => ["SELECT nombre FROM dragones WHERE nombre LIKE 'Bru%'", Mismatch::MissingRows, null, null],
+            'case sensitive' => ["SELECT nombre FROM dragones WHERE nombre = 'bruma'", Mismatch::MissingRows, null, Misconception::CaseSensitiveText],
+            'case sensitive in list' => ["SELECT nombre FROM dragones WHERE nido IN ('Bosque', 'x')", Mismatch::MissingRows, null, Misconception::CaseSensitiveText],
+            'case variant only in another column' => ["SELECT nombre FROM especies WHERE nombre = 'nimbo'", Mismatch::MissingRows, null, Misconception::CaseSensitiveText],
+            'case variant of the compared column' => ["SELECT e.nombre FROM especies e WHERE e.especie IN ('Nimbo')", Mismatch::MissingRows, null, Misconception::CaseSensitiveText],
+            'right case is fine' => ["SELECT nombre FROM especies WHERE especie = 'nimbo'", Mismatch::ExtraRows, null, null],
+            'comment is ignored' => ["SELECT nombre FROM dragones -- apodo = NULL\nWHERE id = 1", Mismatch::MissingRows, null, null],
         ];
     }
 
@@ -114,7 +114,7 @@ class FeedbackTest extends TestCase
 
     public function test_watched_misconceptions_win(): void
     {
-        $sql = "SELECT * FROM criaturas WHERE apodo = NULL AND nombre LIKE 'Bru'";
+        $sql = "SELECT * FROM dragones WHERE apodo = NULL AND nombre LIKE 'Bru'";
         $detector = new MisconceptionDetector;
 
         $this->assertSame(Misconception::EqNull, $detector->detect($sql, Mismatch::MissingRows, null, $this->schema));

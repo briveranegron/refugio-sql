@@ -5,14 +5,14 @@ CREATE TABLE especies (
   dieta     TEXT NOT NULL,
   imagen    TEXT NOT NULL
 );
-CREATE TABLE criaturas (
-  id            INTEGER PRIMARY KEY,
-  nombre        TEXT NOT NULL,
-  especie       TEXT NOT NULL REFERENCES especies(especie),
-  edad_meses    INTEGER NOT NULL,
-  peso_kg       REAL NOT NULL,
-  salud         INTEGER NOT NULL,
-  corral        TEXT NOT NULL,
-  apodo         TEXT,
-  rescatada_en  TEXT NOT NULL
+CREATE TABLE dragones (
+  id          INTEGER PRIMARY KEY,
+  nombre      TEXT NOT NULL,
+  especie     TEXT NOT NULL REFERENCES especies(especie),
+  edad_meses  INTEGER NOT NULL,
+  peso_kg     REAL NOT NULL,
+  salud       INTEGER NOT NULL,
+  nido        TEXT NOT NULL,
+  apodo       TEXT,
+  llegada     TEXT NOT NULL
 );

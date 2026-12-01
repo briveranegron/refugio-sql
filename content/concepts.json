@@ -1,0 +1,170 @@
+[
+    {
+        "key": "select-from",
+        "title": "SELECT … FROM",
+        "formula": "SELECT * FROM tabla;",
+        "example": "SELECT * FROM especies;",
+        "explanation": "`SELECT` dice qué columnas quieres ver y `FROM`, de qué tabla salen. El asterisco `*` significa «todas las columnas». Sin nada más, salen todas las filas.",
+        "introducedBy": "c01-n01-libro-de-eclosiones"
+    },
+    {
+        "key": "select-columns",
+        "title": "Elegir columnas",
+        "formula": "SELECT columna1, columna2 FROM tabla;",
+        "example": "SELECT nombre, edad_meses FROM dragones;",
+        "explanation": "En vez de `*`, escribe las columnas que necesitas separadas por comas. Salen en el orden en que las escribes.",
+        "introducedBy": "c01-n02-fichas-de-cuna"
+    },
+    {
+        "key": "expressions",
+        "title": "Cuentas en SELECT",
+        "formula": "SELECT columna * número FROM tabla;",
+        "example": "SELECT nombre, edad_meses / 12.0 FROM dragones;",
+        "explanation": "Puedes calcular con `+`, `-`, `*` y `/` a partir de las columnas. El cálculo se hace fila a fila y los datos guardados no cambian.",
+        "introducedBy": "c01-n03-la-bascula"
+    },
+    {
+        "key": "alias",
+        "title": "Renombrar con AS",
+        "formula": "SELECT expresión AS nuevo_nombre FROM tabla;",
+        "example": "SELECT nombre, edad_meses / 12.0 AS edad_anios FROM dragones;",
+        "explanation": "`AS` le pone nombre a una columna del resultado, sobre todo a las calculadas. El nombre solo existe en la respuesta, no en la tabla.",
+        "introducedBy": "c01-n03-la-bascula"
+    },
+    {
+        "key": "distinct",
+        "title": "SELECT DISTINCT",
+        "formula": "SELECT DISTINCT columna FROM tabla;",
+        "example": "SELECT DISTINCT nido FROM dragones;",
+        "explanation": "`DISTINCT` quita las filas repetidas del resultado y deja una de cada. Si pides varias columnas, se fija en la combinación completa.",
+        "introducedBy": "c01-n04-album-de-especies"
+    },
+    {
+        "key": "where",
+        "title": "Filtrar con WHERE",
+        "formula": "SELECT columnas FROM tabla WHERE condición;",
+        "example": "SELECT nombre, nido FROM dragones WHERE especie = 'geodo';",
+        "explanation": "`WHERE` deja pasar solo las filas en las que la condición es verdadera. Va después de `FROM`.",
+        "introducedBy": "c02-n01-vecinos-de-la-laguna"
+    },
+    {
+        "key": "text-literal",
+        "title": "Textos entre comillas simples",
+        "formula": "WHERE columna = 'texto'",
+        "example": "SELECT nombre FROM dragones WHERE nido = 'pradera';",
+        "explanation": "Los textos van entre comillas simples y se escriben exactamente como están guardados: con `=`, `'geodo'` y `'Geodo'` son textos distintos. Sin comillas, SQL cree que la palabra es el nombre de una columna.",
+        "introducedBy": "c02-n01-vecinos-de-la-laguna"
+    },
+    {
+        "key": "comparison",
+        "title": "Comparar números",
+        "formula": "WHERE columna < número   (también >, <=, >=, =, <> o !=)",
+        "example": "SELECT nombre, edad_meses FROM dragones WHERE edad_meses > 24;",
+        "explanation": "`<` es menor, `>` mayor, `<=` menor o igual, `>=` mayor o igual, `=` igual y `<>` distinto (también se escribe `!=`). Los números van sin comillas.",
+        "introducedBy": "c02-n02-revision-de-salud"
+    },
+    {
+        "key": "and-or",
+        "title": "AND y OR",
+        "formula": "WHERE condición1 AND condición2\nWHERE condición1 OR condición2",
+        "example": "SELECT nombre FROM dragones WHERE nido = 'laguna' AND salud >= 60;",
+        "explanation": "Con `AND` se tienen que cumplir las dos condiciones; con `OR` basta con una. Si mezclas los dos, `AND` se evalúa primero.",
+        "introducedBy": "c02-n03-mantas"
+    },
+    {
+        "key": "parentheses",
+        "title": "Paréntesis en las condiciones",
+        "formula": "WHERE (condición1 OR condición2) AND condición3",
+        "example": "SELECT nombre, especie, peso_kg FROM dragones WHERE (especie = 'marejo' OR especie = 'escarcha') AND peso_kg < 2;",
+        "explanation": "Los paréntesis agrupan condiciones y deciden qué se evalúa primero. Úsalos siempre que mezcles `AND` y `OR`.",
+        "introducedBy": "c02-n03-mantas"
+    },
+    {
+        "key": "in",
+        "title": "IN (una lista de valores)",
+        "formula": "WHERE columna IN (valor1, valor2, valor3)",
+        "example": "SELECT nombre, nido FROM dragones WHERE nido IN ('bosque', 'torre');",
+        "explanation": "`IN` comprueba si el valor está en la lista. Es un atajo para encadenar varios `OR` sobre la misma columna.",
+        "introducedBy": "c02-n04-aviso-de-chaparron"
+    },
+    {
+        "key": "between",
+        "title": "BETWEEN (un rango)",
+        "formula": "WHERE columna BETWEEN mínimo AND máximo",
+        "example": "SELECT nombre, salud FROM dragones WHERE salud BETWEEN 60 AND 80;",
+        "explanation": "`BETWEEN` deja pasar los valores del rango, con los dos extremos incluidos. Equivale a `columna >= mínimo AND columna <= máximo`.",
+        "introducedBy": "c02-n05-dientes-de-leche"
+    },
+    {
+        "key": "like",
+        "title": "LIKE y comodines",
+        "formula": "WHERE columna LIKE 'patrón%'",
+        "example": "SELECT nombre FROM dragones WHERE nombre LIKE '%a';",
+        "explanation": "`LIKE` busca por un trozo de texto: `%` significa «cualquier cosa, o nada» y `_`, «exactamente una letra». En SQLite, `LIKE` no distingue mayúsculas de minúsculas en letras sin tilde; `=` sí las distingue.",
+        "introducedBy": "c02-n06-la-nota-de-barro"
+    },
+    {
+        "key": "reading-errors",
+        "title": "Leer un error",
+        "formula": "no such column: palabra  →  ¿falta poner comillas a un texto?",
+        "example": "SELECT nombre FROM dragones WHERE especie = 'nimbo';",
+        "explanation": "Un mensaje de error suele señalar justo la palabra que falla. «no such column» significa que SQL buscó una columna con ese nombre: si querías un texto, ponlo entre comillas simples.",
+        "introducedBy": "c02-n07-ventanas-de-la-torre"
+    },
+    {
+        "key": "is-null",
+        "title": "IS NULL",
+        "formula": "WHERE columna IS NULL",
+        "example": "SELECT nombre, nido FROM dragones WHERE apodo IS NULL;",
+        "explanation": "`NULL` significa «no se sabe»: no es cero ni un texto vacío. Para encontrar los huecos se usa `IS NULL`, porque `= NULL` nunca es verdadero.",
+        "introducedBy": "c03-n01-apodos-borrados"
+    },
+    {
+        "key": "is-not-null",
+        "title": "IS NOT NULL",
+        "formula": "WHERE columna IS NOT NULL",
+        "example": "SELECT nombre, apodo FROM dragones WHERE apodo IS NOT NULL AND nido = 'laguna';",
+        "explanation": "Lo contrario de `IS NULL`: deja pasar las filas que sí tienen el dato. `!= NULL` no sirve: tampoco es verdadero nunca.",
+        "introducedBy": "c03-n02-igual-a-nada"
+    },
+    {
+        "key": "coalesce",
+        "title": "COALESCE (rellenar huecos)",
+        "formula": "COALESCE(columna, valor_si_es_null)",
+        "example": "SELECT nombre, COALESCE(apodo, 'desconocido') AS apodo FROM dragones;",
+        "explanation": "`COALESCE(a, b)` devuelve `a` si no es NULL y, si lo es, devuelve `b`. Sirve para mostrar un texto en lugar de un hueco, sin cambiar los datos.",
+        "introducedBy": "c03-n03-carteles-de-nido"
+    },
+    {
+        "key": "null-comparisons",
+        "title": "NULL en las comparaciones",
+        "formula": "NULL = 'x', NULL <> 'x'  →  «no se sabe» (la fila no pasa el WHERE)",
+        "example": "SELECT nombre, apodo FROM dragones WHERE apodo <> 'Helado';",
+        "explanation": "Comparar NULL con cualquier cosa da «no se sabe», ni verdadero ni falso. Como `WHERE` solo deja pasar lo verdadero, las filas con NULL se quedan fuera, tanto con `=` como con `<>`.",
+        "introducedBy": "c03-n04-adivinanza"
+    },
+    {
+        "key": "order-by",
+        "title": "ORDER BY",
+        "formula": "SELECT columnas FROM tabla ORDER BY columna ASC|DESC;",
+        "example": "SELECT nombre, edad_meses FROM dragones ORDER BY edad_meses DESC;",
+        "explanation": "`ORDER BY` ordena el resultado. `ASC` va de menor a mayor (o de la A a la Z) y es lo que se usa si no dices nada; `DESC` va al revés. Sin `ORDER BY`, el orden de las filas no está garantizado.",
+        "introducedBy": "c03-n05-pasar-lista"
+    },
+    {
+        "key": "order-by-multiple",
+        "title": "Ordenar por varias columnas",
+        "formula": "ORDER BY columna1 ASC, columna2 DESC",
+        "example": "SELECT nombre, especie, peso_kg FROM dragones ORDER BY especie ASC, peso_kg DESC;",
+        "explanation": "La segunda columna solo decide cuando hay empate en la primera. Cada columna lleva su propio `ASC` o `DESC`.",
+        "introducedBy": "c03-n05-pasar-lista"
+    },
+    {
+        "key": "limit",
+        "title": "LIMIT (un «top»)",
+        "formula": "SELECT columnas FROM tabla ORDER BY columna DESC LIMIT n;",
+        "example": "SELECT nombre, edad_meses FROM dragones ORDER BY edad_meses ASC LIMIT 3;",
+        "explanation": "`LIMIT n` deja solo las n primeras filas del resultado y va siempre al final. Junto con `ORDER BY` da un «top»: los más sanos, los más jóvenes, los más pesados…",
+        "introducedBy": "c03-n06-desfile-de-farolillos"
+    }
+]

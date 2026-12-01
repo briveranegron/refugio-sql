@@ -2,7 +2,11 @@
 
 namespace App\Domain\Levels;
 
+use App\Domain\Bestiary\DragonCatalog;
+use App\Domain\Bestiary\RevealCalculator;
+use App\Domain\Bestiary\SpeciesCatalogBuilder;
 use App\Domain\Levels\Content\ChapterDefinition;
+use App\Domain\Levels\Content\ConceptDefinition;
 use App\Domain\Levels\Content\ContentException;
 use App\Domain\Levels\Content\ContentRepository;
 use App\Domain\Levels\Content\DatasetDefinition;
@@ -11,21 +15,27 @@ use App\Domain\Sql\Checking\CheckSpec;
 use App\Domain\Sql\Checking\ResultSet;
 use App\Domain\Sql\Schema\SchemaInspector;
 use App\Models\Chapter;
+use App\Models\Concept;
 use App\Models\Level;
+use App\Models\Species;
 use Illuminate\Support\Facades\DB;
 
 /**
- * One-way sync from content files to the database: validates, computes expected results, upserts.
+ * One-way sync from content files to the database: validates, computes expected results (and the
+ * species each solution reveals), upserts chapters, levels, datasets, species and concepts.
  */
 class LevelSynchronizer
 {
     public function __construct(
         private readonly ExpectationBuilder $expectations,
         private readonly SchemaInspector $inspector,
+        private readonly DragonCatalog $catalog,
+        private readonly SpeciesCatalogBuilder $speciesBuilder,
+        private readonly RevealCalculator $reveals,
     ) {}
 
     /**
-     * @return array{chapters: int, levels: int, datasets: int, warnings: list<string>}
+     * @return array{chapters: int, levels: int, datasets: int, species: int, concepts: int, warnings: list<string>}
      *
      * @throws ContentException when anything is invalid (nothing is written then)
      */
@@ -33,12 +43,13 @@ class LevelSynchronizer
     {
         $chapters = $content->chapters();
         $datasets = $this->loadDatasets($content, $chapters);
+        $levels = $this->levels($chapters);
 
         $errors = [];
         $warnings = [];
         $expectations = [];
 
-        foreach ($this->levels($chapters) as $level) {
+        foreach ($levels as $level) {
             try {
                 $expected = $this->expectations->build($level, $datasets[$level->dataset]);
                 $expectations[$level->slug] = $expected;
@@ -51,18 +62,46 @@ class LevelSynchronizer
             }
         }
 
+        $concepts = $this->collect($errors, $content->concepts(...));
+        $speciesFacts = $this->collect($errors, $content->species(...));
+
+        [$conceptErrors, $conceptWarnings] = $this->checkConcepts($concepts, $levels);
+        $errors = [...$errors, ...$conceptErrors];
+
+        $catalog = $this->speciesBuilder->build($datasets, $speciesFacts);
+        $species = $catalog['species'];
+        $speciesSlugs = array_column($species, 'slug');
+        $lookups = array_map(fn (DatasetDefinition $dataset) => $this->catalog->lookup($dataset->visibleSetupSql()), $datasets);
+
+        $reveals = [];
+        foreach ($levels as $level) {
+            if (isset($expectations[$level->slug])) {
+                $reveals[$level->slug] = $this->levelReveals($level, $expectations[$level->slug], $lookups[$level->dataset], $speciesSlugs, $errors, $warnings);
+            }
+        }
+
         if ($errors !== []) {
             throw new ContentException($errors);
         }
 
-        DB::transaction(function () use ($chapters, $datasets, $expectations) {
-            foreach ($datasets as $dataset) {
-                $this->storeDataset($dataset);
+        $warnings = [
+            ...$warnings,
+            ...$conceptWarnings,
+            ...$catalog['warnings'],
+            ...$this->undiscoverable($speciesSlugs, $reveals),
+        ];
+
+        DB::transaction(function () use ($chapters, $datasets, $expectations, $lookups, $reveals, $species, $concepts) {
+            foreach ($datasets as $id => $dataset) {
+                $this->storeDataset($dataset, $lookups[$id]);
             }
 
             foreach ($chapters as $chapter) {
-                $this->storeChapter($chapter, $expectations);
+                $this->storeChapter($chapter, $expectations, $reveals);
             }
+
+            $this->storeSpecies($species);
+            $this->storeConcepts($concepts ?? []);
         });
 
         $orphans = Level::query()->whereNotIn('slug', array_keys($expectations))->pluck('slug')->all();
@@ -74,6 +113,8 @@ class LevelSynchronizer
             'chapters' => count($chapters),
             'levels' => count($expectations),
             'datasets' => count($datasets),
+            'species' => count($species),
+            'concepts' => count($concepts ?? []),
             'warnings' => $warnings,
         ];
     }
@@ -104,6 +145,118 @@ class LevelSynchronizer
         return $datasets;
     }
 
+    /**
+     * Species a level reveals: computed from its solution on the visible dataset, unless the level
+     * lists them in `reveals` (to spread discoveries over the story). The list must name known
+     * species; naming one the solution does not show is allowed but warned about.
+     *
+     * @param  array<string, ResultSet>  $expected
+     * @param  list<array{id: int, nombre: string, especie: string}>  $lookup
+     * @param  list<string>  $speciesSlugs
+     * @param  list<string>  $errors
+     * @param  list<string>  $warnings
+     * @return list<string> in bestiary order
+     */
+    private function levelReveals(LevelDefinition $level, array $expected, array $lookup, array $speciesSlugs, array &$errors, array &$warnings): array
+    {
+        $computed = $this->reveals->reveals($expected[CheckSpec::VISIBLE], $lookup, $speciesSlugs);
+
+        if ($level->reveals === null) {
+            return $computed;
+        }
+
+        $unknown = array_diff($level->reveals, $speciesSlugs);
+        if ($unknown !== []) {
+            $errors[] = "{$level->slug}: reveals contiene especies desconocidas: ".implode(', ', $unknown);
+        }
+
+        $notShown = array_diff(array_intersect($level->reveals, $speciesSlugs), $computed);
+        if ($notShown !== []) {
+            $warnings[] = "{$level->slug}: reveals incluye especies que su solución no muestra: ".implode(', ', $notShown);
+        }
+
+        return array_values(array_intersect($speciesSlugs, $level->reveals));
+    }
+
+    /**
+     * Runs a content reader, adding its errors to $errors instead of throwing.
+     *
+     * @template T
+     *
+     * @param  list<string>  $errors
+     * @param  callable(): T  $read
+     * @return T|null
+     */
+    private function collect(array &$errors, callable $read): mixed
+    {
+        try {
+            return $read();
+        } catch (ContentException $e) {
+            array_push($errors, ...$e->errors);
+
+            return null;
+        }
+    }
+
+    /**
+     * Errors: a concept introduced by a level that does not exist. Warnings: level concepts missing
+     * from the manual, and examples identical to a solution (a learned concept shows its example).
+     *
+     * @param  list<ConceptDefinition>|null  $concepts
+     * @param  list<LevelDefinition>  $levels
+     * @return array{0: list<string>, 1: list<string>}
+     */
+    private function checkConcepts(?array $concepts, array $levels): array
+    {
+        if ($concepts === null) {
+            return [[], ['No hay concepts.json: el manual estará vacío']];
+        }
+
+        $errors = [];
+        $warnings = [];
+        $levelSlugs = array_map(fn (LevelDefinition $level) => $level->slug, $levels);
+        $keys = array_map(fn (ConceptDefinition $concept) => $concept->key, $concepts);
+        $solutions = array_map(fn (LevelDefinition $level) => $this->normalizeSql($level->solution), $levels);
+
+        foreach ($concepts as $concept) {
+            if ($concept->introducedBy !== null && ! in_array($concept->introducedBy, $levelSlugs, true)) {
+                $errors[] = "concepts.json: «{$concept->key}» se presenta en un nivel que no existe ({$concept->introducedBy})";
+            }
+
+            if (in_array($this->normalizeSql($concept->example), $solutions, true)) {
+                $warnings[] = "concepts.json: el ejemplo de «{$concept->key}» es la solución de un nivel";
+            }
+        }
+
+        foreach ($levels as $level) {
+            foreach (array_diff($level->concepts, $keys) as $missing) {
+                $warnings[] = "{$level->slug}: el concepto «{$missing}» no está en concepts.json";
+            }
+        }
+
+        return [$errors, $warnings];
+    }
+
+    /**
+     * @param  list<string>  $speciesSlugs
+     * @param  array<string, list<string>>  $reveals
+     * @return list<string>
+     */
+    private function undiscoverable(array $speciesSlugs, array $reveals): array
+    {
+        $revealed = array_merge([], ...array_values($reveals));
+
+        return array_values(array_map(
+            fn (string $slug) => "La especie «{$slug}» no la descubre ningún nivel",
+            array_diff($speciesSlugs, $revealed),
+        ));
+    }
+
+    private function normalizeSql(string $sql): string
+    {
+        return mb_strtolower(trim((string) preg_replace('/\s+/', ' ', rtrim(trim($sql), ';'))));
+    }
+
     /** @param  array<string, ResultSet>  $expected */
     private function hiddenDatasetsDiffer(array $expected): bool
     {
@@ -118,18 +271,23 @@ class LevelSynchronizer
         return count($expected) === 1; // no hidden datasets at all: nothing to warn about here
     }
 
-    private function storeDataset(DatasetDefinition $dataset): void
+    /** @param  list<array{id: int, nombre: string, especie: string}>  $lookup */
+    private function storeDataset(DatasetDefinition $dataset, array $lookup): void
     {
         Dataset::query()->updateOrCreate(['slug' => $dataset->id], [
             'setup_sql' => $dataset->visibleSetupSql(),
             'hidden_setups' => $dataset->hidden,
             'tables' => $this->inspector->tables($dataset->schemaSql),
+            'lookup' => $lookup,
             'content_hash' => $dataset->hash(),
         ]);
     }
 
-    /** @param  array<string, array<string, ResultSet>>  $expectations */
-    private function storeChapter(ChapterDefinition $definition, array $expectations): void
+    /**
+     * @param  array<string, array<string, ResultSet>>  $expectations
+     * @param  array<string, list<string>>  $reveals
+     */
+    private function storeChapter(ChapterDefinition $definition, array $expectations, array $reveals): void
     {
         $chapter = Chapter::query()->updateOrCreate(['slug' => $definition->slug], [
             'position' => $definition->position,
@@ -153,7 +311,35 @@ class LevelSynchronizer
                 'order_matters' => $level->orderMatters,
                 'solution' => $level->solution,
                 'expected' => array_map(fn (ResultSet $result) => $result->toArray(), $expectations[$level->slug]),
+                'reveals' => $reveals[$level->slug],
                 'content_hash' => $level->hash(),
+            ]);
+        }
+    }
+
+    /** @param  list<array{slug: string, position: int, name: string, element: string, diet: string, fact: string, image: string}>  $species */
+    private function storeSpecies(array $species): void
+    {
+        Species::query()->whereNotIn('slug', array_column($species, 'slug'))->delete();
+
+        foreach ($species as $entry) {
+            Species::query()->updateOrCreate(['slug' => $entry['slug']], $entry);
+        }
+    }
+
+    /** @param  list<ConceptDefinition>  $concepts */
+    private function storeConcepts(array $concepts): void
+    {
+        Concept::query()->whereNotIn('key', array_map(fn (ConceptDefinition $concept) => $concept->key, $concepts))->delete();
+
+        foreach ($concepts as $index => $concept) {
+            Concept::query()->updateOrCreate(['key' => $concept->key], [
+                'position' => $index + 1,
+                'title' => $concept->title,
+                'formula' => $concept->formula,
+                'example' => $concept->example,
+                'explanation' => $concept->explanation,
+                'introduced_by' => $concept->introducedBy,
             ]);
         }
     }

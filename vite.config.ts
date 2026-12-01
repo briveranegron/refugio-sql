@@ -12,11 +12,19 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.ts'],
             refresh: true,
             fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
-                }),
-                bunny('Baloo 2', {
+                // Refugio SQL v2: titles, handwriting, body text and code.
+                bunny('Fredoka', {
                     weights: [500, 600, 700],
+                }),
+                bunny('Patrick Hand', {
+                    weights: [400],
+                }),
+                bunny('Nunito', {
+                    weights: [500, 600, 700, 800],
+                    styles: ['normal', 'italic'],
+                }),
+                bunny('JetBrains Mono', {
+                    weights: [400, 600],
                 }),
             ],
         }),

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Play;
 
+use App\Domain\Bestiary\Discoveries;
 use App\Domain\Levels\CheckSpecFactory;
 use App\Domain\Levels\Dataset;
 use App\Domain\Levels\LevelType;
@@ -27,6 +28,7 @@ class SubmissionController extends Controller
         CheckSpecFactory $specs,
         ProgressService $progress,
         SandboxGate $gate,
+        Discoveries $discoveries,
     ): JsonResponse {
         $data = $request->validate([
             'sql' => ['nullable', 'string', 'max:20000'],
@@ -58,7 +60,14 @@ class SubmissionController extends Controller
 
         $durationMs = (int) ((hrtime(true) - $startedAt) / 1_000_000);
 
+        $discoveredBefore = $evaluation->correct ? $discoveries->slugs($player) : [];
+
         $result = $progress->recordAttempt($player, $level, $sql, $evaluation, $predicted, $durationMs);
+
+        // Species unlocked by this very submission (first solve of a level that reveals new ones).
+        $discovered = $evaluation->correct
+            ? $discoveries->cardsFor(array_values(array_diff($discoveries->slugs($player), $discoveredBefore)))
+            : [];
 
         // Until a prediction is fixed, a diff would give the row count away.
         $diff = $level->type === LevelType::Predict && $result['predicted'] === null ? null : $evaluation->diff;
@@ -75,6 +84,7 @@ class SubmissionController extends Controller
             'player' => $progress->summary($player->refresh()),
             'success' => $evaluation->correct ? $level->content['success'] : [],
             'next' => $evaluation->correct ? $progress->neighbours($level)['next'] : null,
+            'discovered' => $discovered,
         ]);
     }
 }

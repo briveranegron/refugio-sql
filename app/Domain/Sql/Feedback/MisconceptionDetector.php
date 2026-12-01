@@ -149,8 +149,8 @@ class MisconceptionDetector
 
     /**
      * A text compared with = / IN whose capitalisation differs from the data. When the compared
-     * column is known, only its own values count ('Chispurra' exists in especies.nombre, but
-     * criaturas.especie holds 'chispurra').
+     * column is known, only its own values count ('Nimbo' exists in especies.nombre, but
+     * dragones.especie holds 'nimbo').
      *
      * @param  list<SqlToken>  $tokens
      */

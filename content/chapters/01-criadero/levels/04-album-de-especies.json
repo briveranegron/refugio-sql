@@ -1,0 +1,72 @@
+{
+    "slug": "c01-n04-album-de-especies",
+    "position": 4,
+    "type": "write",
+    "title": "El álbum de especies",
+    "concepts": ["distinct"],
+    "dataset": "refugio",
+    "character": "musgario",
+    "reveals": ["musgario"],
+    "briefing": [
+        {
+            "speaker": "lumo",
+            "mood": "idle",
+            "text": "Último encargo del día: en el cuaderno de campo hay un álbum con una pegatina por especie. Quiero saber qué especies han nacido en el criadero, sin repetir ninguna."
+        },
+        {
+            "speaker": "lumo",
+            "mood": "thinking",
+            "text": "Si pides `SELECT especie FROM dragones;` sale una especie por cada dragón, con muchas repeticiones. `SELECT DISTINCT` quita las filas repetidas y deja una de cada."
+        },
+        {
+            "speaker": "musgario",
+            "name": "Pistacho",
+            "mood": "happy",
+            "text": "¡Soy Pistacho! ¿La pegatina de los musgarios puede llevar una florecita?"
+        }
+    ],
+    "task": "Muestra la columna `especie` con cada especie una sola vez.",
+    "starterSql": "",
+    "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+    "solution": "SELECT DISTINCT especie FROM dragones;",
+    "hints": [
+        "Ya sabes sacar la columna `especie`. El problema es que se repite: varias crías son de la misma especie.",
+        "Escribe `DISTINCT` justo después de `SELECT` para quedarte con una fila por cada valor distinto.",
+        "SELECT ___ especie FROM ___;"
+    ],
+    "visualize": ["from", "select"],
+    "watch": ["select_star"],
+    "success": [
+        {
+            "speaker": "lumo",
+            "mood": "happy",
+            "text": "¡Ocho especies! Brasilla, marejo, musgario, nimbo, geodo, escarcha, penumbra y vilano. El álbum ya tiene sus ocho huecos."
+        },
+        {
+            "speaker": "musgario",
+            "name": "Pistacho",
+            "mood": "happy",
+            "text": "¡Y la mía lleva florecita!"
+        },
+        {
+            "speaker": "lumo",
+            "mood": "idle",
+            "text": "Mañana repartiremos a las crías por los nidos del valle. Allí aprenderás a quedarte solo con los dragones que buscas."
+        }
+    ],
+    "tests": {
+        "accept": [
+            "select distinct especie from dragones",
+            "SELECT DISTINCT d.especie FROM dragones AS d;",
+            "SELECT especie FROM dragones GROUP BY especie;"
+        ],
+        "reject": [
+            { "sql": "SELECT especie FROM dragones;", "expect": "extra_rows" },
+            {
+                "sql": "SELECT DISTINCT especie, nido FROM dragones;",
+                "expect": "columns"
+            },
+            { "sql": "SELECT especie FROM especies;", "expect": "hidden_data" }
+        ]
+    }
+}

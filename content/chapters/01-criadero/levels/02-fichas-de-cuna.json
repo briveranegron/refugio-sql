@@ -1,0 +1,69 @@
+{
+    "slug": "c01-n02-fichas-de-cuna",
+    "position": 2,
+    "type": "write",
+    "title": "Fichas de cuna",
+    "concepts": ["select-columns"],
+    "dataset": "refugio",
+    "character": "marejo",
+    "reveals": ["marejo"],
+    "briefing": [
+        {
+            "speaker": "lumo",
+            "mood": "thinking",
+            "text": "Cada cuna del criadero lleva una ficha colgada. Son fichas pequeñitas: solo caben tres datos."
+        },
+        {
+            "speaker": "marejo",
+            "name": "Ondina",
+            "mood": "idle",
+            "text": "Blub. Soy Ondina. En mi ficha tiene que poner que soy un marejo y que duermo en la laguna, ¡no en la cueva!"
+        },
+        {
+            "speaker": "lumo",
+            "mood": "idle",
+            "text": "En vez de `*`, escribe las columnas que quieras separadas por comas, en el orden en que quieras verlas. Por ejemplo: `SELECT nombre, edad_meses FROM dragones;`"
+        }
+    ],
+    "task": "Muestra solo las columnas `nombre`, `especie` y `nido` (en ese orden) de todos los dragones.",
+    "starterSql": "",
+    "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+    "solution": "SELECT nombre, especie, nido FROM dragones;",
+    "hints": [
+        "Esta vez no quieres todas las columnas, solo tres. El `*` sobra.",
+        "Escribe los nombres de las columnas después de `SELECT`, separados por comas: primero `nombre`, luego `especie` y luego `nido`.",
+        "SELECT nombre, ___, ___ FROM dragones;"
+    ],
+    "visualize": ["from", "select"],
+    "watch": ["select_star"],
+    "success": [
+        {
+            "speaker": "marejo",
+            "name": "Ondina",
+            "mood": "happy",
+            "text": "¡Ondina, marejo, laguna! Perfecto. Y Bígaro, el otro marejo, también duerme en la laguna. ¡Blub!"
+        },
+        {
+            "speaker": "lumo",
+            "mood": "idle",
+            "text": "Pedir solo las columnas que necesitas deja las respuestas más limpias. Es una buena costumbre."
+        }
+    ],
+    "tests": {
+        "accept": [
+            "select nombre, especie, nido from dragones",
+            "SELECT d.nombre, d.especie, d.nido FROM dragones AS d;"
+        ],
+        "reject": [
+            { "sql": "SELECT * FROM dragones;", "expect": "columns" },
+            {
+                "sql": "SELECT nombre, especie FROM dragones;",
+                "expect": "columns"
+            },
+            {
+                "sql": "SELECT nombre, especie, nido FROM dragones WHERE id <= 18;",
+                "expect": "hidden_data"
+            }
+        ]
+    }
+}

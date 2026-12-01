@@ -7,6 +7,9 @@ namespace App\Domain\Levels\Content;
  */
 final readonly class ChapterDefinition
 {
+    /** Illustrated zones of the valley (one scene each). */
+    public const ZONES = ['criadero', 'nidos', 'niebla'];
+
     /** @param  list<LevelDefinition>  $levels  sorted by position */
     public function __construct(
         public string $slug,

@@ -1,0 +1,76 @@
+{
+    "slug": "c02-n06-la-nota-de-barro",
+    "position": 6,
+    "type": "write",
+    "title": "La nota de barro",
+    "concepts": ["like"],
+    "dataset": "refugio",
+    "character": "vilano",
+    "reveals": [],
+    "briefing": [
+        {
+            "speaker": "lumo",
+            "mood": "surprised",
+            "text": "¡La puerta del nido de la pradera amaneció abierta! Junto a ella hay una nota manchada de barro. De la firma solo se leen las dos primeras letras: «Pi…»."
+        },
+        {
+            "speaker": "lumo",
+            "mood": "thinking",
+            "text": "Para buscar por un trozo de texto se usa `LIKE` con comodines: `%` significa «cualquier cosa, o nada» y `_`, «exactamente una letra». Por ejemplo, `WHERE nombre LIKE '%a'` encuentra los nombres que terminan en a."
+        },
+        {
+            "speaker": "lumo",
+            "mood": "idle",
+            "text": "Un detalle de nuestro libro: aquí `LIKE` no distingue mayúsculas de minúsculas (en letras sin tilde), así que `'pi%'` también encuentra «Pimienta». Con `=`, en cambio, sí se distinguen."
+        }
+    ],
+    "task": "Muestra `nombre` y `nido` de los dragones cuyo `nombre` empieza por `Pi`.",
+    "starterSql": "",
+    "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+    "solution": "SELECT nombre, nido FROM dragones WHERE nombre LIKE 'Pi%';",
+    "hints": [
+        "No sabes el nombre completo, solo cómo empieza. Con `=` no basta: necesitas `LIKE`.",
+        "Pon `Pi` al principio del patrón y un `%` detrás, para «lo que venga después». Si pones otro `%` delante, se colarán nombres que llevan «pi» por en medio.",
+        "SELECT nombre, nido FROM dragones WHERE nombre LIKE '___';"
+    ],
+    "visualize": ["from", "where", "select"],
+    "watch": ["like_without_wildcard", "double_quotes_text"],
+    "success": [
+        {
+            "speaker": "lumo",
+            "mood": "thinking",
+            "text": "Pimienta, Pistacho y Pirueta. Pimienta duerme en la cueva y Pistacho en el bosque… pero Pirueta vive en la pradera, y trae las alas llenas de barro."
+        },
+        {
+            "speaker": "vilano",
+            "name": "Pirueta",
+            "mood": "worried",
+            "text": "¡Fiu! Soy Pirueta. Solo salí a ver una niebla rarísima que bajaba del monte… Dejé la nota para que nadie se preocupara."
+        },
+        {
+            "speaker": "lumo",
+            "mood": "worried",
+            "text": "¿Niebla? Ahora que lo dices… el aire está cada vez más espeso."
+        }
+    ],
+    "tests": {
+        "accept": [
+            "select nombre, nido from dragones where nombre like 'pi%'",
+            "SELECT nombre, nido FROM dragones WHERE nombre LIKE 'P%' AND nombre LIKE '_i%';"
+        ],
+        "reject": [
+            {
+                "sql": "SELECT nombre, nido FROM dragones WHERE nombre LIKE 'Pi';",
+                "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, nido FROM dragones WHERE nombre LIKE '%pi%';",
+                "expect": "extra_rows"
+            },
+            {
+                "sql": "SELECT nombre, nido FROM dragones WHERE nombre IN ('Pimienta', 'Pistacho', 'Pirueta');",
+                "expect": "hidden_data"
+            }
+        ]
+    }
+}

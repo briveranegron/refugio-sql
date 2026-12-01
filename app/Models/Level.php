@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A synced level. The solution, expected results, hints and watched misconceptions are hidden
+ * A synced level. The solution, expected results, hints, watched misconceptions and reveals are hidden
  * from serialization: props are always built explicitly (see Play controllers).
  *
  * @property int $id
@@ -23,13 +23,14 @@ use Illuminate\Support\Carbon;
  * @property string $title
  * @property list<string> $concepts
  * @property string $dataset_slug
- * @property array{character: string, briefing: list<array{speaker: string, mood: string, text: string}>, task: string, starterSql: string, predict: array{question: string}|null, visualize: list<string>, success: list<array{speaker: string, mood: string, text: string}>} $content
+ * @property array{character: string, briefing: list<array{speaker: string, mood: string, text: string, name?: string}>, task: string, starterSql: string, predict: array{question: string}|null, visualize: list<string>, success: list<array{speaker: string, mood: string, text: string, name?: string}>} $content
  * @property list<string> $hints
  * @property list<string> $watch
  * @property ColumnMatch $column_match
  * @property bool $order_matters
  * @property string $solution
  * @property array<string, array{columns: list<string>, rows: list<list<string|int|float|null>>}> $expected
+ * @property list<string>|null $reveals species slugs whose dragons the solution returns (visible dataset)
  * @property string $content_hash
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -38,9 +39,9 @@ use Illuminate\Support\Carbon;
 #[RouteKey('slug')]
 #[Fillable([
     'chapter_id', 'slug', 'position', 'type', 'title', 'concepts', 'dataset_slug', 'content', 'hints',
-    'watch', 'column_match', 'order_matters', 'solution', 'expected', 'content_hash',
+    'watch', 'column_match', 'order_matters', 'solution', 'expected', 'reveals', 'content_hash',
 ])]
-#[Hidden(['solution', 'expected', 'hints', 'watch'])]
+#[Hidden(['solution', 'expected', 'hints', 'watch', 'reveals'])]
 class Level extends Model
 {
     /** @return BelongsTo<Chapter, $this> */
@@ -62,6 +63,7 @@ class Level extends Model
             'column_match' => ColumnMatch::class,
             'order_matters' => 'boolean',
             'expected' => 'array',
+            'reveals' => 'array',
         ];
     }
 }

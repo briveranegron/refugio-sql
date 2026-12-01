@@ -1,4 +1,5 @@
 // Fetches SVG files once, then hands out fresh, sanitized copies ready to be inlined.
+import { nextIdSuffix, uniquifyIds } from '../ui/svgIds';
 
 const cache = new Map<string, Promise<string>>();
 
@@ -23,6 +24,11 @@ function fetchText(url: string): Promise<string> {
     }
 
     return pending;
+}
+
+/** Warms the text cache (errors are ignored: the real load reports them). */
+export function preloadSvg(url: string): void {
+    fetchText(url).catch(() => undefined);
 }
 
 /** Removes anything executable from an SVG tree (our art never needs it). */
@@ -58,6 +64,33 @@ export async function loadSvg(url: string): Promise<SVGSVGElement> {
     }
 
     sanitize(svg);
+    // Each copy gets its own ids: shared gradients break when a copy hides.
+    uniquifyIds(svg, nextIdSuffix('s'));
 
     return document.importNode(svg, true);
+}
+
+/** Decorative, fluid copy: no title or role, fills its host, may overflow (jumps, wings). */
+export async function loadDecorativeSvg(
+    url: string,
+    preserveAspectRatio?: string,
+): Promise<SVGSVGElement> {
+    const svg = await loadSvg(url);
+
+    svg.querySelector('title')?.remove();
+    svg.removeAttribute('role');
+    svg.removeAttribute('aria-label');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('width', '100%');
+    svg.setAttribute('height', '100%');
+
+    if (preserveAspectRatio) {
+        svg.setAttribute('preserveAspectRatio', preserveAspectRatio);
+    }
+
+    svg.style.display = 'block';
+    svg.style.overflow = 'visible';
+
+    return svg;
 }

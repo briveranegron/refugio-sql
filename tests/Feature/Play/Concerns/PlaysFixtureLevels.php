@@ -17,10 +17,10 @@ trait PlaysFixtureLevels
 {
     /** Correct answers for every fixture level, in play order. */
     protected const SOLUTIONS = [
-        'c01-n01-primer-vistazo' => 'SELECT nombre FROM criaturas',
-        'c01-n02-sin-apodo' => 'SELECT nombre FROM criaturas WHERE apodo IS NULL',
-        'c01-n03-cuantas-en-el-bosque' => "SELECT nombre FROM criaturas WHERE corral = 'bosque'",
-        'c02-n01-de-mayor-a-menor' => 'SELECT nombre, peso_kg FROM criaturas ORDER BY peso_kg DESC',
+        'c01-n01-primer-vistazo' => 'SELECT nombre FROM dragones',
+        'c01-n02-sin-apodo' => 'SELECT nombre FROM dragones WHERE apodo IS NULL',
+        'c01-n03-cuantas-en-el-bosque' => "SELECT nombre FROM dragones WHERE nido = 'bosque'",
+        'c02-n01-de-mayor-a-menor' => 'SELECT nombre, peso_kg FROM dragones ORDER BY peso_kg DESC',
     ];
 
     protected function fixturePath(): string
@@ -81,7 +81,7 @@ trait PlaysFixtureLevels
     {
         $json = (string) json_encode($data, JSON_UNESCAPED_UNICODE);
 
-        foreach (['solution', 'expected', 'hidden', 'hidden_setups', 'tests', 'watch', 'reject', 'accept'] as $key) {
+        foreach (['solution', 'expected', 'hidden', 'hidden_setups', 'tests', 'watch', 'reject', 'accept', 'reveals'] as $key) {
             $key = "\"{$key}\":";
             $this->assertStringNotContainsString($key, $json, "Props leak the key {$key}");
         }
