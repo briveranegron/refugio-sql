@@ -14,7 +14,10 @@ cuando difieran (este es el recorte del MVP).
   No leer ni usar la carpeta `../svg` (arte con copyright de terceros).
 - Textos del juego en **español** neutro, tuteando, sin género para el jugador ("te damos la bienvenida").
 - Código (clases, variables, claves JSON) en **inglés**.
-- La solución, los resultados esperados y los datasets ocultos **nunca** llegan al navegador.
+- La solución, los resultados esperados y los datasets ocultos **nunca** llegan al navegador. El `diff` de una
+  entrega solo lleva filas del propio jugador (`extra`), recuentos (`missingCount`, `extraCount`) y los nombres
+  de columna esperados que la tarea ya muestra en `` `código` `` (el resto llega como `'?'`); `missing` va vacío.
+  En niveles `predict` no hay `diff` hasta que la predicción queda fijada.
 - La ruta del proyecto tiene doble espacio: `D:\Sistemas  PHP\Sistemas\AprendeSQL\refugio-sql`. Citar siempre.
 - Entorno Windows. En Bash, antes de `npm`/`node`: `eval "$(fnm env --shell bash)"`. Composer:
   `php C:/Users/BryanR/bin/composer.phar`. PHP 8.4 con `sqlite3` y `pdo_sqlite`.
@@ -126,7 +129,11 @@ Un nivel nunca exige un concepto no presentado antes (en un nivel previo o en su
   PRAGMA fuera de lista de solo lectura, escrituras a `sqlite_*`; `PRAGMA hard_heap_limit`; en modo
   `result` una sola sentencia y `readOnly()`; límite 10 KB de SQL; 500 filas.
 - `SandboxRunner` lanza el proceso con `Symfony\Component\Process\Process` en forma de **array**,
-  `PHP_BINARY -n -d extension_dir=… -d extension=sqlite3`, env sin secretos, timeout 4 s.
+  `PHP_BINARY -n -d extension_dir=… -d extension=sqlite3`, env sin secretos, timeout 2 s. Si salta el timeout,
+  se repite solo con el visible: si el visible es correcto, la respuesta es `hidden_data` (sin oráculo de tiempo).
+  Cada dataset tiene un presupuesto de 512 KB al leer su resultado (`too_large`); un fallo del proceso se registra
+  en el log y el jugador recibe `too_large` sin detalles. Un candado por jugador y 4 huecos globales limitan los
+  procesos simultáneos (409 / 503).
 - `php artisan levels:sync`: valida JSON, ejecuta la solución en visible + ocultos, guarda esperados,
   upsert de chapters/levels. Falla si la solución da error o 0 filas en el visible.
 - `php artisan levels:verify`: cada `tests.accept` debe ser correcto y cada `tests.reject` fallar con su `expect`.
@@ -139,6 +146,10 @@ Un nivel nunca exige un concepto no presentado antes (en un nivel previo o en su
   se le asocia el jugador invitado si aún no tiene uno.
 - Estrellas: 1 por resolver, +1 si `hintsUsed == 0`, +1 si resolvió en ≤ 2 intentos fallidos
   (en `predict`, en lugar de esto: +1 si acertó la predicción). XP = 10 × estrellas (solo se suma la mejora).
+  La predicción se fija con el primer envío que la trae (`level_progress.predicted`, expuesta en
+  `LevelProps.progress.predicted`); las siguientes se ignoran.
+- Invitados: sin cookie, el `Player` no se guarda hasta la primera escritura (entrega o pista); los invitados
+  sin intentos ni progreso se purgan a los 30 días (`model:prune`, programado a diario).
 
 ### Rutas (`routes/play.php`, middleware `web` + `EnsurePlayer`; sin login obligatorio)
 
@@ -146,8 +157,11 @@ Un nivel nunca exige un concepto no presentado antes (en un nivel previo o en su
 |---|---|---|---|
 | GET | `/refugio` | `play.map` | Inertia `play/Map` con `MapProps` |
 | GET | `/niveles/{slug}` | `play.level` | Inertia `play/Level` con `LevelProps` |
-| POST | `/niveles/{slug}/entregas` | `play.submit` | JSON `SubmitResponse` (throttle 20/min) |
-| POST | `/niveles/{slug}/pistas` | `play.hint` | JSON `HintResponse` |
+| POST | `/niveles/{slug}/entregas` | `play.submit` | JSON `SubmitResponse` (throttle 20/min por jugador, 200/min por IP) |
+| POST | `/niveles/{slug}/pistas` | `play.hint` | JSON `HintResponse` (throttle 30/min por jugador) |
+
+Despliegue: `APP_ENV=production` y `APP_DEBUG=false` en cualquier entorno accesible (con debug, los errores JSON
+incluyen rutas y trazas). Hace falta el scheduler (`php artisan schedule:run` cada minuto) para la purga.
 
 La home `/` redirige o enlaza a `/refugio` (la pantalla Welcome se reemplaza por una portada del juego
 que hace `frontend`: `resources/js/pages/Welcome.vue` también es de frontend).

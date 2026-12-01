@@ -1,0 +1,41 @@
+{
+  "slug": "c02-n03-mantas",
+  "position": 3,
+  "type": "write",
+  "title": "Mantas para la noche",
+  "concepts": ["and-or", "parentheses"],
+  "dataset": "refugio",
+  "character": "musgolin",
+  "briefing": [
+    { "speaker": "lumo", "mood": "worried", "text": "Esta noche va a hacer frío. Las crías de menos de 12 meses que duermen en el `bosque` o en la `cueva` necesitan manta." },
+    { "speaker": "lumo", "mood": "thinking", "text": "Puedes unir condiciones con `AND` (se cumplen las dos) y `OR` (basta con una). Pero cuidado: `AND` se evalúa antes que `OR`. Usa paréntesis para agrupar: `WHERE (a OR b) AND c`." },
+    { "speaker": "musgolin", "mood": "happy", "text": "¡Yo quiero la manta de cuadritos!" }
+  ],
+  "task": "Muestra `nombre`, `corral` y `edad_meses` de las criaturas que viven en el `bosque` o en la `cueva` y que tienen menos de 12 meses.",
+  "starterSql": "",
+  "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+  "solution": "SELECT nombre, corral, edad_meses FROM criaturas WHERE (corral = 'bosque' OR corral = 'cueva') AND edad_meses < 12;",
+  "hints": [
+    "Hay dos ideas: el corral (bosque o cueva) y la edad (menos de 12). La edad vale para los dos corrales.",
+    "Sin paréntesis, `corral = 'bosque' OR corral = 'cueva' AND edad_meses < 12` se lee como «todo el bosque, o crías de la cueva». Agrupa los dos corrales entre paréntesis.",
+    "... WHERE (corral = '___' OR corral = '___') AND edad_meses ___ 12;"
+  ],
+  "visualize": ["from", "where", "select"],
+  "watch": ["double_quotes_text", "missing_quotes_text"],
+  "success": [
+    { "speaker": "musgolin", "mood": "happy", "text": "¡Tengo manta! Y Lucero y Almendra, en la cueva, también." },
+    { "speaker": "lumo", "mood": "idle", "text": "Brezo dice que con 26 meses ya es mayor para mantas. Bien hecho: sin los paréntesis lo habrías arropado igual." }
+  ],
+  "tests": {
+    "accept": [
+      "SELECT nombre, corral, edad_meses FROM criaturas WHERE edad_meses < 12 AND (corral = 'cueva' OR corral = 'bosque');",
+      "SELECT nombre, corral, edad_meses FROM criaturas WHERE (corral = 'bosque' AND edad_meses < 12) OR (corral = 'cueva' AND edad_meses < 12);",
+      "SELECT nombre, corral, edad_meses FROM criaturas WHERE corral IN ('bosque', 'cueva') AND edad_meses < 12;"
+    ],
+    "reject": [
+      { "sql": "SELECT nombre, corral, edad_meses FROM criaturas WHERE corral = 'bosque' OR corral = 'cueva' AND edad_meses < 12;", "expect": "extra_rows" },
+      { "sql": "SELECT nombre, corral, edad_meses FROM criaturas WHERE corral = 'bosque' AND corral = 'cueva' AND edad_meses < 12;", "expect": "missing_rows" },
+      { "sql": "SELECT nombre, corral, edad_meses FROM criaturas WHERE nombre IN ('Romero', 'Lucero', 'Almendra');", "expect": "hidden_data" }
+    ]
+  }
+}

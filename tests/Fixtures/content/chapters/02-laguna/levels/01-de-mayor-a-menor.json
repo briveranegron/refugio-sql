@@ -1,0 +1,25 @@
+{
+  "slug": "c02-n01-de-mayor-a-menor",
+  "position": 1,
+  "type": "write",
+  "title": "De mayor a menor",
+  "concepts": ["order-by"],
+  "dataset": "refugio",
+  "character": "lumo",
+  "briefing": [{ "speaker": "lumo", "mood": "idle", "text": "Pesemos a todo el mundo." }],
+  "task": "Muestra `nombre` y `peso_kg`, de la criatura más pesada a la más ligera.",
+  "starterSql": "",
+  "check": { "mode": "result", "orderMatters": true, "columns": "by_position" },
+  "solution": "SELECT nombre, peso_kg FROM criaturas ORDER BY peso_kg DESC;",
+  "hints": ["ORDER BY ordena.", "DESC es de mayor a menor."],
+  "visualize": ["from", "select", "order"],
+  "watch": [],
+  "success": [{ "speaker": "lumo", "mood": "happy", "text": "¡Qué orden!" }],
+  "tests": {
+    "accept": ["SELECT nombre AS n, peso_kg AS p FROM criaturas ORDER BY 2 DESC"],
+    "reject": [
+      { "sql": "SELECT nombre, peso_kg FROM criaturas ORDER BY peso_kg", "expect": "order" },
+      { "sql": "SELECT peso_kg, nombre FROM criaturas ORDER BY peso_kg DESC", "expect": "missing_rows" }
+    ]
+  }
+}

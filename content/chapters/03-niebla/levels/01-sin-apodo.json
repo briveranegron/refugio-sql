@@ -1,0 +1,40 @@
+{
+  "slug": "c03-n01-sin-apodo",
+  "position": 1,
+  "type": "write",
+  "title": "Apodos perdidos",
+  "concepts": ["null", "is-null"],
+  "dataset": "refugio",
+  "character": "lumo",
+  "briefing": [
+    { "speaker": "lumo", "mood": "worried", "text": "La niebla ha entrado en el registro y se ha comido algunos apodos. Donde antes había un apodo ahora no hay nada." },
+    { "speaker": "lumo", "mood": "thinking", "text": "Cuando falta un dato, SQL guarda `NULL`. No es cero ni un texto vacío: significa «no se sabe». Y como no se sabe, `apodo = NULL` nunca es verdadero, ni siquiera cuando el apodo falta." },
+    { "speaker": "lumo", "mood": "idle", "text": "Para encontrar los huecos hay una forma especial: `IS NULL`. Por ejemplo, `WHERE apodo IS NULL`." }
+  ],
+  "task": "Muestra `nombre` y `especie` de las criaturas cuyo `apodo` es NULL.",
+  "starterSql": "",
+  "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+  "solution": "SELECT nombre, especie FROM criaturas WHERE apodo IS NULL;",
+  "hints": [
+    "Busca las filas donde la columna `apodo` no tiene ningún valor.",
+    "Con `= NULL` no saldrá nada: NULL no es igual a nada, ni a sí mismo. Usa `IS NULL`.",
+    "SELECT nombre, especie FROM criaturas WHERE ___ IS ___;"
+  ],
+  "visualize": ["from", "where", "select"],
+  "watch": ["eq_null"],
+  "success": [
+    { "speaker": "lumo", "mood": "happy", "text": "¡Ahí están! Perla, Brezo, Pompón, Ciruela y Nieve: cinco criaturas sin apodo." },
+    { "speaker": "lumo", "mood": "worried", "text": "Y la niebla sigue avanzando. Antes de que se lleve más, hay que poner a salvo los apodos que quedan. Para eso existe lo contrario: `IS NOT NULL`." }
+  ],
+  "tests": {
+    "accept": [
+      "select nombre, especie from criaturas where apodo is null",
+      "SELECT c.nombre, c.especie FROM criaturas AS c WHERE NOT (c.apodo IS NOT NULL);"
+    ],
+    "reject": [
+      { "sql": "SELECT nombre, especie FROM criaturas WHERE apodo = NULL;", "expect": "missing_rows" },
+      { "sql": "SELECT nombre, especie FROM criaturas WHERE apodo = '';", "expect": "missing_rows" },
+      { "sql": "SELECT nombre, especie FROM criaturas WHERE nombre IN ('Perla', 'Brezo', 'Pompón', 'Ciruela', 'Nieve');", "expect": "hidden_data" }
+    ]
+  }
+}

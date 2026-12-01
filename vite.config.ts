@@ -15,6 +15,9 @@ export default defineConfig({
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
                 }),
+                bunny('Baloo 2', {
+                    weights: [500, 600, 700],
+                }),
             ],
         }),
         inertia(),
@@ -31,6 +34,14 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
+    // SQLite WASM: keep it out of pre-bundling so its sqlite3.wasm URL resolves,
+    // and emit workers as ES modules (game/sql/worker.ts).
+    optimizeDeps: {
+        exclude: ['@sqlite.org/sqlite-wasm'],
+    },
+    worker: {
+        format: 'es',
+    },
     server: {
         watch: {
             ignored: [

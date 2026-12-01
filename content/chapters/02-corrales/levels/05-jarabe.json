@@ -1,0 +1,39 @@
+{
+  "slug": "c02-n05-jarabe",
+  "position": 5,
+  "type": "write",
+  "title": "Jarabe de saúco",
+  "concepts": ["between"],
+  "dataset": "refugio",
+  "character": "lumo",
+  "briefing": [
+    { "speaker": "lumo", "mood": "idle", "text": "Ha llegado un frasco de jarabe de saúco. Es para las criaturas que tienen entre 6 y 12 meses, ambos incluidos: a esa edad les crecen las setas, las púas y las chispas." },
+    { "speaker": "lumo", "mood": "thinking", "text": "Para rangos existe `BETWEEN`: `WHERE salud BETWEEN 60 AND 80`. Incluye los dos extremos, así que 60 y 80 también entran." }
+  ],
+  "task": "Muestra `nombre` y `edad_meses` de las criaturas que tienen entre 6 y 12 meses, ambos incluidos.",
+  "starterSql": "",
+  "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+  "solution": "SELECT nombre, edad_meses FROM criaturas WHERE edad_meses BETWEEN 6 AND 12;",
+  "hints": [
+    "Filtra por la columna `edad_meses` con un rango.",
+    "`BETWEEN` va seguido del mínimo, `AND` y el máximo. Recuerda que los extremos cuentan: alguien con 6 o con 12 meses también toma jarabe.",
+    "SELECT nombre, edad_meses FROM criaturas WHERE edad_meses BETWEEN ___ AND ___;"
+  ],
+  "visualize": ["from", "where", "select"],
+  "watch": ["select_star"],
+  "success": [
+    { "speaker": "lumo", "mood": "happy", "text": "Seis cucharadas: de Perla, con 6 meses justos, a Nieve, con 12. ¡Los extremos también cuentan!" },
+    { "speaker": "lumo", "mood": "thinking", "text": "Qué raro… el frasco estaba empañado por fuera, como si hubiera pasado la noche al aire libre." }
+  ],
+  "tests": {
+    "accept": [
+      "SELECT nombre, edad_meses FROM criaturas WHERE edad_meses >= 6 AND edad_meses <= 12;",
+      "select c.nombre, c.edad_meses from criaturas c where c.edad_meses between 6 and 12"
+    ],
+    "reject": [
+      { "sql": "SELECT nombre, edad_meses FROM criaturas WHERE edad_meses > 6 AND edad_meses < 12;", "expect": "missing_rows" },
+      { "sql": "SELECT nombre, edad_meses FROM criaturas WHERE edad_meses BETWEEN 6 AND 14;", "expect": "extra_rows" },
+      { "sql": "SELECT nombre, edad_meses FROM criaturas WHERE nombre IN ('Perla', 'Almendra', 'Brizna', 'Romero', 'Lucero', 'Nieve');", "expect": "hidden_data" }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "slug": "c03-n04-adivinanza",
+  "position": 4,
+  "type": "predict",
+  "title": "La adivinanza de la niebla",
+  "concepts": ["null", "three-valued-logic"],
+  "dataset": "refugio",
+  "character": "chispurra",
+  "briefing": [
+    { "speaker": "lumo", "mood": "thinking", "text": "Canela, la chispurra, ha retado a la niebla a una adivinanza: «¿Cuántas criaturas NO se apodan Chispa?». Ya he escrito la consulta en el editor." },
+    { "speaker": "chispurra", "mood": "happy", "text": "¡Fácil! Somos 16 y solo yo me apodo Chispa. ¡15! …¿No?" },
+    { "speaker": "lumo", "mood": "idle", "text": "Antes de ejecutarla, piensa qué pasa con las criaturas cuyo apodo es NULL. ¿Es verdad que `NULL <> 'Chispa'`?" }
+  ],
+  "task": "Predice cuántas filas devolverá la consulta del editor y después entrégala (tal cual o una equivalente).",
+  "starterSql": "SELECT nombre FROM criaturas WHERE apodo <> 'Chispa';",
+  "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+  "solution": "SELECT nombre FROM criaturas WHERE apodo <> 'Chispa';",
+  "hints": [
+    "Hay 16 criaturas y solo una se apoda `Chispa`. Pero no todas tienen apodo…",
+    "Comparar `NULL` con cualquier cosa da «no se sabe», y `WHERE` solo deja pasar las filas en las que la condición es verdadera. Las 5 criaturas sin apodo se quedan fuera.",
+    "Filas = 16 criaturas − ___ sin apodo − ___ que se apoda Chispa = ___"
+  ],
+  "predict": { "question": "¿Cuántas filas devolverá la consulta?" },
+  "visualize": ["from", "where", "select"],
+  "watch": ["eq_null"],
+  "success": [
+    { "speaker": "chispurra", "mood": "surprised", "text": "¡¿Solo 10?! ¿Dónde están Perla, Brezo, Pompón, Ciruela y Nieve?" },
+    { "speaker": "lumo", "mood": "happy", "text": "Como no tienen apodo, SQL no sabe si se llaman Chispa o no, así que no las cuenta. La niebla se ha quedado sin palabras: ¡empieza a aclararse!" }
+  ],
+  "tests": {
+    "accept": [
+      "SELECT nombre FROM criaturas WHERE apodo != 'Chispa';",
+      "select nombre from criaturas where not apodo = 'Chispa'",
+      "SELECT nombre FROM criaturas WHERE apodo IS NOT NULL AND apodo <> 'Chispa';"
+    ],
+    "reject": [
+      { "sql": "SELECT nombre FROM criaturas WHERE apodo <> 'Chispa' OR apodo IS NULL;", "expect": "extra_rows" },
+      { "sql": "SELECT nombre FROM criaturas WHERE nombre <> 'Canela';", "expect": "extra_rows" },
+      { "sql": "SELECT nombre FROM criaturas WHERE nombre IN ('Bruma', 'Tizón', 'Romero', 'Bellota', 'Lucero', 'Escarcha', 'Hebra', 'Brizna', 'Trueno', 'Almendra');", "expect": "hidden_data" }
+    ]
+  }
+}

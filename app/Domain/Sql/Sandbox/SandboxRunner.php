@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Domain\Sql\Sandbox;
+
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
+use Symfony\Component\Process\Process;
+
+/**
+ * Runs untrusted SQL in a separate, framework-free PHP process (sandbox/run.php).
+ *
+ * The command is passed as an ARRAY: the project path contains a double space.
+ */
+class SandboxRunner
+{
+    public const MAX_ROWS = 500;
+
+    /** Every level solution runs in milliseconds; this only bounds runaway queries. */
+    public const TIMEOUT_SECONDS = 2.0;
+
+    /** Environment variables never forwarded to the sandbox. */
+    private const SECRET_ENV_PATTERN = '/^(APP_|DB_|REDIS_|MAIL_|AWS_|SESSION_|CACHE_|QUEUE_)|KEY|SECRET|PASSWORD|TOKEN/i';
+
+    private readonly string $scriptPath;
+
+    public function __construct(
+        ?string $scriptPath = null,
+        private readonly float $timeoutSeconds = self::TIMEOUT_SECONDS,
+    ) {
+        $this->scriptPath = $scriptPath ?? base_path('sandbox/run.php');
+    }
+
+    /**
+     * @param  array<string, string>  $datasets  dataset id => setup SQL
+     * @param  list<string>  $stateTables
+     */
+    public function run(string $sql, array $datasets, string $mode = 'result', array $stateTables = []): SandboxOutcome
+    {
+        $payload = [
+            'mode' => $mode,
+            'sql' => $sql,
+            'maxRows' => self::MAX_ROWS,
+            'stateTables' => $stateTables,
+            'datasets' => array_map(
+                fn (string $id, string $setup) => ['id' => $id, 'setup_sql' => $setup],
+                array_keys($datasets),
+                array_values($datasets),
+            ),
+        ];
+
+        $process = new Process(
+            command: $this->command(),
+            cwd: sys_get_temp_dir(),
+            env: $this->scrubbedEnvironment(),
+            input: json_encode($payload, JSON_THROW_ON_ERROR),
+            timeout: $this->timeoutSeconds,
+        );
+
+        try {
+            $process->run();
+        } catch (ProcessTimedOutException) {
+            return SandboxOutcome::timeout();
+        }
+
+        return $this->parse($process->getOutput(), $process->getErrorOutput());
+    }
+
+    /** @return list<string> */
+    private function command(): array
+    {
+        return [
+            PHP_BINARY,
+            '-n',
+            '-d', 'extension_dir='.ini_get('extension_dir'),
+            '-d', 'extension=sqlite3',
+            '-d', 'sqlite3.defensive=1',
+            '-d', 'sqlite3.extension_dir=',
+            '-d', 'memory_limit=128M',
+            '-d', 'display_errors=stderr',
+            $this->scriptPath,
+        ];
+    }
+
+    /** @return array<string, false> */
+    private function scrubbedEnvironment(): array
+    {
+        $names = array_keys([...getenv(), ...$_ENV, ...$_SERVER]);
+
+        $secrets = array_filter(
+            $names,
+            fn ($name) => is_string($name) && preg_match(self::SECRET_ENV_PATTERN, $name) === 1,
+        );
+
+        return array_fill_keys($secrets, false);
+    }
+
+    private function parse(string $stdout, string $stderr): SandboxOutcome
+    {
+        $decoded = json_decode($stdout, true);
+
+        if (! is_array($decoded) || ! isset($decoded['datasets']) || ! is_array($decoded['datasets'])) {
+            throw new SandboxException('Sandbox returned invalid output: '.mb_substr($stdout.' '.$stderr, 0, 2000));
+        }
+
+        $results = [];
+        foreach ($decoded['datasets'] as $data) {
+            $result = DatasetResult::fromArray((array) $data);
+            $results[$result->id] = $result;
+        }
+
+        return new SandboxOutcome(false, $results);
+    }
+}

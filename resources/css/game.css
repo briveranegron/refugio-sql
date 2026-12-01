@@ -1,0 +1,196 @@
+/* Refugio SQL — game design tokens and a few shared component classes.
+   Imported from app.css. Colors are exposed to Tailwind as `rf-*`. */
+
+:root {
+    --rf-bg: #fbf5e9; /* parchment */
+    --rf-surface: #fffdf7;
+    --rf-surface-2: #f3ead6;
+    --rf-ink: #2b2540; /* same plum ink used by the art outlines */
+    --rf-ink-soft: #5b536d;
+    --rf-line: #e0d3b8;
+    --rf-moss: #3d7a3b; /* primary action */
+    --rf-moss-soft: #dcefd6;
+    --rf-on-moss: #ffffff;
+    --rf-lantern: #e9a52c; /* Lumo's glow, stars, XP */
+    --rf-lantern-soft: #fdf0cf;
+    --rf-ember: #b8462a; /* errors */
+    --rf-ember-soft: #fbe3da;
+    --rf-sky: #3f6fb0; /* info, links */
+    --rf-sky-soft: #e1ebf8;
+    --rf-plum: #6d4f9a;
+    --rf-null: #7d7590;
+    --rf-code-bg: #f1e7d2;
+    --rf-editor-bg: #fffaf0;
+    --rf-shadow: 0 2px 0 rgb(43 37 64 / 0.12), 0 8px 24px rgb(43 37 64 / 0.08);
+    --rf-radius: 1rem;
+}
+
+.dark {
+    --rf-bg: #1a1726; /* night in the valley */
+    --rf-surface: #242034;
+    --rf-surface-2: #2e2943;
+    --rf-ink: #f4eddf;
+    --rf-ink-soft: #bdb4cc;
+    --rf-line: #3e3757;
+    --rf-moss: #7cc274;
+    --rf-moss-soft: #22361f;
+    --rf-on-moss: #10200e;
+    --rf-lantern: #f5c45e;
+    --rf-lantern-soft: #3a2f17;
+    --rf-ember: #f39373;
+    --rf-ember-soft: #3d221b;
+    --rf-sky: #94bbef;
+    --rf-sky-soft: #1d2a40;
+    --rf-plum: #b79ae0;
+    --rf-null: #a49cb8;
+    --rf-code-bg: #332d48;
+    --rf-editor-bg: #1f1b2e;
+    --rf-shadow: 0 2px 0 rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25);
+}
+
+@theme inline {
+    --font-display:
+        'Baloo 2', 'Instrument Sans', ui-rounded, system-ui, sans-serif;
+
+    --color-rf-bg: var(--rf-bg);
+    --color-rf-surface: var(--rf-surface);
+    --color-rf-surface-2: var(--rf-surface-2);
+    --color-rf-ink: var(--rf-ink);
+    --color-rf-ink-soft: var(--rf-ink-soft);
+    --color-rf-line: var(--rf-line);
+    --color-rf-moss: var(--rf-moss);
+    --color-rf-moss-soft: var(--rf-moss-soft);
+    --color-rf-on-moss: var(--rf-on-moss);
+    --color-rf-lantern: var(--rf-lantern);
+    --color-rf-lantern-soft: var(--rf-lantern-soft);
+    --color-rf-ember: var(--rf-ember);
+    --color-rf-ember-soft: var(--rf-ember-soft);
+    --color-rf-sky: var(--rf-sky);
+    --color-rf-sky-soft: var(--rf-sky-soft);
+    --color-rf-plum: var(--rf-plum);
+    --color-rf-null: var(--rf-null);
+    --color-rf-code-bg: var(--rf-code-bg);
+}
+
+@layer components {
+    .rf-game {
+        background-color: var(--rf-bg);
+        color: var(--rf-ink);
+    }
+
+    .rf-title {
+        font-family: var(--font-display);
+        font-weight: 700;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+    }
+
+    .rf-card {
+        background-color: var(--rf-surface);
+        border: 2px solid var(--rf-line);
+        border-radius: var(--rf-radius);
+        box-shadow: var(--rf-shadow);
+    }
+
+    .rf-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        padding: 0.5rem 1.1rem;
+        border-radius: 999px;
+        border: 2px solid var(--rf-ink);
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 1rem;
+        line-height: 1;
+        background-color: var(--rf-surface);
+        color: var(--rf-ink);
+        box-shadow: 0 3px 0 var(--rf-ink);
+        transition:
+            transform 120ms ease,
+            box-shadow 120ms ease,
+            background-color 120ms ease;
+        cursor: pointer;
+    }
+
+    .rf-btn:hover:not(:disabled) {
+        background-color: var(--rf-surface-2);
+    }
+
+    .rf-btn:active:not(:disabled) {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 var(--rf-ink);
+    }
+
+    .rf-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    .rf-btn-primary {
+        background-color: var(--rf-moss);
+        color: var(--rf-on-moss);
+    }
+
+    .rf-btn-primary:hover:not(:disabled) {
+        background-color: color-mix(in oklab, var(--rf-moss) 88%, black);
+    }
+
+    .rf-btn-lantern {
+        background-color: var(--rf-lantern);
+        color: #2b2540;
+    }
+
+    .rf-btn-lantern:hover:not(:disabled) {
+        background-color: color-mix(in oklab, var(--rf-lantern) 88%, black);
+    }
+
+    .rf-btn-ghost {
+        border-color: transparent;
+        box-shadow: none;
+        background-color: transparent;
+    }
+
+    .rf-code {
+        font-family:
+            ui-monospace, 'Cascadia Code', 'Fira Code', Menlo, monospace;
+        font-size: 0.9em;
+        padding: 0.05em 0.35em;
+        border-radius: 0.35em;
+        background-color: var(--rf-code-bg);
+        color: var(--rf-ink);
+        white-space: pre-wrap;
+    }
+
+    /* Visible focus everywhere inside the game */
+    .rf-game :focus-visible {
+        outline: 3px solid var(--rf-sky);
+        outline-offset: 2px;
+        border-radius: 0.4rem;
+    }
+
+    .rf-sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-game *,
+    .rf-game *::before,
+    .rf-game *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

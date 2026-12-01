@@ -1,0 +1,40 @@
+{
+  "slug": "c02-n06-nota-borrosa",
+  "position": 6,
+  "type": "write",
+  "title": "La nota borrosa",
+  "concepts": ["like", "wildcards"],
+  "dataset": "refugio",
+  "character": "lumo",
+  "briefing": [
+    { "speaker": "lumo", "mood": "surprised", "text": "¡La puerta de la pradera estaba abierta! Junto a ella hay una nota llena de barro. Solo se leen las dos primeras letras de la firma: «Br…»." },
+    { "speaker": "lumo", "mood": "thinking", "text": "Para buscar por un trozo de texto se usa `LIKE` con comodines: `%` significa «cualquier cosa, o nada». Por ejemplo, `WHERE nombre LIKE '%a'` encuentra los nombres que terminan en a. Un detalle: en este registro `LIKE` no distingue mayúsculas de minúsculas, así que `'br%'` también encuentra «Bruma»." }
+  ],
+  "task": "Muestra `nombre` y `corral` de las criaturas cuyo nombre empieza por `Br`.",
+  "starterSql": "",
+  "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+  "solution": "SELECT nombre, corral FROM criaturas WHERE nombre LIKE 'Br%';",
+  "hints": [
+    "No sabes el nombre completo, solo cómo empieza. `=` no sirve: necesitas `LIKE`.",
+    "Pon `Br` al principio del patrón y un `%` detrás para «lo que venga después». Si pones el `%` también delante, colarás nombres que tienen «br» en medio.",
+    "SELECT nombre, corral FROM criaturas WHERE nombre LIKE '___';"
+  ],
+  "visualize": ["from", "where", "select"],
+  "watch": ["like_without_wildcard", "double_quotes_text"],
+  "success": [
+    { "speaker": "lumo", "mood": "thinking", "text": "Bruma, Brezo y Brizna. Brizna vive en la pradera… y tiene una manchita de barro en las plumas." },
+    { "speaker": "plumbrisa", "mood": "worried", "text": "¡Fiu! Solo salí a ver la niebla que bajaba del monte. Les dejé la nota para que no se preocuparan…" },
+    { "speaker": "lumo", "mood": "worried", "text": "¿Niebla? Ahora que lo dices… el aire está cada vez más espeso." }
+  ],
+  "tests": {
+    "accept": [
+      "select nombre, corral from criaturas where nombre like 'br%'",
+      "SELECT nombre, corral FROM criaturas WHERE nombre LIKE 'B%' AND nombre LIKE '_r%';"
+    ],
+    "reject": [
+      { "sql": "SELECT nombre, corral FROM criaturas WHERE nombre LIKE 'Br';", "expect": "missing_rows" },
+      { "sql": "SELECT nombre, corral FROM criaturas WHERE nombre LIKE '%br%';", "expect": "extra_rows" },
+      { "sql": "SELECT nombre, corral FROM criaturas WHERE nombre IN ('Bruma', 'Brezo', 'Brizna');", "expect": "hidden_data" }
+    ]
+  }
+}

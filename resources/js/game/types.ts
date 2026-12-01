@@ -85,7 +85,13 @@ export type LevelProps = {
         tables: TableInfo[];
     };
     hints: string[]; // already unlocked hints, in order
-    progress: { status: LevelStatus; stars: number; hintsUsed: number };
+    progress: {
+        status: LevelStatus;
+        stars: number;
+        hintsUsed: number;
+        /** predict levels: the row count fixed by the first submission (later ones are ignored). */
+        predicted?: number | null;
+    };
     nav: { prev: string | null; next: string | null };
     player: PlayerSummary;
 };
@@ -105,10 +111,20 @@ export type Misconception = {
 
 export type ResultDiff = {
     columns: string[];
+    /** Expected column names; the ones the task does not name come as HIDDEN_COLUMN ('?'). */
     expectedColumns: string[];
-    missing: (string | number | null)[][]; // rows the player should have returned (visible dataset)
-    extra: (string | number | null)[][]; // rows the player returned that should not be there
+    /** Always empty: expected rows never reach the browser (use missingCount). Kept for compatibility. */
+    missing: (string | number | null)[][];
+    extra: (string | number | null)[][]; // the player's own rows that should not be there (at most DIFF_ROW_LIMIT)
+    missingCount?: number; // how many expected rows are missing
+    extraCount?: number; // how many rows are extra (may exceed extra.length)
 };
+
+/** Placeholder for an expected column the task does not name. */
+export const HIDDEN_COLUMN = '?';
+
+/** The server sends at most this many rows of each kind in a diff. */
+export const DIFF_ROW_LIMIT = 50;
 
 export type SubmitResponse = {
     correct: boolean;

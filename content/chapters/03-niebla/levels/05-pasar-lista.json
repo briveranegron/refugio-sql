@@ -1,0 +1,42 @@
+{
+  "slug": "c03-n05-pasar-lista",
+  "position": 5,
+  "type": "write",
+  "title": "Pasar lista",
+  "concepts": ["order-by", "asc-desc", "tie-break"],
+  "dataset": "refugio",
+  "character": "lumo",
+  "briefing": [
+    { "speaker": "lumo", "mood": "idle", "text": "La niebla empieza a levantarse. Toca pasar lista para comprobar que no falta nadie, pero las filas del registro salen todas revueltas." },
+    { "speaker": "lumo", "mood": "thinking", "text": "`ORDER BY` ordena el resultado. `ASC` va de menor a mayor (o de la A a la Z) y es lo normal; `DESC` va al revés. Ejemplo: `ORDER BY edad_meses DESC`." },
+    { "speaker": "lumo", "mood": "idle", "text": "Puedes ordenar por varias columnas separadas por comas: la segunda solo decide cuando hay empate en la primera. `ORDER BY especie ASC, peso_kg DESC`." }
+  ],
+  "task": "Muestra `nombre`, `corral` y `salud` de todas las criaturas, ordenadas por `corral` de la A a la Z y, dentro de cada corral, de más salud a menos.",
+  "starterSql": "",
+  "check": { "mode": "result", "orderMatters": true, "columns": "by_name" },
+  "solution": "SELECT nombre, corral, salud FROM criaturas ORDER BY corral ASC, salud DESC;",
+  "hints": [
+    "Aquí el orden de las filas importa. Primero manda el corral y, entre criaturas del mismo corral, decide la salud.",
+    "Escribe `ORDER BY` al final con dos columnas: `corral` en orden ascendente y luego `salud` en orden descendente.",
+    "SELECT nombre, corral, salud FROM criaturas ORDER BY ___ ASC, ___ ___;"
+  ],
+  "visualize": ["from", "select", "order"],
+  "watch": ["select_star"],
+  "success": [
+    { "speaker": "lumo", "mood": "happy", "text": "Bosque: Romero y Brezo. Cueva: de Trueno a Lucero. Laguna, pradera y torre, en su sitio. ¡No falta nadie!" },
+    { "speaker": "lumo", "mood": "surprised", "text": "Mira por la ventana: queda un último banco de niebla junto a la entrada. Vamos a necesitar ayuda para echarlo." }
+  ],
+  "tests": {
+    "accept": [
+      "select nombre, corral, salud from criaturas order by corral, salud desc",
+      "SELECT nombre, corral, salud FROM criaturas ORDER BY 2 ASC, 3 DESC;"
+    ],
+    "reject": [
+      { "sql": "SELECT nombre, corral, salud FROM criaturas ORDER BY corral;", "expect": "order" },
+      { "sql": "SELECT nombre, corral, salud FROM criaturas ORDER BY corral, salud;", "expect": "order" },
+      { "sql": "SELECT nombre, corral, salud FROM criaturas ORDER BY salud DESC, corral ASC;", "expect": "order" },
+      { "sql": "SELECT nombre, corral, salud FROM criaturas ORDER BY corral DESC, salud DESC;", "expect": "order" },
+      { "sql": "SELECT nombre, corral, salud FROM criaturas ORDER BY CASE nombre WHEN 'Romero' THEN 1 WHEN 'Brezo' THEN 2 WHEN 'Trueno' THEN 3 WHEN 'Almendra' THEN 4 WHEN 'Bellota' THEN 5 WHEN 'Tizón' THEN 6 WHEN 'Lucero' THEN 7 WHEN 'Escarcha' THEN 8 WHEN 'Perla' THEN 9 WHEN 'Nieve' THEN 10 WHEN 'Ciruela' THEN 11 WHEN 'Brizna' THEN 12 WHEN 'Pompón' THEN 13 WHEN 'Bruma' THEN 14 WHEN 'Canela' THEN 15 WHEN 'Hebra' THEN 16 END;", "expect": "hidden_data" }
+    ]
+  }
+}
