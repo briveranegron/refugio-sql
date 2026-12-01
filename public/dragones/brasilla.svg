@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" data-slug="brasilla">
+<defs>
+<radialGradient id="brasilla-grad-head" gradientUnits="userSpaceOnUse" cx="100" cy="66" r="120"><stop offset="0" stop-color="#ffac78"/><stop offset=".45" stop-color="#f7744a"/><stop offset="1" stop-color="#dc4a3c"/></radialGradient>
+<radialGradient id="brasilla-grad-body" gradientUnits="userSpaceOnUse" cx="108" cy="150" r="100"><stop offset="0" stop-color="#ffa070"/><stop offset=".5" stop-color="#f26c47"/><stop offset="1" stop-color="#cf4238"/></radialGradient>
+<radialGradient id="brasilla-grad-belly" gradientUnits="userSpaceOnUse" cx="124" cy="186" r="40"><stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffe6a6"/><stop offset=".8" stop-color="#ffc370"/><stop offset="1" stop-color="#ffa95a"/></radialGradient>
+<linearGradient id="brasilla-grad-horn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2d2"/><stop offset="1" stop-color="#f0b76f"/></linearGradient>
+<linearGradient id="brasilla-grad-wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc9a0"/><stop offset="1" stop-color="#ff7d6b"/></linearGradient>
+<linearGradient id="brasilla-grad-iris" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#2b2540"/><stop offset=".75" stop-color="#7a3226"/><stop offset="1" stop-color="#ff9b3d"/></linearGradient>
+<radialGradient id="brasilla-grad-coal" cx=".5" cy=".85" r=".9"><stop offset="0" stop-color="#ff9a45"/><stop offset=".45" stop-color="#9a4a55"/><stop offset="1" stop-color="#4a3352"/></radialGradient>
+<radialGradient id="brasilla-grad-glow"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+<radialGradient id="brasilla-grad-flame" cx=".5" cy=".75" r=".75"><stop offset="0" stop-color="#ffe680"/><stop offset=".5" stop-color="#ff9a2e"/><stop offset="1" stop-color="#f04f2e"/></radialGradient>
+<path id="brasilla-p-head" d="M128 48C163 48 185 70 185 99C185 127 161 144 128 144C95 144 70 128 70 100C70 70 94 48 128 48Z"/>
+<path id="brasilla-p-body" d="M128 136C160 136 177 164 177 192C177 215 158 229 129 229C100 229 81 215 81 192C81 164 97 136 128 136Z"/>
+<clipPath id="brasilla-clip-head"><use xlink:href="#brasilla-p-head"/></clipPath>
+<clipPath id="brasilla-clip-body"><use xlink:href="#brasilla-p-body"/></clipPath>
+</defs>
+<ellipse class="c-shadow" cx="132" cy="231" rx="70" ry="9" fill="#2b2540" opacity=".18"/>
+<g class="c-body" stroke="#2b2540" stroke-linecap="round" stroke-linejoin="round">
+ <g class="c-tail">
+  <path d="M162 222C186 227 207 221 217 204C223 194 225 184 223 176C221 171 214 171 213 177C212 188 206 198 196 202C186 206 176 204 168 200Z" fill="url(#brasilla-grad-body)" stroke-width="3.5"/>
+  <path d="M170 214C186 216 200 212 210 200" fill="none" stroke="#ffd0a0" stroke-width="2.5" opacity=".7"/>
+  <path d="M195 202q-4-7 0-11q4 4 7 5ZM207 193q-1-8 3-11q3 4 4 8ZM184 205q-6-4-5-9q5 1 8 2Z" fill="#5a3b5c" stroke-width="2.5"/>
+  <g class="c-accent" transform="translate(218 166) scale(.9) translate(-218 -178)">
+   <circle cx="219" cy="158" r="22" fill="url(#brasilla-grad-glow)" stroke="none"/>
+   <path d="M218 178C206 174 204 160 210 150C212 158 216 158 216 152C214 144 218 136 224 131C222 142 231 148 231 161C231 173 225 178 218 178Z" fill="url(#brasilla-grad-flame)" stroke-width="3"/>
+   <path d="M218 174C213 172 212 165 215 159C217 164 221 163 221 159C225 164 224 173 218 174Z" fill="#fff4b0" stroke="none"/>
+   <circle cx="230" cy="125" r="2.2" fill="#ffc94a" stroke="none"/>
+   <circle cx="208" cy="140" r="1.6" fill="#ffc94a" stroke="none"/>
+  </g>
+  <path d="M208 171L213 162L224 160L230 167L227 177L214 180Z" fill="url(#brasilla-grad-coal)" stroke-width="3"/>
+  <path d="M215 165l3 5 6 1M213 175l4-4" fill="none" stroke="#ffd27a" stroke-width="1.6"/>
+ </g>
+ <g class="c-wing-r">
+  <path d="M158 163C168 146 186 128 208 122C213 121 216 126 213 131C209 140 208 150 204 158C198 154 190 156 188 164C182 160 174 164 172 172Z" fill="url(#brasilla-grad-wing)" stroke-width="3.5"/>
+  <path d="M166 162Q186 150 204 157M168 167Q178 160 188 163" fill="none" stroke="#d9473f" stroke-width="2" opacity=".8"/>
+  <path d="M166 150Q184 133 206 127" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>
+ </g>
+ <g class="c-wing-l">
+  <path d="M100 163C90 146 72 128 50 122C45 121 42 126 45 131C49 140 50 150 54 158C60 154 68 156 70 164C76 160 84 164 86 172Z" fill="url(#brasilla-grad-wing)" stroke-width="3.5"/>
+  <path d="M92 162Q72 150 54 157M90 167Q80 160 70 163" fill="none" stroke="#d9473f" stroke-width="2" opacity=".8"/>
+  <path d="M92 150Q74 133 52 127" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>
+ </g>
+ <use xlink:href="#brasilla-p-body" fill="url(#brasilla-grad-body)" stroke="none"/>
+ <path clip-path="url(#brasilla-clip-body)" d="M0 0H256V256H0ZM62 182a60 52 0 1 0 120 0a60 52 0 1 0-120 0Z" fill-rule="evenodd" fill="#c4442b" opacity=".35" stroke="none"/>
+ <ellipse cx="126" cy="193" rx="31" ry="32" fill="url(#brasilla-grad-belly)" stroke="#e98a45" stroke-width="2"/>
+ <path d="M100 178Q126 185 152 178M97 195Q126 203 155 195M102 211Q126 218 150 211" fill="none" stroke="#f5a65b" stroke-width="2" opacity=".8"/>
+ <circle cx="116" cy="186" r="1.8" fill="#fff" stroke="none" opacity=".9"/><circle cx="136" cy="200" r="1.4" fill="#ffd36a" stroke="none"/>
+ <ellipse clip-path="url(#brasilla-clip-body)" cx="128" cy="141" rx="46" ry="13" fill="#b23a32" opacity=".3" stroke="none"/>
+ <path d="M170 176C172 196 166 212 150 222" fill="none" stroke="#ffd0a0" stroke-width="2.5" opacity=".7"/>
+ <use xlink:href="#brasilla-p-body" fill="none" stroke-width="3.5"/>
+ <ellipse cx="99" cy="180" rx="8" ry="13.5" transform="rotate(-28 99 180)" fill="url(#brasilla-grad-body)" stroke-width="3"/><path d="M103 189.5l1.5 3M107 187.5l2 2.5" stroke-width="2"/>
+ <ellipse cx="157" cy="179" rx="8" ry="13.5" transform="rotate(28 157 179)" fill="url(#brasilla-grad-body)" stroke-width="3"/><path d="M153 188.5l-1.5 3M149 186.5l-2 2.5" stroke-width="2"/>
+ <ellipse cx="104" cy="223" rx="18" ry="11" fill="url(#brasilla-grad-body)" stroke-width="3.5"/>
+ <ellipse cx="155" cy="224" rx="17" ry="10" fill="url(#brasilla-grad-body)" stroke-width="3.5"/>
+ <path d="M98 233Q97 229 99 226M110 233Q111 229 109 226M149 233Q148 229 150 226M161 233Q162 229 160 226" fill="none" stroke-width="2.2"/>
+ <ellipse cx="99" cy="218" rx="6" ry="2.6" fill="#fff" opacity=".35" stroke="none"/><ellipse cx="150" cy="219" rx="5.5" ry="2.4" fill="#fff" opacity=".35" stroke="none"/>
+ <path d="M92 62C86 52 82 42 85 34C88 29 95 30 97 36C100 44 105 52 109 57Z" fill="url(#brasilla-grad-horn)" stroke-width="3.5"/><path d="M89 48Q95 45 100 46" fill="none" stroke="#d99a55" stroke-width="2"/>
+ <path d="M147 57C152 49 158 40 166 34C172 31 176 36 173 41C169 49 166 57 164 63Z" fill="url(#brasilla-grad-horn)" stroke-width="3.5"/><path d="M156 46Q162 47 167 51" fill="none" stroke="#d99a55" stroke-width="2"/>
+ <path d="M73 86C60 80 50 82 44 88C52 92 58 100 71 104Z" fill="url(#brasilla-grad-wing)" stroke-width="3"/><path d="M68 92Q58 89 50 88" fill="none" stroke="#d9473f" stroke-width="1.8" opacity=".8"/>
+ <path d="M183 84C196 78 206 80 212 86C204 90 198 98 185 102Z" fill="url(#brasilla-grad-wing)" stroke-width="3"/><path d="M188 90Q198 87 206 86" fill="none" stroke="#d9473f" stroke-width="1.8" opacity=".8"/>
+ <use xlink:href="#brasilla-p-head" fill="url(#brasilla-grad-head)" stroke="none"/>
+ <path clip-path="url(#brasilla-clip-head)" d="M0 0H256V256H0ZM58 92a64 50 0 1 0 128 0a64 50 0 1 0-128 0Z" fill-rule="evenodd" fill="#c4442b" opacity=".35" stroke="none"/>
+ <path d="M178 108C174 126 158 137 138 140" fill="none" stroke="#ffd0a0" stroke-width="2.5" opacity=".75"/>
+ <ellipse cx="98" cy="66" rx="15" ry="6.5" transform="rotate(-28 98 66)" fill="#fff" opacity=".45" stroke="none"/>
+ <circle cx="116" cy="58" r="2.6" fill="#fff" opacity=".55" stroke="none"/>
+ <path d="M118 52C114 42 120 34 128 30C126 38 132 40 136 36C140 42 138 50 133 54Z" fill="#e8532e" stroke-width="3"/>
+ <use xlink:href="#brasilla-p-head" fill="none" stroke-width="3.5"/>
+ <ellipse cx="88" cy="121" rx="10" ry="6" fill="#ff6f8a" opacity=".45" stroke="none"/>
+ <ellipse cx="160" cy="120" rx="11" ry="6.5" fill="#ff6f8a" opacity=".45" stroke="none"/>
+ <g fill="#ffd46a" stroke="none"><circle cx="80" cy="112" r="1.8"/><circle cx="86" cy="109" r="1.5"/><circle cx="84" cy="115" r="1.3"/><circle cx="168" cy="111" r="1.8"/><circle cx="174" cy="108" r="1.5"/><circle cx="172" cy="114" r="1.3"/></g>
+ <path d="M117 112v1M128 112v1" stroke="#9b3426" stroke-width="3"/>
+ <g class="c-eye">
+  <ellipse cx="101" cy="100" rx="13" ry="16" fill="url(#brasilla-grad-iris)" stroke-width="3.5"/>
+  <g class="c-pupil"><ellipse cx="100" cy="98" rx="7" ry="9" fill="#1a1426" stroke="none"/><ellipse cx="96" cy="92" rx="4.6" ry="5.2" fill="#fff" stroke="none"/><circle cx="105" cy="106" r="2.2" fill="#fff" stroke="none"/></g>
+ </g>
+ <g class="c-eye">
+  <ellipse cx="147" cy="99" rx="14.5" ry="17" fill="url(#brasilla-grad-iris)" stroke-width="3.5"/>
+  <g class="c-pupil"><ellipse cx="146" cy="97" rx="7.6" ry="9.6" fill="#1a1426" stroke="none"/><ellipse cx="141.5" cy="90.5" rx="5" ry="5.6" fill="#fff" stroke="none"/><circle cx="151.5" cy="105.5" r="2.4" fill="#fff" stroke="none"/></g>
+ </g>
+ <g class="c-lid" opacity="0">
+  <ellipse cx="101" cy="100" rx="15.5" ry="18.5" fill="url(#brasilla-grad-head)" stroke="none"/>
+  <ellipse cx="147" cy="99" rx="17" ry="19.5" fill="url(#brasilla-grad-head)" stroke="none"/>
+  <path d="M89 101Q101 109 113 101M134 100Q147 109 160 100" fill="none" stroke-width="3.5"/>
+ </g>
+ <g class="c-mouth-neutral"><path d="M114 121Q119 126 124 121Q129 126 134 121" fill="none" stroke-width="3"/><path d="M128 123.5l1.5 4 2-4.5" fill="#fff" stroke-width="1.5"/></g>
+ <g class="c-mouth-happy" opacity="0"><path d="M112 119Q124 121 136 119Q134 135 124 136Q114 135 112 119Z" fill="#7a2638" stroke-width="3"/><path d="M117 131Q124 125 131 131Q128 135 124 135Q120 135 117 131Z" fill="#ff7f94" stroke="none"/></g>
+ <g class="c-mouth-sad" opacity="0"><path d="M115 127Q124 119 133 127" fill="none" stroke-width="3"/></g>
+</g>
+</svg>

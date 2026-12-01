@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" data-slug="lumo">
+<defs>
+<radialGradient id="lumo-grad-head" gradientUnits="userSpaceOnUse" cx="100" cy="66" r="120"><stop offset="0" stop-color="#fffbf0"/><stop offset=".45" stop-color="#ffecc2"/><stop offset="1" stop-color="#ebbc68"/></radialGradient>
+<radialGradient id="lumo-grad-body" gradientUnits="userSpaceOnUse" cx="108" cy="150" r="100"><stop offset="0" stop-color="#fff8e6"/><stop offset=".5" stop-color="#ffe6b0"/><stop offset="1" stop-color="#e6b462"/></radialGradient>
+<radialGradient id="lumo-grad-ruff" gradientUnits="userSpaceOnUse" cx="112" cy="138" r="70"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fff3d6"/><stop offset="1" stop-color="#f2d08e"/></radialGradient>
+<radialGradient id="lumo-grad-belly" gradientUnits="userSpaceOnUse" cx="124" cy="190" r="38"><stop offset="0" stop-color="#fffdf2"/><stop offset=".5" stop-color="#fff0c8"/><stop offset="1" stop-color="#f2d48c"/></radialGradient>
+<linearGradient id="lumo-grad-wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f0ff"/><stop offset=".55" stop-color="#d7c8fa"/><stop offset="1" stop-color="#b39ded"/></linearGradient>
+<linearGradient id="lumo-grad-ant" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f5c25a"/><stop offset="1" stop-color="#ffe8a8"/></linearGradient>
+<linearGradient id="lumo-grad-iris" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#2b2540"/><stop offset=".75" stop-color="#5a3a2a"/><stop offset="1" stop-color="#ffcf5a"/></linearGradient>
+<radialGradient id="lumo-grad-lamp" cx=".42" cy=".48" r=".6"><stop offset="0" stop-color="#fffbe0"/><stop offset=".4" stop-color="#ffe27a"/><stop offset=".8" stop-color="#ffb544"/><stop offset="1" stop-color="#ec8c30"/></radialGradient>
+<radialGradient id="lumo-grad-glow"><stop offset="0" stop-color="#ffd86a" stop-opacity=".9"/><stop offset=".45" stop-color="#ffcf5a" stop-opacity=".38"/><stop offset="1" stop-color="#ffd86a" stop-opacity="0"/></radialGradient>
+<path id="lumo-p-head" d="M128 48C163 48 185 70 185 99C185 127 161 144 128 144C95 144 70 128 70 100C70 70 94 48 128 48Z"/>
+<path id="lumo-p-body" d="M128 136C160 136 177 164 177 192C177 215 158 229 129 229C100 229 81 215 81 192C81 164 97 136 128 136Z"/>
+<path id="lumo-p-ruff" d="M82 122C78 136 84 148 94 148C96 157 106 161 113 156C117 164 128 166 132 159C138 165 149 163 151 155C159 159 168 152 167 144C176 144 180 134 176 122Z"/>
+<clipPath id="lumo-clip-head"><use xlink:href="#lumo-p-head"/></clipPath>
+<clipPath id="lumo-clip-body"><use xlink:href="#lumo-p-body"/></clipPath>
+<clipPath id="lumo-clip-ruff"><use xlink:href="#lumo-p-ruff"/></clipPath>
+</defs>
+<ellipse class="c-shadow" cx="132" cy="231" rx="70" ry="9" fill="#2b2540" opacity=".18"/>
+<g class="c-body" stroke="#2b2540" stroke-linecap="round" stroke-linejoin="round">
+ <g class="c-tail">
+  <g class="c-accent">
+   <ellipse cx="200" cy="230" rx="32" ry="5.5" fill="#ffcf5a" opacity=".35" stroke="none"/>
+   <circle cx="204" cy="195" r="52" fill="url(#lumo-grad-glow)" stroke="none"/>
+   <circle cx="226" cy="160" r="7" fill="url(#lumo-grad-glow)" stroke="none"/><circle cx="226" cy="160" r="2.6" fill="#fff3a0" stroke="#ffcf5a" stroke-width="1"/>
+   <circle cx="243" cy="170" r="5" fill="url(#lumo-grad-glow)" stroke="none"/><circle cx="243" cy="170" r="1.8" fill="#fff3a0" stroke="none"/>
+  </g>
+  <g transform="translate(7 -2)">
+  <g transform="rotate(-14 196 198)">
+   <rect x="160" y="186.5" width="16" height="23" rx="4" fill="#6a4a3a" stroke-width="3"/>
+   <ellipse cx="197" cy="198" rx="25" ry="20" fill="url(#lumo-grad-lamp)" stroke-width="3.5"/>
+   <ellipse cx="194" cy="199" rx="12" ry="9" fill="#fff6c8" opacity=".85" stroke="none"/>
+   <path d="M185 180.5Q177 198 185 215.5M197 178V218M209 180.5Q217 198 209 215.5" fill="none" stroke="#e0902e" stroke-width="2" opacity=".75"/>
+   <path d="M188 186Q194 183 201 184" fill="none" stroke="#fff" stroke-width="2.2" opacity=".85"/>
+   <rect x="219" y="191" width="8" height="14" rx="3" fill="#6a4a3a" stroke-width="3"/>
+  </g>
+  <path d="M227 190Q231 192 231 197.5" fill="none" stroke-width="2.2"/>
+  <circle cx="231" cy="200.5" r="2.8" fill="#ffd86a" stroke-width="2"/>
+  <path d="M228.3 203.5h5.4l1.3 7.5q-4 2.2-8 0z" fill="#f7a63c" stroke-width="2"/>
+  </g>
+ </g>
+ <g class="c-wing-r">
+ <g transform="matrix(-.893 0 0 .893 246.66 18.14)">
+  <path d="M106 168C96 136 74 92 40 72C24 63 10 72 12 90C14 112 30 132 58 146C40 150 28 164 34 178C40 192 68 192 86 182C94 177 100 174 106 174Z" fill="url(#lumo-grad-wing)" stroke-width="3.8"/>
+  <path d="M38 79C26 72 18 78 18 90C19 108 31 126 54 140M38 162C33 170 36 182 54 185" fill="none" stroke="#9f88e4" stroke-width="5" opacity=".35"/>
+  <path d="M100 160Q70 118 30 86M100 170Q74 166 46 176" fill="none" stroke="#9a86d8" stroke-width="1.8" opacity=".8"/>
+  <path d="M96 150Q76 106 44 82" fill="none" stroke="#fff" stroke-width="2.2" opacity=".6"/>
+  <g fill="#fff" stroke="none" opacity=".85"><circle cx="19" cy="104" r="1.9"/><circle cx="25" cy="119" r="1.9"/><circle cx="36" cy="131" r="1.9"/><circle cx="38" cy="172" r="1.6"/></g>
+  <circle cx="38" cy="100" r="10.5" fill="#ffd86a" stroke-width="2.4"/><circle cx="38" cy="100" r="6.6" fill="#fff8e6" stroke="none"/><circle cx="38" cy="100" r="5" fill="#7a5cc0" stroke="none"/><circle cx="36" cy="97.5" r="2" fill="#fff" stroke="none"/>
+  <circle cx="62" cy="176" r="4.8" fill="#ffd86a" stroke-width="2.2"/>
+ </g>
+ </g>
+ <g class="c-wing-l">
+ <g transform="matrix(.94 0 0 .94 6.36 10.2)">
+  <path d="M106 168C96 136 74 92 40 72C24 63 10 72 12 90C14 112 30 132 58 146C40 150 28 164 34 178C40 192 68 192 86 182C94 177 100 174 106 174Z" fill="url(#lumo-grad-wing)" stroke-width="3.8"/>
+  <path d="M38 79C26 72 18 78 18 90C19 108 31 126 54 140M38 162C33 170 36 182 54 185" fill="none" stroke="#9f88e4" stroke-width="5" opacity=".35"/>
+  <path d="M100 160Q70 118 30 86M100 170Q74 166 46 176" fill="none" stroke="#9a86d8" stroke-width="1.8" opacity=".8"/>
+  <path d="M96 150Q76 106 44 82" fill="none" stroke="#fff" stroke-width="2.2" opacity=".6"/>
+  <g fill="#fff" stroke="none" opacity=".85"><circle cx="19" cy="104" r="1.9"/><circle cx="25" cy="119" r="1.9"/><circle cx="36" cy="131" r="1.9"/><circle cx="38" cy="172" r="1.6"/></g>
+  <circle cx="38" cy="100" r="10.5" fill="#ffd86a" stroke-width="2.4"/><circle cx="38" cy="100" r="6.6" fill="#fff8e6" stroke="none"/><circle cx="38" cy="100" r="5" fill="#7a5cc0" stroke="none"/><circle cx="36" cy="97.5" r="2" fill="#fff" stroke="none"/>
+  <circle cx="62" cy="176" r="4.8" fill="#ffd86a" stroke-width="2.2"/>
+ </g>
+ </g>
+ <use xlink:href="#lumo-p-body" fill="url(#lumo-grad-body)" stroke="none"/>
+ <path clip-path="url(#lumo-clip-body)" d="M0 0H256V256H0ZM62 182a60 52 0 1 0 120 0a60 52 0 1 0-120 0Z" fill-rule="evenodd" fill="#c99a4e" opacity=".35" stroke="none"/>
+ <ellipse cx="126" cy="194" rx="29" ry="29" fill="url(#lumo-grad-belly)" stroke="#d8ac5a" stroke-width="2"/>
+ <path d="M112 184l4 3.5 4-3.5M128 182l4 3.5 4-3.5M106 199l4 3.5 4-3.5M122 198l4 3.5 4-3.5M138 199l4 3.5 4-3.5M115 213l4 3.5 4-3.5M131 213l4 3.5 4-3.5" fill="none" stroke="#e2b462" stroke-width="1.8" opacity=".8"/>
+ <circle cx="116" cy="190" r="1.8" fill="#fff" stroke="none" opacity=".9"/>
+ <ellipse clip-path="url(#lumo-clip-body)" cx="128" cy="160" rx="42" ry="10" fill="#b8782e" opacity=".22" stroke="none"/>
+ <path d="M170 176C172 196 166 212 150 222" fill="none" stroke="#ffcf5a" stroke-width="2.5" opacity=".8"/>
+ <use xlink:href="#lumo-p-body" fill="none" stroke-width="3.5"/>
+ <ellipse cx="99" cy="182" rx="8" ry="13.5" transform="rotate(-28 99 182)" fill="url(#lumo-grad-body)" stroke-width="3"/>
+ <ellipse cx="157" cy="181" rx="8" ry="13.5" transform="rotate(28 157 181)" fill="url(#lumo-grad-body)" stroke-width="3"/>
+ <ellipse cx="104" cy="223" rx="18" ry="11" fill="url(#lumo-grad-body)" stroke-width="3.5"/>
+ <ellipse cx="155" cy="224" rx="17" ry="10" fill="url(#lumo-grad-body)" stroke-width="3.5"/>
+ <path d="M98 233Q97 229 99 226M110 233Q111 229 109 226M149 233Q148 229 150 226M161 233Q162 229 160 226" fill="none" stroke-width="2.2"/>
+ <ellipse cx="99" cy="218" rx="6" ry="2.6" fill="#fff" opacity=".45" stroke="none"/><ellipse cx="150" cy="219" rx="5.5" ry="2.4" fill="#fff" opacity=".45" stroke="none"/>
+ <use xlink:href="#lumo-p-ruff" fill="url(#lumo-grad-ruff)" stroke-width="3.5"/>
+ <path d="M100 144q3 5 1 9M120 150q2 5 0 9M140 150q-2 5 0 9M159 143q-3 5-1 9" fill="none" stroke="#e2b462" stroke-width="1.8" opacity=".8"/>
+ <ellipse clip-path="url(#lumo-clip-ruff)" cx="128" cy="139" rx="48" ry="12" fill="#b8782e" opacity=".25" stroke="none"/>
+ <g transform="translate(0 3)">
+ <path d="M113.9 55.3Q118.4 46.8 114.4 42.6Q116.2 34.3 110.3 31.5Q109.8 23.8 102.5 22.8Q100.2 16.1 92.3 17.2Q88.9 11.3 81.1 13.9Q76.6 9.2 69.1 13.6Q59.3 15.8 66.9 22.4Q69.5 30.1 75.1 28.7Q76.4 35.8 81.9 34.3Q81.9 41.1 87.5 40.2Q87 46.2 93.3 45.4Q93 50.8 100.5 50.6Q101 55.8 110.1 56.7Z" fill="url(#lumo-grad-ant)" stroke-width="3"/>
+ <path d="M112 56Q100 26 68 18M109.4 50.2L110.4 38.5M109.4 50.2L99.1 46.3M105.6 43.6L106.2 31.2M105.6 43.6L94.2 41.9M101.1 37.7L100.4 25.2M101.1 37.7L89.6 37.8M96.1 32.5L93.3 20.9M96.1 32.5L85.1 33.3M90.4 27.9L85.6 17.6M90.4 27.9L79.9 29.2M84.1 24.1L77.4 15.5M84.1 24.1L73.9 25.2M77.1 20.9L68.8 14.9M77.1 20.9L67.2 21.1" fill="none" stroke="#d9963c" stroke-width="1.6" opacity=".85"/>
+ <path d="M146.1 55.3Q141.6 46.8 145.6 42.6Q143.8 34.3 149.7 31.5Q150.2 23.8 157.5 22.8Q159.8 16.1 167.7 17.2Q171.1 11.3 178.9 13.9Q183.4 9.2 190.9 13.6Q200.7 15.8 193.1 22.4Q190.5 30.1 184.9 28.7Q183.6 35.8 178.1 34.3Q178.1 41.1 172.5 40.2Q173 46.2 166.7 45.4Q167 50.8 159.5 50.6Q159 55.8 149.9 56.7Z" fill="url(#lumo-grad-ant)" stroke-width="3"/>
+ <path d="M148 56Q160 26 192 18M150.6 50.2L149.6 38.5M150.6 50.2L160.9 46.3M154.4 43.6L153.8 31.2M154.4 43.6L165.8 41.9M158.9 37.7L159.6 25.2M158.9 37.7L170.4 37.8M163.9 32.5L166.7 20.9M163.9 32.5L174.9 33.3M169.6 27.9L174.4 17.6M169.6 27.9L180.1 29.2M175.9 24.1L182.6 15.5M175.9 24.1L186.1 25.2M182.9 20.9L191.2 14.9M182.9 20.9L192.8 21.1" fill="none" stroke="#d9963c" stroke-width="1.6" opacity=".85"/>
+ </g>
+ <path d="M114 54C108 44 116 36 123 41C125 32 137 32 138 41C146 37 152 46 146 54Z" fill="url(#lumo-grad-ruff)" stroke-width="3"/>
+ <path d="M74 84C62 82 56 90 60 96C53 100 56 110 64 110C60 116 66 122 74 118Z" fill="url(#lumo-grad-ruff)" stroke-width="3"/>
+ <path d="M182 84C194 82 200 90 196 96C203 100 200 110 192 110C196 116 190 122 182 118Z" fill="url(#lumo-grad-ruff)" stroke-width="3"/>
+ <use xlink:href="#lumo-p-head" fill="url(#lumo-grad-head)" stroke="none"/>
+ <path clip-path="url(#lumo-clip-head)" d="M0 0H256V256H0ZM58 92a64 50 0 1 0 128 0a64 50 0 1 0-128 0Z" fill-rule="evenodd" fill="#c99a4e" opacity=".35" stroke="none"/>
+ <path d="M178 108C174 126 158 137 138 140" fill="none" stroke="#ffcf5a" stroke-width="2.5" opacity=".8"/>
+ <ellipse cx="98" cy="66" rx="15" ry="6.5" transform="rotate(-28 98 66)" fill="#fff" opacity=".6" stroke="none"/>
+ <circle cx="116" cy="58" r="2.6" fill="#fff" opacity=".7" stroke="none"/>
+ <use xlink:href="#lumo-p-head" fill="none" stroke-width="3.5"/>
+ <path d="M93 77Q100 73 108 76M140 75Q148 71 157 75" fill="none" stroke="#e0a858" stroke-width="2.6"/>
+ <ellipse cx="88" cy="121" rx="10" ry="6" fill="#ff6f8a" opacity=".45" stroke="none"/>
+ <ellipse cx="160" cy="120" rx="11" ry="6.5" fill="#ff6f8a" opacity=".45" stroke="none"/>
+ <g fill="#f2b44a" stroke="none"><circle cx="80" cy="112" r="1.8"/><circle cx="86" cy="109" r="1.5"/><circle cx="84" cy="115" r="1.3"/><circle cx="168" cy="111" r="1.8"/><circle cx="174" cy="108" r="1.5"/><circle cx="172" cy="114" r="1.3"/></g>
+ <g class="c-eye">
+  <ellipse cx="101" cy="100" rx="13.5" ry="16.5" fill="url(#lumo-grad-iris)" stroke-width="3.5"/>
+  <g class="c-pupil"><ellipse cx="100" cy="98" rx="7.2" ry="9.2" fill="#1a1426" stroke="none"/><ellipse cx="96" cy="92" rx="4.8" ry="5.4" fill="#fff" stroke="none"/><circle cx="105" cy="106" r="2.3" fill="#fff" stroke="none"/></g>
+ </g>
+ <g class="c-eye">
+  <ellipse cx="147" cy="99" rx="15" ry="17.5" fill="url(#lumo-grad-iris)" stroke-width="3.5"/>
+  <g class="c-pupil"><ellipse cx="146" cy="97" rx="7.8" ry="9.8" fill="#1a1426" stroke="none"/><ellipse cx="141.5" cy="90.5" rx="5.2" ry="5.8" fill="#fff" stroke="none"/><circle cx="151.5" cy="105.5" r="2.5" fill="#fff" stroke="none"/></g>
+ </g>
+ <g class="c-lid" opacity="0">
+  <ellipse cx="101" cy="100" rx="16" ry="19" fill="url(#lumo-grad-head)" stroke="none"/>
+  <ellipse cx="147" cy="99" rx="17.5" ry="20" fill="url(#lumo-grad-head)" stroke="none"/>
+  <path d="M89 101Q101 109 113 101M134 100Q147 109 160 100" fill="none" stroke-width="3.5"/>
+ </g>
+ <g class="c-mouth-neutral"><path d="M114 121Q119 126 124 121Q129 126 134 121" fill="none" stroke-width="3"/></g>
+ <g class="c-mouth-happy" opacity="0"><path d="M112 119Q124 121 136 119Q134 135 124 136Q114 135 112 119Z" fill="#7a2638" stroke-width="3"/><path d="M117 131Q124 125 131 131Q128 135 124 135Q120 135 117 131Z" fill="#ff7f94" stroke="none"/></g>
+ <g class="c-mouth-sad" opacity="0"><path d="M115 127Q124 119 133 127" fill="none" stroke-width="3"/></g>
+</g>
+</svg>

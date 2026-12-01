@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" data-slug="escarcha">
+<defs>
+<radialGradient id="escarcha-grad-head" gradientUnits="userSpaceOnUse" cx="100" cy="66" r="120"><stop offset="0" stop-color="#eafcff"/><stop offset=".45" stop-color="#a9e4f7"/><stop offset="1" stop-color="#6bb4e0"/></radialGradient>
+<radialGradient id="escarcha-grad-body" gradientUnits="userSpaceOnUse" cx="108" cy="150" r="100"><stop offset="0" stop-color="#e2f8ff"/><stop offset=".5" stop-color="#9fdcf3"/><stop offset="1" stop-color="#63aadb"/></radialGradient>
+<radialGradient id="escarcha-grad-belly" gradientUnits="userSpaceOnUse" cx="124" cy="186" r="40"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#eaf8ff"/><stop offset="1" stop-color="#c4e8fa"/></radialGradient>
+<linearGradient id="escarcha-grad-ice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#d6f5ff"/><stop offset="1" stop-color="#8fd2f2"/></linearGradient>
+<linearGradient id="escarcha-grad-wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8faff"/><stop offset=".55" stop-color="#bfe9fb"/><stop offset="1" stop-color="#86c9ee"/></linearGradient>
+<linearGradient id="escarcha-grad-snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f3fbff"/><stop offset="1" stop-color="#cfeafa"/></linearGradient>
+<linearGradient id="escarcha-grad-iris" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#2b2540"/><stop offset=".75" stop-color="#2d4f7a"/><stop offset="1" stop-color="#9ae8ff"/></linearGradient>
+<radialGradient id="escarcha-grad-glow"><stop offset="0" stop-color="#c8f2ff" stop-opacity=".8"/><stop offset="1" stop-color="#c8f2ff" stop-opacity="0"/></radialGradient>
+<path id="escarcha-p-head" d="M128 48C163 48 185 70 185 99C185 127 161 144 128 144C95 144 70 128 70 100C70 70 94 48 128 48Z"/>
+<path id="escarcha-p-body" d="M128 136C160 136 177 164 177 192C177 215 158 229 129 229C100 229 81 215 81 192C81 164 97 136 128 136Z"/>
+<path id="escarcha-p-flake" d="M0 0L0-10M-3.2-8.4L0-5.6L3.2-8.4M0 0L8.66-5M5.67-6.97L4.85-2.8L8.87-1.43M0 0L8.66 5M8.87 1.43L4.85 2.8L5.67 6.97M0 0L0 10M3.2 8.4L0 5.6L-3.2 8.4M0 0L-8.66 5M-5.67 6.97L-4.85 2.8L-8.87 1.43M0 0L-8.66-5M-8.87-1.43L-4.85-2.8L-5.67-6.97"/>
+<path id="escarcha-p-star" d="M0-6Q1 -1 6 0Q1 1 0 6Q-1 1-6 0Q-1-1 0-6Z"/>
+<clipPath id="escarcha-clip-head"><use xlink:href="#escarcha-p-head"/></clipPath>
+<clipPath id="escarcha-clip-body"><use xlink:href="#escarcha-p-body"/></clipPath>
+</defs>
+<ellipse class="c-shadow" cx="132" cy="231" rx="70" ry="9" fill="#2b2540" opacity=".18"/>
+<g class="c-body" stroke="#2b2540" stroke-linecap="round" stroke-linejoin="round">
+ <g class="c-wing-r">
+  <path d="M156 162C164 146 176 130 190 118Q197 113 198 121C198 127 196 132 193 137C200 135 207 134 212 135Q218 137 215 143C211 148 205 152 199 155C203 158 206 161 207 164Q208 170 201 169C190 169 179 170 168 173Z" fill="url(#escarcha-grad-wing)" stroke-width="3.5"/>
+  <path d="M161 162L192 124M162 165L208 140M164 168L200 164M178 141l-2-7M178 141l7-1M186 154l2-6M186 154l5 4M176 160l1-5M176 160l5 1" fill="none" stroke="#6bb4e0" stroke-width="1.8" opacity=".8"/>
+  <path d="M163 152C170 140 179 130 188 123" fill="none" stroke="#fff" stroke-width="2.2" opacity=".7"/>
+ </g>
+ <g class="c-wing-l">
+  <path d="M100 162C92 146 80 130 66 118Q59 113 58 121C58 127 60 132 63 137C56 135 49 134 44 135Q38 137 41 143C45 148 51 152 57 155C53 158 50 161 49 164Q48 170 55 169C66 169 77 170 88 173Z" fill="url(#escarcha-grad-wing)" stroke-width="3.5"/>
+  <path d="M95 162L64 124M94 165L48 140M92 168L56 164M78 141l2-7M78 141l-7-1M70 154l-2-6M70 154l-5 4M80 160l-1-5M80 160l-5 1" fill="none" stroke="#6bb4e0" stroke-width="1.8" opacity=".8"/>
+  <path d="M93 152C86 140 77 130 68 123" fill="none" stroke="#fff" stroke-width="2.2" opacity=".7"/>
+ </g>
+ <g class="c-tail">
+  <path d="M162 222C186 227 207 221 217 204C223 194 225 184 223 176C221 171 214 171 213 177C212 188 206 198 196 202C186 206 176 204 168 200Z" fill="url(#escarcha-grad-body)" stroke-width="3.5"/>
+  <path d="M170 214C186 216 200 212 210 200" fill="none" stroke="#fff" stroke-width="2.5" opacity=".75"/>
+  <path d="M195 202l-2-10l7 6ZM207 193l1-10l5 8ZM184 205l-6-7l9 2Z" fill="url(#escarcha-grad-ice)" stroke-width="2.5"/>
+  <circle cx="219" cy="160" r="22" fill="url(#escarcha-grad-glow)" stroke="none"/>
+  <path d="M211 180L199 167L199 157L208 160L218 173Z" fill="url(#escarcha-grad-ice)" stroke-width="2.8"/>
+  <path d="M226 180L238 167L238 157L229 160L219 173Z" fill="url(#escarcha-grad-ice)" stroke-width="2.8"/>
+  <path d="M201 159L211 172" fill="none" stroke="#6bb4e0" stroke-width="1.5"/><path d="M236 159L226 172" fill="none" stroke="#6bb4e0" stroke-width="1.5"/>
+  <path d="M210 181L211 158L219 143L227 158L226 181Z" fill="url(#escarcha-grad-ice)" stroke-width="3"/>
+  <path d="M211 158L219 143L219 181L210 181Z" fill="#fff" opacity=".6" stroke="none"/>
+  <path d="M219 146L219 178M213 160L219 165L225 160" fill="none" stroke="#6bb4e0" stroke-width="1.6"/>
+  <path d="M214 159L218 151" fill="none" stroke="#fff" stroke-width="2"/>
+ </g>
+ <use xlink:href="#escarcha-p-body" fill="url(#escarcha-grad-body)" stroke="none"/>
+ <path clip-path="url(#escarcha-clip-body)" d="M0 0H256V256H0ZM62 182a60 52 0 1 0 120 0a60 52 0 1 0-120 0Z" fill-rule="evenodd" fill="#4f8ec8" opacity=".4" stroke="none"/>
+ <ellipse cx="126" cy="193" rx="31" ry="32" fill="url(#escarcha-grad-belly)" stroke="#8cc8ea" stroke-width="2"/>
+ <path d="M100 178Q126 185 152 178M97 195Q126 203 155 195M102 211Q126 218 150 211" fill="none" stroke="#9fd2ee" stroke-width="2" opacity=".8"/>
+ <circle cx="116" cy="186" r="1.8" fill="#fff" stroke="none" opacity=".9"/>
+ <ellipse clip-path="url(#escarcha-clip-body)" cx="128" cy="157" rx="40" ry="10" fill="#4f8ec8" opacity=".4" stroke="none"/>
+ <path d="M170 176C172 196 166 212 150 222" fill="none" stroke="#fff" stroke-width="2.5" opacity=".75"/>
+ <use xlink:href="#escarcha-p-star" transform="translate(163 168) scale(.55)" fill="#fff" stroke="none"/>
+ <use xlink:href="#escarcha-p-body" fill="none" stroke-width="3.5"/>
+ <path d="M94 137C87 144 91 156 100 155C103 163 113 165 118 159C122 166 134 166 138 159C143 165 153 163 156 155C165 156 169 144 162 137Z" fill="url(#escarcha-grad-snow)" stroke-width="3"/>
+ <path d="M100 155Q104 150 108 151M118 159Q122 154 127 155M138 159Q141 154 146 154M156 155Q158 150 162 149" fill="none" stroke="#8cc8ea" stroke-width="1.8"/>
+ <ellipse cx="99" cy="180" rx="8" ry="13.5" transform="rotate(-28 99 180)" fill="url(#escarcha-grad-body)" stroke-width="3"/><path d="M103 189.5l1.5 3M107 187.5l2 2.5" stroke-width="2"/>
+ <ellipse cx="157" cy="179" rx="8" ry="13.5" transform="rotate(28 157 179)" fill="url(#escarcha-grad-body)" stroke-width="3"/><path d="M153 188.5l-1.5 3M149 186.5l-2 2.5" stroke-width="2"/>
+ <ellipse cx="104" cy="223" rx="18" ry="11" fill="url(#escarcha-grad-body)" stroke-width="3.5"/>
+ <ellipse cx="155" cy="224" rx="17" ry="10" fill="url(#escarcha-grad-body)" stroke-width="3.5"/>
+ <path d="M98 233Q97 229 99 226M110 233Q111 229 109 226M149 233Q148 229 150 226M161 233Q162 229 160 226" fill="none" stroke-width="2.2"/>
+ <ellipse cx="99" cy="218" rx="6" ry="2.6" fill="#fff" opacity=".5" stroke="none"/><ellipse cx="150" cy="219" rx="5.5" ry="2.4" fill="#fff" opacity=".5" stroke="none"/>
+ <path d="M94 62L83 44L86 28L99 38L109 56Z" fill="url(#escarcha-grad-ice)" stroke-width="3.5"/><path d="M86 30L96 55L94 62L83 44Z" fill="#fff" opacity=".7" stroke="none"/><path d="M86 30L96 55" fill="none" stroke="#6bb4e0" stroke-width="1.6"/><path d="M89 40L90 33" stroke="#fff" stroke-width="2"/>
+ <path d="M147 56L158 38L172 28L171 46L163 62Z" fill="url(#escarcha-grad-ice)" stroke-width="3.5"/><path d="M171 30L159 56L147 56L158 38Z" fill="#fff" opacity=".7" stroke="none"/><path d="M171 30L159 56" fill="none" stroke="#6bb4e0" stroke-width="1.6"/><path d="M162 40L166 35" stroke="#fff" stroke-width="2"/>
+ <path d="M75 84C67 78 58 74 49 73Q43 73 46 79L55 88C48 88 42 90 40 94Q39 99 45 99L56 98C51 102 48 107 49 110Q51 115 57 111L76 106Z" fill="url(#escarcha-grad-wing)" stroke-width="3"/><path d="M73 90L50 78M72 96L45 95M73 101L54 108" fill="none" stroke="#6bb4e0" stroke-width="1.8" opacity=".8"/><path d="M68 81Q59 77 51 76" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/>
+ <path d="M181 84C189 78 198 74 207 73Q213 73 210 79L201 88C208 88 214 90 216 94Q217 99 211 99L200 98C205 102 208 107 207 110Q205 115 199 111L180 106Z" fill="url(#escarcha-grad-wing)" stroke-width="3"/><path d="M183 90L206 78M184 96L211 95M183 101L202 108" fill="none" stroke="#6bb4e0" stroke-width="1.8" opacity=".8"/><path d="M188 81Q197 77 205 76" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/>
+ <use xlink:href="#escarcha-p-head" fill="url(#escarcha-grad-head)" stroke="none"/>
+ <path clip-path="url(#escarcha-clip-head)" d="M0 0H256V256H0ZM58 92a64 50 0 1 0 128 0a64 50 0 1 0-128 0Z" fill-rule="evenodd" fill="#4f8ec8" opacity=".4" stroke="none"/>
+ <path d="M178 108C174 126 158 137 138 140" fill="none" stroke="#fff" stroke-width="2.5" opacity=".8"/>
+ <ellipse cx="98" cy="66" rx="15" ry="6.5" transform="rotate(-28 98 66)" fill="#fff" opacity=".55" stroke="none"/>
+ <circle cx="116" cy="58" r="2.6" fill="#fff" opacity=".65" stroke="none"/>
+ <path d="M122 50C113 46 115 36 125 33C135 30 143 37 141 45C140 51 132 53 130 48C128 44 133 41 135 44" fill="url(#escarcha-grad-snow)" stroke-width="3"/>
+ <use xlink:href="#escarcha-p-star" transform="translate(162 66) scale(.6)" fill="#fff" stroke="none"/>
+ <use xlink:href="#escarcha-p-head" fill="none" stroke-width="3.5"/>
+ <ellipse cx="88" cy="121" rx="10" ry="6" fill="#ff9aa2" opacity=".6" stroke="none"/>
+ <ellipse cx="160" cy="120" rx="11" ry="6.5" fill="#ff9aa2" opacity=".6" stroke="none"/>
+ <g fill="#fff" stroke="none"><circle cx="80" cy="112" r="1.8"/><circle cx="86" cy="109" r="1.5"/><circle cx="84" cy="115" r="1.3"/><circle cx="168" cy="111" r="1.8"/><circle cx="174" cy="108" r="1.5"/><circle cx="172" cy="114" r="1.3"/></g>
+ <path d="M117 112v1M128 112v1" stroke="#4f8ec8" stroke-width="3"/>
+ <path d="M90 91L83 87M88 97L82 96M159 89L166 84M162 95L169 93" fill="none" stroke-width="2.6"/>
+ <g class="c-eye">
+  <ellipse cx="101" cy="100" rx="13" ry="16" fill="url(#escarcha-grad-iris)" stroke-width="3.5"/>
+  <g class="c-pupil"><ellipse cx="100" cy="98" rx="7" ry="9" fill="#1a1426" stroke="none"/><ellipse cx="96" cy="92" rx="4.6" ry="5.2" fill="#fff" stroke="none"/><circle cx="105" cy="106" r="2.2" fill="#fff" stroke="none"/></g>
+ </g>
+ <g class="c-eye">
+  <ellipse cx="147" cy="99" rx="14.5" ry="17" fill="url(#escarcha-grad-iris)" stroke-width="3.5"/>
+  <g class="c-pupil"><ellipse cx="146" cy="97" rx="7.6" ry="9.6" fill="#1a1426" stroke="none"/><ellipse cx="141.5" cy="90.5" rx="5" ry="5.6" fill="#fff" stroke="none"/><circle cx="151.5" cy="105.5" r="2.4" fill="#fff" stroke="none"/></g>
+ </g>
+ <g class="c-lid" opacity="0">
+  <ellipse cx="101" cy="100" rx="15.5" ry="18.5" fill="url(#escarcha-grad-head)" stroke="none"/>
+  <ellipse cx="147" cy="99" rx="17" ry="19.5" fill="url(#escarcha-grad-head)" stroke="none"/>
+  <path d="M89 101Q101 109 113 101M134 100Q147 109 160 100" fill="none" stroke-width="3.5"/>
+ </g>
+ <g class="c-mouth-neutral"><path d="M114 121Q119 126 124 121Q129 126 134 121" fill="none" stroke-width="3"/></g>
+ <g class="c-mouth-happy" opacity="0"><path d="M112 119Q124 121 136 119Q134 135 124 136Q114 135 112 119Z" fill="#7a2638" stroke-width="3"/><path d="M117 131Q124 125 131 131Q128 135 124 135Q120 135 117 131Z" fill="#ff7f94" stroke="none"/></g>
+ <g class="c-mouth-sad" opacity="0"><path d="M115 127Q124 119 133 127" fill="none" stroke-width="3"/></g>
+</g>
+<g class="c-accent" stroke-linecap="round" stroke-linejoin="round" fill="none">
+ <g transform="translate(40 56) scale(1.15)"><use xlink:href="#escarcha-p-flake" stroke="#5a9bd2" stroke-width="4.6"/><use xlink:href="#escarcha-p-flake" stroke="#fff" stroke-width="2.2"/></g>
+ <g transform="translate(218 64) scale(.95)"><use xlink:href="#escarcha-p-flake" stroke="#5a9bd2" stroke-width="5.5"/><use xlink:href="#escarcha-p-flake" stroke="#fff" stroke-width="2.6"/></g>
+ <g transform="translate(234 112) scale(.72)"><use xlink:href="#escarcha-p-flake" stroke="#5a9bd2" stroke-width="6"/><use xlink:href="#escarcha-p-flake" stroke="#fff" stroke-width="3"/></g>
+ <g fill="#fff" stroke="#6bb4e0" stroke-width="1.4"><use xlink:href="#escarcha-p-star" transform="translate(26 102)"/><use xlink:href="#escarcha-p-star" transform="translate(196 30) scale(.8)"/></g>
+</g>
+</svg>
