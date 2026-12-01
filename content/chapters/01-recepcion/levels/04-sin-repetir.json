@@ -1,0 +1,40 @@
+{
+  "slug": "c01-n04-sin-repetir",
+  "position": 4,
+  "type": "write",
+  "title": "Carteles sin repetir",
+  "concepts": ["distinct"],
+  "dataset": "refugio",
+  "character": "lumo",
+  "briefing": [
+    { "speaker": "lumo", "mood": "idle", "text": "Último encargo del día: pintar un cartel para cada corral del camino. Necesito la lista de corrales, pero sin repetir ninguno." },
+    { "speaker": "lumo", "mood": "thinking", "text": "Si pides `SELECT corral FROM criaturas;` sale un corral por criatura, con muchas repeticiones. `SELECT DISTINCT` quita las filas repetidas y deja una de cada." }
+  ],
+  "task": "Muestra la columna `corral` con cada corral una sola vez.",
+  "starterSql": "",
+  "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+  "solution": "SELECT DISTINCT corral FROM criaturas;",
+  "hints": [
+    "Ya sabes sacar la columna `corral`. El problema es que se repite: varias criaturas comparten corral.",
+    "Añade `DISTINCT` justo después de `SELECT` para quedarte con una fila por cada valor distinto.",
+    "SELECT ___ corral FROM ___;"
+  ],
+  "visualize": ["from", "select"],
+  "watch": ["select_star"],
+  "success": [
+    { "speaker": "lumo", "mood": "happy", "text": "Cinco carteles: bosque, cueva, laguna, pradera y torre. ¡Me encargo de la pintura!" },
+    { "speaker": "lumo", "mood": "idle", "text": "Mañana haremos la ronda por los corrales. Descansa: allí aprenderás a quedarte solo con las criaturas que buscas." }
+  ],
+  "tests": {
+    "accept": [
+      "select distinct corral from criaturas",
+      "SELECT DISTINCT c.corral FROM criaturas AS c;",
+      "SELECT corral FROM criaturas GROUP BY corral;"
+    ],
+    "reject": [
+      { "sql": "SELECT corral FROM criaturas;", "expect": "extra_rows" },
+      { "sql": "SELECT DISTINCT corral, especie FROM criaturas;", "expect": "columns" },
+      { "sql": "SELECT 'bosque' AS corral UNION ALL SELECT 'cueva' UNION ALL SELECT 'laguna' UNION ALL SELECT 'pradera' UNION ALL SELECT 'torre';", "expect": "hidden_data" }
+    ]
+  }
+}

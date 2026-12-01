@@ -1,0 +1,25 @@
+{
+  "slug": "c01-n01-primer-vistazo",
+  "position": 1,
+  "type": "write",
+  "title": "Primer vistazo",
+  "concepts": ["select"],
+  "dataset": "refugio",
+  "character": "lumo",
+  "briefing": [{ "speaker": "lumo", "mood": "happy", "text": "Te damos la bienvenida al refugio." }],
+  "task": "Muestra el `nombre` de todas las criaturas.",
+  "starterSql": "",
+  "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+  "solution": "SELECT nombre FROM criaturas;",
+  "hints": ["Empieza con SELECT.", "La tabla es criaturas.", "SELECT ___ FROM ___"],
+  "visualize": ["from", "select"],
+  "watch": ["select_star"],
+  "success": [{ "speaker": "lumo", "mood": "happy", "text": "¡Ya conoces a todo el mundo!" }],
+  "tests": {
+    "accept": ["SELECT c.nombre FROM criaturas AS c", "select NOMBRE from criaturas order by id desc"],
+    "reject": [
+      { "sql": "SELECT * FROM criaturas", "expect": "columns" },
+      { "sql": "SELECT nombre FROM criaturas WHERE id < 3", "expect": "missing_rows" }
+    ]
+  }
+}

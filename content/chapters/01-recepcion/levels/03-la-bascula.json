@@ -1,0 +1,42 @@
+{
+  "slug": "c01-n03-la-bascula",
+  "position": 3,
+  "type": "write",
+  "title": "La báscula nueva",
+  "concepts": ["expressions", "alias"],
+  "dataset": "refugio",
+  "character": "cantillo",
+  "briefing": [
+    { "speaker": "lumo", "mood": "surprised", "text": "¡Ha llegado la báscula nueva! Solo tiene un problemita: marca en gramos, y nuestro registro guarda el peso en kilos, en `peso_kg`." },
+    { "speaker": "lumo", "mood": "thinking", "text": "En `SELECT` también puedes hacer cuentas con `+`, `-`, `*` y `/`. Y con `AS` le pones nombre a la columna calculada. Por ejemplo: `SELECT nombre, edad_meses / 12.0 AS edad_anios FROM criaturas;`" },
+    { "speaker": "cantillo", "mood": "worried", "text": "…¿Me van a pesar? Soy Bellota y prometo que el musgo de mi espalda no cuenta." }
+  ],
+  "task": "Muestra el `nombre` de cada criatura y su peso en gramos en una columna llamada `peso_g`.",
+  "starterSql": "",
+  "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+  "solution": "SELECT nombre, peso_kg * 1000 AS peso_g FROM criaturas;",
+  "hints": [
+    "Necesitas dos columnas: el nombre tal cual y una columna calculada a partir de `peso_kg`.",
+    "Un kilo son 1000 gramos, así que multiplica con `*`. Luego usa `AS peso_g` para que la columna se llame como pide la báscula.",
+    "SELECT nombre, peso_kg ___ 1000 AS ___ FROM criaturas;"
+  ],
+  "visualize": ["from", "select"],
+  "watch": ["select_star"],
+  "success": [
+    { "speaker": "cantillo", "mood": "surprised", "text": "¡¿18700 gramos?! Ah, no, ese es Trueno. Uf." },
+    { "speaker": "lumo", "mood": "happy", "text": "La báscula ya tiene el peso de todos en gramos: de los 400 de Brizna a los 18700 de Trueno. ¡Y sin tocar los datos originales!" }
+  ],
+  "tests": {
+    "accept": [
+      "SELECT nombre, 1000 * peso_kg AS peso_g FROM criaturas;",
+      "select nombre, peso_kg * 1000 peso_g from criaturas",
+      "SELECT c.nombre, c.peso_kg * 1000.0 AS peso_g FROM criaturas AS c;"
+    ],
+    "reject": [
+      { "sql": "SELECT nombre, peso_kg * 1000 FROM criaturas;", "expect": "columns" },
+      { "sql": "SELECT nombre AS criatura, peso_kg * 1000 AS peso_g FROM criaturas;", "expect": "columns" },
+      { "sql": "SELECT nombre, peso_kg * 1000 AS peso_g FROM criaturas WHERE peso_kg > 1;", "expect": "missing_rows" },
+      { "sql": "SELECT nombre, peso_kg * 1000 AS peso_g FROM criaturas WHERE id <= 16;", "expect": "hidden_data" }
+    ]
+  }
+}

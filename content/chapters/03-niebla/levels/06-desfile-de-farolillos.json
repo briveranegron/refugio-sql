@@ -1,0 +1,40 @@
+{
+  "slug": "c03-n06-desfile-de-farolillos",
+  "position": 6,
+  "type": "write",
+  "title": "Desfile de farolillos",
+  "concepts": ["order-by", "limit", "top-n"],
+  "dataset": "refugio",
+  "character": "lumo",
+  "briefing": [
+    { "speaker": "lumo", "mood": "thinking", "text": "Para echar el último banco de niebla haremos un desfile de farolillos. Yo iré delante, y conmigo las tres criaturas con más salud, que son las que más brillan." },
+    { "speaker": "lumo", "mood": "idle", "text": "`LIMIT` corta el resultado: `LIMIT 5` deja solo las 5 primeras filas. Si antes ordenas con `ORDER BY`, consigues un «top»: las más altas, las más jóvenes, las más pesadas…" }
+  ],
+  "task": "Muestra `nombre` y `salud` de las 3 criaturas con más salud, ordenadas de mayor a menor salud.",
+  "starterSql": "",
+  "check": { "mode": "result", "orderMatters": true, "columns": "by_name" },
+  "solution": "SELECT nombre, salud FROM criaturas ORDER BY salud DESC LIMIT 3;",
+  "hints": [
+    "Primero ordena para que las de más salud queden arriba, y luego quédate solo con las primeras.",
+    "`ORDER BY salud DESC` pone las más sanas arriba. `LIMIT` va siempre al final de la consulta.",
+    "SELECT nombre, salud FROM criaturas ORDER BY salud ___ LIMIT ___;"
+  ],
+  "visualize": ["from", "select", "order", "limit"],
+  "watch": ["select_star"],
+  "success": [
+    { "speaker": "lumo", "mood": "happy", "text": "Romero, Escarcha y Trueno encienden sus farolillos y el desfile avanza por el camino. La niebla retrocede, retrocede… ¡y se va valle abajo!" },
+    { "speaker": "lumo", "mood": "happy", "text": "El registro vuelve a leerse con claridad. Lo has conseguido: el Refugio del Valle Bruma tiene una gran persona cuidadora." }
+  ],
+  "tests": {
+    "accept": [
+      "select nombre, salud from criaturas order by salud desc limit 3",
+      "SELECT nombre, salud FROM criaturas ORDER BY salud DESC LIMIT 3 OFFSET 0;",
+      "SELECT c.nombre, c.salud FROM criaturas AS c ORDER BY -c.salud LIMIT 3;"
+    ],
+    "reject": [
+      { "sql": "SELECT nombre, salud FROM criaturas ORDER BY salud DESC;", "expect": "extra_rows" },
+      { "sql": "SELECT nombre, salud FROM criaturas ORDER BY salud DESC LIMIT 2;", "expect": "missing_rows" },
+      { "sql": "SELECT nombre, salud FROM criaturas WHERE nombre IN ('Romero', 'Escarcha', 'Trueno') ORDER BY salud DESC;", "expect": "hidden_data" }
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "slug": "c03-n02-igual-a-nada",
+  "position": 2,
+  "type": "debug",
+  "title": "Igual a nada",
+  "concepts": ["is-not-null", "null", "debugging"],
+  "dataset": "refugio",
+  "character": "lumo",
+  "briefing": [
+    { "speaker": "lumo", "mood": "worried", "text": "Quería copiar en un papel los apodos que todavía se leen, antes de que la niebla se los lleve. Escribí esta consulta…" },
+    { "speaker": "lumo", "mood": "surprised", "text": "…¡y no devuelve ni una fila! No da error, simplemente sale vacía. ¿Se habrá comido la niebla todo el registro?" }
+  ],
+  "task": "La consulta del editor debería mostrar `nombre` y `apodo` de las criaturas que sí tienen apodo, pero no devuelve ninguna fila. Arréglala.",
+  "starterSql": "SELECT nombre, apodo FROM criaturas WHERE apodo != NULL;",
+  "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+  "solution": "SELECT nombre, apodo FROM criaturas WHERE apodo IS NOT NULL;",
+  "hints": [
+    "El registro está bien: el problema es la comparación con `NULL`.",
+    "`apodo != NULL` no es verdadero para ninguna fila, igual que `= NULL`. Lo contrario de `IS NULL` es `IS NOT NULL`.",
+    "SELECT nombre, apodo FROM criaturas WHERE apodo ___ ___ ___;"
+  ],
+  "visualize": ["from", "where", "select"],
+  "watch": ["eq_null"],
+  "success": [
+    { "speaker": "lumo", "mood": "happy", "text": "¡Uf, menos mal! Once apodos a salvo en el papel: Vilanito, Pitorro, Setitas, Chispa, Piedrín… y hasta Ronquidos, el de Trueno." },
+    { "speaker": "lumo", "mood": "thinking", "text": "Recuerda: con NULL, ni `=` ni `!=`. Siempre `IS NULL` o `IS NOT NULL`." }
+  ],
+  "tests": {
+    "accept": [
+      "SELECT nombre, apodo FROM criaturas WHERE apodo IS NOT NULL;",
+      "select nombre, apodo from criaturas where not apodo is null",
+      "SELECT c.nombre, c.apodo FROM criaturas AS c WHERE NOT (c.apodo IS NULL);"
+    ],
+    "reject": [
+      { "sql": "SELECT nombre, apodo FROM criaturas WHERE apodo != NULL;", "expect": "missing_rows" },
+      { "sql": "SELECT nombre, apodo FROM criaturas;", "expect": "extra_rows" },
+      { "sql": "SELECT nombre, apodo FROM criaturas WHERE id IN (1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 15);", "expect": "hidden_data" }
+    ]
+  }
+}

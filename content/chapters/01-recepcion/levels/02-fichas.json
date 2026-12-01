@@ -1,0 +1,39 @@
+{
+  "slug": "c01-n02-fichas",
+  "position": 2,
+  "type": "write",
+  "title": "Fichas de ingreso",
+  "concepts": ["select-columns"],
+  "dataset": "refugio",
+  "character": "lumo",
+  "briefing": [
+    { "speaker": "lumo", "mood": "thinking", "text": "En la entrada colgamos una ficha por criatura, pero las fichas son pequeñitas: solo caben tres datos." },
+    { "speaker": "lumo", "mood": "idle", "text": "En vez de `*`, puedes escribir las columnas que quieras separadas por comas, en el orden en que quieras verlas: `SELECT nombre, edad_meses FROM criaturas;`" }
+  ],
+  "task": "Muestra solo las columnas `nombre`, `especie` y `corral` (en ese orden) de todas las criaturas.",
+  "starterSql": "",
+  "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
+  "solution": "SELECT nombre, especie, corral FROM criaturas;",
+  "hints": [
+    "Esta vez no quieres todas las columnas, solo tres. El `*` sobra.",
+    "Escribe los nombres de las columnas después de `SELECT`, separados por comas: primero `nombre`, luego `especie` y luego `corral`.",
+    "SELECT nombre, ___, ___ FROM criaturas;"
+  ],
+  "visualize": ["from", "select"],
+  "watch": ["select_star"],
+  "success": [
+    { "speaker": "lumo", "mood": "happy", "text": "¡Fichas listas! Ahora cualquiera sabe que Romero es un musgolín del bosque y que Hebra, la sombrilla, duerme en la torre." },
+    { "speaker": "lumo", "mood": "idle", "text": "Pedir solo las columnas que necesitas hace las respuestas más claras. Es una buena costumbre." }
+  ],
+  "tests": {
+    "accept": [
+      "select nombre, especie, corral from criaturas",
+      "SELECT c.nombre, c.especie, c.corral FROM criaturas AS c;"
+    ],
+    "reject": [
+      { "sql": "SELECT * FROM criaturas;", "expect": "columns" },
+      { "sql": "SELECT nombre, especie FROM criaturas;", "expect": "columns" },
+      { "sql": "SELECT nombre, especie, corral FROM criaturas WHERE id <= 16;", "expect": "hidden_data" }
+    ]
+  }
+}
