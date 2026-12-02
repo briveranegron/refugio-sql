@@ -273,7 +273,7 @@ class SubmissionTest extends TestCase
         $this->postJson($url, ['sql' => $wrong, 'predicted' => 1])->assertJsonPath('diff.missingCount', 2);
     }
 
-    public function test_a_sandbox_crash_is_a_normal_failed_attempt_without_details(): void
+    public function test_a_sandbox_crash_is_reported_as_a_server_problem_without_details(): void
     {
         $this->actAsGuest();
         $this->app->instance(SandboxRunner::class, new SandboxRunner(base_path('tests/Fixtures/sandbox-crash.php')));
@@ -281,8 +281,10 @@ class SubmissionTest extends TestCase
         $response = $this->postJson(route('play.submit', 'c01-n01-primer-vistazo'), ['sql' => 'SELECT nombre FROM dragones'])
             ->assertOk()
             ->assertJsonPath('correct', false)
-            ->assertJsonPath('mismatch', 'too_large')
+            ->assertJsonPath('mismatch', 'unavailable')
             ->assertJsonPath('error', null);
+
+        $this->assertStringContainsString('servidor', (string) $response->json('message'));
 
         $this->assertStringNotContainsString('sandbox-crash', (string) $response->getContent());
         $this->assertSame(1, Attempt::query()->count());

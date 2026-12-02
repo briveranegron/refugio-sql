@@ -25,7 +25,8 @@ export type MismatchCode =
     | 'multi_statement'
     | 'forbidden'
     | 'timeout'
-    | 'too_large';
+    | 'too_large'
+    | 'unavailable';
 
 export type LevelStatus = 'locked' | 'available' | 'solved';
 
