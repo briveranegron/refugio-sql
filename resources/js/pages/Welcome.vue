@@ -216,6 +216,11 @@ onBeforeUnmount(() => ctx?.revert());
                     </template>
                 </p>
             </div>
+
+            <p class="wc__credits">
+                Creado con cariño por <strong>AngelinS</strong> y
+                <strong>BryanR</strong>
+            </p>
         </div>
 
         <div class="wc__peekers" aria-hidden="true">
@@ -249,10 +254,10 @@ onBeforeUnmount(() => ctx?.revert());
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 2rem;
+    justify-content: flex-start;
+    gap: clamp(1.75rem, 4.5vh, 2.75rem);
     min-height: 100dvh;
-    padding: max(92px, 12vh) 16px calc(var(--peek-h) + 28px);
+    padding: max(92px, 12vh) 16px calc(var(--peek-h) + 12px);
     pointer-events: none;
 }
 
@@ -351,6 +356,29 @@ onBeforeUnmount(() => ctx?.revert());
     text-shadow:
         0 2px 0 rgba(43, 37, 64, 0.85),
         0 0 10px rgba(43, 37, 64, 0.6);
+}
+
+/* Pushed to the bottom of the column, just above the peeking dragons. */
+.wc__credits {
+    margin-top: auto;
+    padding: 0.2rem 0.85rem 0.3rem;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: var(--paper);
+    box-shadow: 0 3px 0 var(--ink);
+    font-family: var(--font-handwriting);
+    font-size: 1.05rem;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--ink);
+    transform: rotate(-0.8deg);
+    pointer-events: auto;
+}
+
+.wc__credits strong {
+    font-family: var(--font-title);
+    font-weight: 700;
+    color: var(--lantern-deep);
 }
 
 .wc__maplink {
