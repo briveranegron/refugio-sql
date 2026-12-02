@@ -40,15 +40,9 @@
     "watch": ["double_quotes_text", "missing_quotes_text"],
     "success": [
         {
-            "speaker": "musgario",
-            "name": "Pistacho",
-            "mood": "happy",
-            "text": "¡Tengo manta! Y Pimienta y Medianoche, en la cueva, también."
-        },
-        {
             "speaker": "lumo",
             "mood": "happy",
-            "text": "Trébol, con 26 meses, y Mica, con 12, ya son grandes. ¡Sin paréntesis, Trébol se habría colado!"
+            "text": "¡Mantas repartidas! Ojo: sin paréntesis, Trébol, con 26 meses, se habría colado."
         }
     ],
     "tests": {

@@ -2,8 +2,10 @@
 // "¡Nueva especie descubierta!": a short centred modal (after the verdict)
 // where the new species' egg wobbles and hatches. Backdrop, focus kept inside,
 // Esc or "Seguir" closes it. Several discoveries are shown one after another.
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+// The shell bits and the glow stay inside the photo (its own particle canvas).
+import { computed, nextTick, onBeforeUnmount, provide, ref, watch } from 'vue';
 import { play } from '../audio/sfx';
+import { PARTICLE_HOST, ParticleField } from '../effects/particles';
 import EggHatch from '../stage/EggHatch.vue';
 import type { SpeciesCard } from '../types';
 import ChunkyButton from '../ui/ChunkyButton.vue';
@@ -22,6 +24,49 @@ const left = computed(() => queue.value.length - 1);
 
 let returnFocus: HTMLElement | null = null;
 let factTimer: number | undefined;
+
+// ---------- the photo's own particles (clipped to it) ----------
+
+const photo = ref<HTMLElement | null>(null);
+const photoCanvas = ref<HTMLCanvasElement | null>(null);
+let photoParticles: ParticleField | null = null;
+
+function photoField(): ParticleField | null {
+    const canvas = photoCanvas.value;
+
+    if (!canvas) {
+        return null;
+    }
+
+    if (!photoParticles) {
+        photoParticles = new ParticleField(canvas);
+    }
+
+    const box = photo.value?.getBoundingClientRect();
+
+    if (box && box.width > 0) {
+        photoParticles.resize(box.width, box.height);
+    }
+
+    return photoParticles;
+}
+
+watch(photoCanvas, () => {
+    photoParticles?.destroy();
+    photoParticles = null;
+});
+
+provide(PARTICLE_HOST, {
+    field: photoField,
+    toLocal: (clientX, clientY) => {
+        const box = photo.value?.getBoundingClientRect();
+
+        return box
+            ? { x: clientX - box.left, y: clientY - box.top }
+            : { x: clientX, y: clientY };
+    },
+    scene: false,
+});
 
 watch(
     () => props.species,
@@ -110,7 +155,11 @@ function onKey(event: KeyboardEvent): void {
     }
 }
 
-onBeforeUnmount(() => window.clearTimeout(factTimer));
+onBeforeUnmount(() => {
+    window.clearTimeout(factTimer);
+    photoParticles?.destroy();
+    photoParticles = null;
+});
 </script>
 
 <template>
@@ -136,7 +185,12 @@ onBeforeUnmount(() => window.clearTimeout(factTimer));
                     <p id="discovery-kicker" class="dp__kicker rf-hand">
                         ¡Nueva especie descubierta!
                     </p>
-                    <div class="dp__photo">
+                    <div ref="photo" class="dp__photo">
+                        <canvas
+                            ref="photoCanvas"
+                            class="dp__sparks"
+                            aria-hidden="true"
+                        />
                         <EggHatch
                             :slug="current.slug"
                             :size="112"
@@ -157,13 +211,14 @@ onBeforeUnmount(() => window.clearTimeout(factTimer));
                         >
                         <span class="rf-hand">dieta: {{ current.diet }}</span>
                     </p>
-                    <p
-                        v-if="current.fact"
-                        class="dp__fact"
-                        :class="{ 'is-shown': hatched }"
-                    >
-                        {{ current.fact }}
-                    </p>
+                    <!-- One line kept for the fact; it slides in once hatched. -->
+                    <div v-if="current.fact" class="dp__fact-slot">
+                        <Transition name="dp-fact">
+                            <p v-if="hatched" class="dp__fact">
+                                {{ current.fact }}
+                            </p>
+                        </Transition>
+                    </div>
                     <div class="dp__actions">
                         <ChunkyButton
                             :href="bestiaryUrl"
@@ -194,8 +249,10 @@ onBeforeUnmount(() => window.clearTimeout(factTimer));
     inset: 0;
     z-index: 70;
     display: grid;
-    place-items: center;
-    padding: 1rem;
+    /* Anchored near the top: when the fact appears the card grows
+       downwards, it never jumps. */
+    place-items: start center;
+    padding: max(1rem, 9dvh) 1rem 1rem;
     background: rgba(31, 24, 58, 0.55);
 }
 
@@ -255,6 +312,8 @@ onBeforeUnmount(() => window.clearTimeout(factTimer));
 .dp__photo {
     position: relative;
     display: flex;
+    /* The flying shell stays inside the photo (not over the title). */
+    overflow: hidden;
     justify-content: center;
     width: 100%;
     padding: 0.3rem 0;
@@ -291,14 +350,32 @@ onBeforeUnmount(() => window.clearTimeout(factTimer));
     text-transform: capitalize;
 }
 
-.dp__fact {
-    font-size: 0.92rem;
-    opacity: 0;
-    transition: opacity 400ms ease;
+.dp__sparks {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
 }
 
-.dp__fact.is-shown {
-    opacity: 1;
+.dp__fact-slot {
+    min-height: 1.4rem;
+}
+
+.dp__fact {
+    font-size: 0.92rem;
+}
+
+.dp-fact-enter-active {
+    transition:
+        opacity 360ms ease-out,
+        transform 360ms ease-out;
+}
+
+.dp-fact-enter-from {
+    opacity: 0;
+    transform: translateY(6px);
 }
 
 .dp__actions {
@@ -339,6 +416,10 @@ onBeforeUnmount(() => window.clearTimeout(factTimer));
     .dp-enter-from .dp__card,
     .dp-leave-to .dp__card {
         transform: rotate(-1.2deg);
+    }
+
+    .dp-fact-enter-from {
+        transform: none;
     }
 }
 </style>

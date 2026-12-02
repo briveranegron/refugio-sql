@@ -9,8 +9,10 @@ const props = withDefaults(
         density?: number;
         paused?: boolean;
         tint?: string;
+        /** The mist lifts for good (a 2 s fade; the game's finale). */
+        lifted?: boolean;
     }>(),
-    { density: 0.6, paused: false, tint: '217 205 240' },
+    { density: 0.6, paused: false, tint: '217 205 240', lifted: false },
 );
 
 const reduced = useReduced();
@@ -73,7 +75,7 @@ defineExpose({ puff });
     <div
         class="mist pointer-events-none absolute inset-0 overflow-hidden"
         :class="{ 'is-paused': paused, 'is-reduced': reduced }"
-        :style="{ '--mist-rgb': tint, opacity: density }"
+        :style="{ '--mist-rgb': tint, opacity: lifted ? 0 : density }"
         aria-hidden="true"
     >
         <span
@@ -94,6 +96,10 @@ defineExpose({ puff });
 </template>
 
 <style scoped>
+.mist {
+    transition: opacity 2s ease-out;
+}
+
 .mist__band {
     position: absolute;
     border-radius: 50%;

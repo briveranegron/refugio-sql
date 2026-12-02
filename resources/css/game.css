@@ -571,3 +571,28 @@ html {
         scroll-behavior: auto !important;
     }
 }
+
+/*
+ * Code is read letter by letter: JetBrains Mono's programming ligatures would
+ * draw "!=" as "≠" and "<=" as "≤", and a beginner would try to type those.
+ * Contextual alternates are off everywhere (they only matter in the code
+ * font, and the property is inherited by every element that uses it).
+ */
+:root {
+    font-variant-ligatures: no-contextual;
+}
+
+code,
+kbd,
+samp,
+pre,
+.rf-code,
+.cm-editor,
+.cm-content,
+.cm-line,
+.cm-tooltip {
+    font-variant-ligatures: none;
+    font-feature-settings:
+        'liga' 0,
+        'calt' 0;
+}

@@ -15,6 +15,8 @@ export type GameChrome = {
     backHref?: string | null;
     backLabel?: string;
     tagColor?: 'paper' | 'lantern' | 'mist' | 'leaf';
+    /** Rank + XP in the bar (false where the page already shows them). */
+    progress?: boolean;
 };
 
 export function setGameChrome(chrome: GameChrome): void {

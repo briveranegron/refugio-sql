@@ -40,11 +40,6 @@
     "watch": [],
     "success": [
         {
-            "speaker": "lumo",
-            "mood": "happy",
-            "text": "¡Las 18 crías del criadero, cada una con su especie, su nido y su día de eclosión!"
-        },
-        {
             "speaker": "brasilla",
             "name": "Cerilla",
             "mood": "happy",

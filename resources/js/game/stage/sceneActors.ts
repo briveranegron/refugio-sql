@@ -57,30 +57,36 @@ export const IDLE_SPOTS: Record<SceneZone, readonly number[]> = {
 
 /**
  * Screen x (left edge of a sprite of `size`) of the idle spots visible in a
- * scene of `width` × `height` (the art is drawn "xMidYMax slice").
+ * scene of `width` × `height` (the art is drawn "xMidYMax slice"). Nobody
+ * stands left of `reserveLeft` (the nursery's nest of eggs lives there).
  */
 export function idleSpotsOnScreen(
     zone: string,
     width: number,
     height: number,
     size: number,
+    reserveLeft = 0,
 ): number[] {
     const spots = IDLE_SPOTS[zone as SceneZone] ?? [];
     const scale = Math.max(width / 1600, height / 320) || 1;
     const offset = (1600 * scale - width) / 2;
     const margin = 8;
+    const lo = Math.max(margin, reserveLeft);
 
     const visible = spots
         .map((x) => x * scale - offset - size / 2)
-        .filter((x) => x >= margin && x <= width - size - margin);
+        .filter((x) => x >= lo && x <= width - size - margin);
 
     if (visible.length >= 2) {
         return visible;
     }
 
-    // Nothing fits (very narrow scene): fall back to thirds of the width.
-    return [width * 0.3 - size / 2, width * 0.7 - size / 2].map((x) =>
-        Math.min(Math.max(margin, x), Math.max(margin, width - size - margin)),
+    // Nothing fits (very narrow scene): fall back to thirds of the free
+    // ground (right of the reserve).
+    const span = Math.max(0, width - lo);
+
+    return [lo + span * 0.3 - size / 2, lo + span * 0.75 - size / 2].map((x) =>
+        Math.min(Math.max(lo, x), Math.max(lo, width - size - margin)),
     );
 }
 
@@ -111,19 +117,23 @@ export type CastSpot = {
 /** Depth of the back row and how much it shrinks / rises (share of the size). */
 export const BACK_ROW = { depth: 1, scale: 0.86, lift: 0.14 } as const;
 
-/** Usable ground (screen x ranges) of a zone: 10 %–90 %, minus its focal prop. */
+/**
+ * Usable ground (screen x ranges) of a zone: 10 %–90 %, minus its focal prop
+ * and minus the band left of `reserveLeft` (the nursery's nest).
+ */
 function groundSegments(
     zone: string,
     width: number,
     height: number,
     size: number,
+    reserveLeft = 0,
 ): {
     withFocal: Array<[number, number]> | null;
     whole: Array<[number, number]>;
 } {
     const scale = Math.max(width / 1600, height / 320) || 1;
     const offset = (1600 * scale - width) / 2;
-    const lo = Math.max(width * 0.1, size / 2 + 8);
+    const lo = Math.max(width * 0.1, size / 2 + 8, reserveLeft + size * 0.45);
     const hi = Math.min(width * 0.9, width - size / 2 - 8);
     const band = FOCAL_BANDS[zone as SceneZone];
     let withFocal: Array<[number, number]> | null = null;
@@ -171,13 +181,20 @@ export function castSpotsOnScreen(
     height: number,
     size: number,
     count: number,
+    reserveLeft = 0,
 ): CastSpot[] {
     if (count <= 0 || width <= 0) {
         return [];
     }
 
     const minGap = size * 0.85;
-    const { withFocal, whole } = groundSegments(zone, width, height, size);
+    const { withFocal, whole } = groundSegments(
+        zone,
+        width,
+        height,
+        size,
+        reserveLeft,
+    );
     const options = withFocal ? [withFocal, whole] : [whole];
 
     const row = (segments: Array<[number, number]>): CastSpot[] | null => {
@@ -363,4 +380,51 @@ export function castFromResult(
     });
 
     return { dragons, notes, overflow };
+}
+
+/** Rough width of a name balloon (Patrick Hand 13 px, padding and border). */
+export function nameBalloonWidth(name: string): number {
+    return Math.round(name.length * 6.8 + 22);
+}
+
+/** How far up a raised name balloon goes, in px. */
+export const NAME_LIFT = 22;
+
+/**
+ * Which name balloons go up a step so neighbours never cover each other:
+ * walking the row from left to right, a balloon that would touch the one
+ * before it (on the same height) is raised; the next one comes back down.
+ * `names[i]` is the shown name of dragon i (null = no balloon), `xs[i]` its
+ * centre on screen and `scales[i]` its row's scale.
+ */
+export function nameLifts(
+    names: ReadonlyArray<string | null>,
+    xs: readonly number[],
+    scales: readonly number[] = [],
+): number[] {
+    const lifts = names.map(() => 0);
+    const order = names
+        .map((name, i) => ({ name, i, x: xs[i] ?? 0 }))
+        .filter((entry): entry is { name: string; i: number; x: number } =>
+            Boolean(entry.name),
+        )
+        .sort((a, b) => a.x - b.x);
+    const half = (entry: { name: string; i: number }): number =>
+        (nameBalloonWidth(entry.name) * (scales[entry.i] ?? 1)) / 2;
+
+    order.forEach((entry, k) => {
+        const before = order[k - 1];
+
+        if (!before || (lifts[before.i] ?? 0) > 0) {
+            return;
+        }
+
+        const gap = entry.x - before.x;
+
+        if (gap < half(entry) + half(before) + 4) {
+            lifts[entry.i] = NAME_LIFT;
+        }
+    });
+
+    return lifts;
 }

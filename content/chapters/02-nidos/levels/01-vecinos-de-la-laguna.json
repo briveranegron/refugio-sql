@@ -47,12 +47,7 @@
             "speaker": "marejo",
             "name": "Bígaro",
             "mood": "happy",
-            "text": "¡Ondina, Copo y Sorbete! Dos crías de escarcha en la laguna: ¡con razón el agua está tan fría!"
-        },
-        {
-            "speaker": "lumo",
-            "mood": "happy",
-            "text": "Cuatro dragones en la laguna, contando a Bígaro. `WHERE` te muestra solo lo que buscas."
+            "text": "¡Dos crías de escarcha en mi laguna! Con razón el agua está tan fría."
         }
     ],
     "tests": {

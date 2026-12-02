@@ -40,15 +40,9 @@
     "watch": ["select_star"],
     "success": [
         {
-            "speaker": "vilano",
-            "name": "Cometa",
-            "mood": "happy",
-            "text": "¡Me tocó! Con solo 2 meses y ya desfilo con farolillo."
-        },
-        {
             "speaker": "lumo",
             "mood": "happy",
-            "text": "Grava, Cometa y Ondina encienden sus farolillos y la niebla huye. ¡Gracias por cuidar tan bien el refugio!"
+            "text": "¡Los farolillos se encienden y la niebla huye! Gracias por cuidar tan bien el refugio."
         }
     ],
     "tests": {

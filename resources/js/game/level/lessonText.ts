@@ -27,13 +27,13 @@ export function isLessonExample(
     );
 }
 
-/** "la creas tú con AS" / "la creas tú con COALESCE y AS". */
+/** "se crea con AS" / "se crea con COALESCE y AS". */
 export function newColumnHow(column: NewColumn): string {
     const how = column.how.trim();
 
     return !how || how.toUpperCase() === 'AS'
-        ? 'la creas tú con AS'
-        : `la creas tú con ${how} y AS`;
+        ? 'se crea con AS'
+        : `se crea con ${how} y AS`;
 }
 
 /**

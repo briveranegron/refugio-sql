@@ -40,15 +40,9 @@
     "watch": ["select_star"],
     "success": [
         {
-            "speaker": "brasilla",
-            "name": "Tostada",
-            "mood": "happy",
-            "text": "¡Presente! Primero el bosque; luego mi cueva, de Grava a Mica. ¡Somos 18, no falta nadie!"
-        },
-        {
             "speaker": "lumo",
-            "mood": "surprised",
-            "text": "Solo queda niebla en la entrada del valle. Para echarla, necesitaremos mucha luz."
+            "mood": "happy",
+            "text": "¡No falta nadie! Solo queda niebla en la entrada; para echarla, necesitaremos mucha luz."
         }
     ],
     "tests": {

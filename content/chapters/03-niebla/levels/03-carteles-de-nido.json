@@ -31,7 +31,8 @@
         {
             "name": "cartel",
             "from": "COALESCE(apodo, 'sin apodo')",
-            "how": "COALESCE"
+            "how": "COALESCE",
+            "meaning": "el apodo, o «sin apodo» si falta"
         }
     ],
     "starterSql": "",
@@ -49,12 +50,7 @@
             "speaker": "penumbra",
             "name": "Medianoche",
             "mood": "happy",
-            "text": "¡«Lunita»! Ese es mi cartel. Ya me iba a dormir en la laguna, ¡con lo fría que está!"
-        },
-        {
-            "speaker": "lumo",
-            "mood": "happy",
-            "text": "Dieciocho carteles: trece con apodo y cinco que dicen «sin apodo». Nadie volverá a equivocarse de nido."
+            "text": "¡«Lunita»! Ese es mi cartel. Casi me duermo en la fría laguna."
         }
     ],
     "tests": {

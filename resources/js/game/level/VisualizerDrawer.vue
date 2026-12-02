@@ -22,6 +22,28 @@ const emit = defineEmits<{ close: [] }>();
 
 const panel = ref<HTMLElement | null>(null);
 let opener: HTMLElement | null = null;
+let focusTimer: number | undefined;
+
+/**
+ * "Reproducir" gets the focus as soon as the steps are ready (they load in
+ * a moment): one key press starts the show. Until then, the panel has it.
+ */
+function focusPlay(triesLeft = 30): void {
+    window.clearTimeout(focusTimer);
+    const play = panel.value?.querySelector<HTMLElement>(
+        '.vc-ctl__play [aria-label="Reproducir"]',
+    );
+
+    if (play) {
+        play.focus({ preventScroll: true });
+
+        return;
+    }
+
+    if (triesLeft > 0 && props.open) {
+        focusTimer = window.setTimeout(() => focusPlay(triesLeft - 1), 60);
+    }
+}
 
 function onKey(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
@@ -67,7 +89,9 @@ watch(
                     : null;
             await nextTick();
             panel.value?.focus();
+            focusPlay();
         } else {
+            window.clearTimeout(focusTimer);
             opener?.focus();
             opener = null;
         }
@@ -75,6 +99,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
+    window.clearTimeout(focusTimer);
     opener = null;
 });
 </script>
@@ -187,6 +212,20 @@ onBeforeUnmount(() => {
     overflow-y: auto;
     padding: 1.25rem 1.1rem 1.5rem;
     overscroll-behavior: contain;
+}
+
+/* The step controls stay at the bottom of the drawer, on paper, however
+   long the table of rows is: the show starts without scrolling. */
+.vd__body :deep(.vc-ctl) {
+    position: sticky;
+    bottom: -1.5rem;
+    z-index: 5;
+    margin: 0 -1rem -1rem;
+    padding: 0.6rem 1rem calc(0.6rem + 1.5rem);
+    border-top: 2px dashed rgba(43, 37, 64, 0.25);
+    border-radius: 0 0 12px 12px;
+    background: var(--paper);
+    box-shadow: 0 -10px 14px -10px rgba(43, 37, 64, 0.35);
 }
 
 .vd-enter-active,

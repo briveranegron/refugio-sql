@@ -84,6 +84,9 @@ const ZONE_COLORS: Record<Zone, 'lantern' | 'leaf' | 'mist'> = {
     niebla: 'mist',
 };
 
+/** Room kept between a zone tag and the frame's rounded edge, in px. */
+const ZONE_EDGE = 16;
+
 const zoneTags = computed(() =>
     props.chapters.flatMap((chapter) => {
         if (!isZone(chapter.zone)) {
@@ -101,6 +104,16 @@ const zoneTags = computed(() =>
                 : point.x > MAP_WIDTH * 0.8
                   ? 'end'
                   : 'center';
+        // The tag hangs 30 px past its anchor on the outer side: on a narrow
+        // frame (phones) that would cross the rounded edge, so it moves in.
+        const x = point.x * scale.value;
+        const width = frameWidth.value || MAP_WIDTH * scale.value;
+        const shift =
+            align === 'start'
+                ? Math.max(0, ZONE_EDGE - (x - 30))
+                : align === 'end'
+                  ? Math.min(0, width - ZONE_EDGE - (x + 30))
+                  : 0;
 
         return [
             {
@@ -114,7 +127,7 @@ const zoneTags = computed(() =>
                 point,
                 color: ZONE_COLORS[chapter.zone],
                 align,
-                style: pointStyle(point),
+                style: { ...pointStyle(point), '--zone-shift': `${shift}px` },
             },
         ];
     }),
@@ -509,7 +522,11 @@ function playEntrance(): void {
 
     ctx = gsap.context(() => {
         if (reduced.value) {
-            gsap.from('[data-enter]', { autoAlpha: 0, duration: 0.5 });
+            const all = frame.value?.querySelectorAll('[data-enter]') ?? [];
+
+            if (all.length > 0) {
+                gsap.from([...all], { autoAlpha: 0, duration: 0.5 });
+            }
 
             return;
         }
@@ -532,15 +549,22 @@ function playEntrance(): void {
             stagger: 0.15,
             delay: 0.45,
         });
-        gsap.from('[data-enter="lumo"]', {
-            autoAlpha: 0,
-            x: -120,
-            y: -90,
-            rotation: -20,
-            duration: 1.1,
-            ease: 'power2.out',
-            delay: 0.25 + placed.value.length * 0.045,
-        });
+        // Lumo only waits on the map while some lantern is still to light.
+        const lumo = current.value
+            ? frame.value?.querySelector('[data-enter="lumo"]')
+            : null;
+
+        if (lumo) {
+            gsap.from(lumo, {
+                autoAlpha: 0,
+                x: -120,
+                y: -90,
+                rotation: -20,
+                duration: 1.1,
+                ease: 'power2.out',
+                delay: 0.25 + placed.value.length * 0.045,
+            });
+        }
     }, frame.value);
 }
 
@@ -794,11 +818,11 @@ watch(zoneTags, applyZoneState);
 }
 
 .vm__zone--start > .vm__place {
-    transform: translateX(-30px);
+    transform: translateX(calc(-30px + var(--zone-shift, 0px)));
 }
 
 .vm__zone--end > .vm__place {
-    transform: translateX(calc(-100% + 30px));
+    transform: translateX(calc(-100% + 30px + var(--zone-shift, 0px)));
 }
 
 .vm__lumo {

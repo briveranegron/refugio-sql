@@ -44,11 +44,6 @@
             "name": "Ondina",
             "mood": "happy",
             "text": "¡Ahora sí: marejo y laguna! Y Bígaro, el otro marejo, duerme ahí conmigo."
-        },
-        {
-            "speaker": "lumo",
-            "mood": "happy",
-            "text": "¡Todas las cunas tienen su ficha! Esta noche nadie se equivoca de cama."
         }
     ],
     "tests": {

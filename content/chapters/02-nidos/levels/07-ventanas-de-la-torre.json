@@ -43,15 +43,10 @@
     ],
     "success": [
         {
-            "speaker": "lumo",
-            "mood": "happy",
-            "text": "¡Ahora sí! Chispita, Borrasca y Pelusa ya están a salvo, con las ventanas bien cerradas."
-        },
-        {
             "speaker": "nimbo",
             "name": "Borrasca",
             "mood": "worried",
-            "text": "¡Lumo, soy Borrasca! Desde la torre vi la niebla entrar en la sala del libro… ¡y está borrando páginas!"
+            "text": "Desde la torre vi la niebla colarse en la sala del libro… ¡Está borrando páginas!"
         }
     ],
     "tests": {

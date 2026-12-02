@@ -44,11 +44,6 @@
             "name": "Trébol",
             "mood": "worried",
             "text": "¿Y yo, Trébol? Tengo 50 exactos… ¿De verdad no me toca ni una cucharadita?"
-        },
-        {
-            "speaker": "lumo",
-            "mood": "happy",
-            "text": "Cerilla, Borrasca y Sorbete ya tienen su caldo. Para ti, Trébol, una cucharadita… en secreto."
         }
     ],
     "tests": {

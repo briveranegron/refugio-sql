@@ -109,9 +109,30 @@ let master: GainNode | null = null;
 let synthBus: GainNode | null = null;
 let noiseBuffer: AudioBuffer | null = null;
 let noContext = false;
+/** The page got a click, tap or key: browsers now let audio start. */
+let gestured = false;
+
+/**
+ * Whether the user has interacted with the page. Before that, browsers
+ * refuse to start an AudioContext (and warn in the console), so no sound is
+ * even tried: the first gesture creates and resumes the context.
+ */
+function gestureSeen(): boolean {
+    if (!gestured && typeof navigator !== 'undefined') {
+        const activation = (
+            navigator as Navigator & {
+                userActivation?: { hasBeenActive: boolean };
+            }
+        ).userActivation;
+
+        gestured = activation?.hasBeenActive === true;
+    }
+
+    return gestured;
+}
 
 function audioContext(): AudioContext | null {
-    if (typeof window === 'undefined' || noContext) {
+    if (typeof window === 'undefined' || noContext || !gestureSeen()) {
         return null;
     }
 
@@ -655,7 +676,12 @@ function playSynth(name: SfxName): void {
 
 /** Plays a sound effect if sound is on. Safe to call anywhere (no-op on SSR). */
 export function play(name: SfxName, options: PlayOptions = {}): void {
-    if (!enabled.value || typeof window === 'undefined' || !SOUNDS[name]) {
+    if (
+        !enabled.value ||
+        typeof window === 'undefined' ||
+        !SOUNDS[name] ||
+        !gestureSeen()
+    ) {
         return;
     }
 
@@ -667,8 +693,15 @@ export function play(name: SfxName, options: PlayOptions = {}): void {
         const ctx = audioContext();
 
         if (!ctx) {
-            playElement(name, options);
+            if (noContext) {
+                playElement(name, options);
+            }
 
+            return;
+        }
+
+        // Still waking up (resume() was just asked): this one is skipped.
+        if (ctx.state !== 'running') {
             return;
         }
 
@@ -771,6 +804,7 @@ if (typeof window !== 'undefined') {
     const warm = (): void => {
         window.removeEventListener('pointerdown', warm, true);
         window.removeEventListener('keydown', warm, true);
+        gestured = true;
         preloadSfx();
     };
 

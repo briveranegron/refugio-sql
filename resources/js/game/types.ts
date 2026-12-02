@@ -119,6 +119,8 @@ export type NewColumn = {
     name: string; // 'peso_g'
     from: string; // how it is computed, in SQL: 'peso_kg * 1000'
     how: string; // the SQL tool that creates it: 'AS', 'COALESCE', ...
+    /** What it means, in words ('peso en gramos'); the task card shows this, never `from`. */
+    meaning?: string;
 };
 
 export type LevelProps = {

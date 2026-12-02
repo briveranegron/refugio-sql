@@ -26,7 +26,14 @@
         "text": "En `SELECT` puedes calcular con columnas: `+`, `-`, `*` (multiplicar) y `/`. `AS` le pone nombre a la columna calculada. La tabla no cambia.",
         "example": "SELECT nombre, edad_meses / 12.0 AS edad_anios FROM dragones;"
     },
-    "newColumns": [{ "name": "peso_g", "from": "peso_kg * 1000", "how": "AS" }],
+    "newColumns": [
+        {
+            "name": "peso_g",
+            "from": "peso_kg * 1000",
+            "how": "AS",
+            "meaning": "peso en gramos"
+        }
+    ],
     "task": "Muestra el `nombre` de cada dragón y una columna nueva, `peso_g`, con su peso en gramos.",
     "starterSql": "",
     "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
@@ -44,11 +51,6 @@
             "name": "Grava",
             "mood": "surprised",
             "text": "¿¡16400 gramos!? Bueno… es que son cristales de los buenos."
-        },
-        {
-            "speaker": "lumo",
-            "mood": "happy",
-            "text": "¡Báscula lista! Cometa marca apenas 300 gramos. Y el libro sigue intacto: los kilos no se tocaron."
         }
     ],
     "tests": {
