@@ -2,8 +2,11 @@
 
 namespace App\Domain\Sql\Sandbox;
 
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
+use Throwable;
 
 /**
  * Runs untrusted SQL in a separate, framework-free PHP process (sandbox/run.php).
@@ -47,6 +50,10 @@ class SandboxRunner
             ),
         ];
 
+        if ($this->mode() === self::MODE_IN_PROCESS) {
+            return $this->runInProcess($payload);
+        }
+
         $process = new Process(
             command: $this->command(),
             cwd: sys_get_temp_dir(),
@@ -62,6 +69,75 @@ class SandboxRunner
         }
 
         return $this->parse($process->getOutput(), $process->getErrorOutput());
+    }
+
+    public const MODE_PROCESS = 'process';
+
+    public const MODE_IN_PROCESS = 'in-process';
+
+    /**
+     * Separate process when the host can start one (it can be killed on timeout); otherwise the
+     * same engine in-process, with stricter query limits. Probed once and cached for an hour.
+     */
+    public function mode(): string
+    {
+        $configured = config('sandbox.mode', 'auto');
+        if (in_array($configured, [self::MODE_PROCESS, self::MODE_IN_PROCESS], true)) {
+            return $configured;
+        }
+
+        if (! function_exists('proc_open')) {
+            return self::MODE_IN_PROCESS;
+        }
+
+        return Cache::remember(
+            'refugio.sandbox.mode.'.md5(self::phpBinary()),
+            now()->addHour(),
+            fn () => $this->processWorks() ? self::MODE_PROCESS : self::MODE_IN_PROCESS,
+        );
+    }
+
+    private function processWorks(): bool
+    {
+        try {
+            // Probes the real engine script, whatever script this runner was built with.
+            $command = $this->command();
+            $command[array_key_last($command)] = base_path('sandbox/run.php');
+
+            $process = new Process(
+                command: $command,
+                cwd: sys_get_temp_dir(),
+                env: $this->scrubbedEnvironment(),
+                input: '{"sql":"SELECT 1 AS ok","datasets":[{"id":"probe","setup_sql":""}]}',
+                timeout: 5,
+            );
+            $process->run();
+            $outcome = $this->parse($process->getOutput(), $process->getErrorOutput());
+
+            return $outcome->dataset('probe')?->ok === true;
+        } catch (Throwable $e) {
+            Log::warning('Refugio sandbox: separate process unavailable, using in-process mode', ['error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /** @param  array<string, mixed>  $payload */
+    private function runInProcess(array $payload): SandboxOutcome
+    {
+        require_once base_path('sandbox/engine.php');
+
+        // Without a process to kill, PHP's own limit (plus its hard timeout) bounds a runaway query.
+        $previousLimit = (int) ini_get('max_execution_time');
+        set_time_limit(max(1, (int) ceil($this->timeoutSeconds)) + 1);
+
+        try {
+            $output = \RefugioSandbox\execute($payload, inProcess: true);
+        } finally {
+            set_time_limit($previousLimit);
+        }
+
+        return $this->parse((string) json_encode($output, JSON_INVALID_UTF8_SUBSTITUTE | JSON_PRESERVE_ZERO_FRACTION), '');
     }
 
     /** @return list<string> */

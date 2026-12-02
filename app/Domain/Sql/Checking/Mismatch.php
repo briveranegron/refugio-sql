@@ -18,6 +18,7 @@ enum Mismatch: string
     case Forbidden = 'forbidden';
     case Timeout = 'timeout';
     case TooLarge = 'too_large';
+    case Unavailable = 'unavailable';
 
     /** Maps a sandbox errorCode to a mismatch. */
     public static function fromSandboxError(?string $errorCode): self
@@ -48,6 +49,7 @@ enum Mismatch: string
             self::Forbidden => 'Esa operación no está permitida en el refugio.',
             self::Timeout => 'La consulta tardó demasiado. ¿Hay algo que se repite sin fin?',
             self::TooLarge => 'La consulta o su resultado son demasiado grandes.',
+            self::Unavailable => 'El refugio no pudo revisar tu consulta ahora mismo (es un problema del servidor, no tuyo). Inténtalo de nuevo en un momento.',
         };
     }
 

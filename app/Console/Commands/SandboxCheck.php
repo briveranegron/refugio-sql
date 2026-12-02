@@ -15,12 +15,9 @@ class SandboxCheck extends Command
     public function handle(SandboxRunner $runner): int
     {
         $this->line('PHP del sandbox: '.SandboxRunner::phpBinary());
-
-        if (! function_exists('proc_open')) {
-            $this->components->error('proc_open está deshabilitado en este PHP: el sandbox no puede lanzar procesos.');
-
-            return self::FAILURE;
-        }
+        $this->line('Modo: '.($runner->mode() === SandboxRunner::MODE_PROCESS
+            ? 'proceso aparte (recomendado)'
+            : 'dentro de PHP (el hosting no permite lanzar el proceso aparte; límites más estrictos)'));
 
         try {
             $outcome = $runner->run(

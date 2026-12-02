@@ -5,6 +5,7 @@ namespace App\Domain\Progress;
 use App\Domain\Bestiary\Discoveries;
 use App\Domain\Levels\LevelType;
 use App\Domain\Sql\Checking\Evaluation;
+use App\Domain\Sql\Checking\Mismatch;
 use App\Models\Attempt;
 use App\Models\Level;
 use App\Models\LevelProgress;
@@ -136,6 +137,8 @@ class ProgressService
                 ->where('player_id', $player->id)
                 ->where('level_id', $level->id)
                 ->where('correct', false)
+                // A server-side failure to check the query is not the player's mistake.
+                ->where(fn ($q) => $q->whereNull('mismatch')->orWhere('mismatch', '!=', Mismatch::Unavailable->value))
                 ->pluck('sql')
                 // Trying Lumo's example ("Probar en el editor") is practice, not a failed attempt.
                 ->reject(fn (string $attempt) => self::isLessonExample($level, $attempt))

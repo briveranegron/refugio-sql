@@ -32,9 +32,9 @@ export type SceneCast = {
     overflow: number;
 };
 
-export const MAX_DRAGONS = 12;
-/** On a phone-wide scene there is room for about five dragons. */
-export const MAX_DRAGONS_NARROW = 5;
+export const MAX_DRAGONS = 6;
+/** Fewer on phones: each dragon is an animated inline SVG. */
+export const MAX_DRAGONS_NARROW = 3;
 export const MAX_NOTES = 6;
 
 /** Below this scene width the cast is limited to MAX_DRAGONS_NARROW. */

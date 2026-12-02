@@ -100,7 +100,7 @@ class AttemptEvaluator
     {
         Log::warning('Refugio sandbox failed', ['reference' => $e->reference, 'detail' => $e->detail]);
 
-        return new Evaluation(false, Mismatch::TooLarge, expectedRowCount: $expectedRows);
+        return new Evaluation(false, Mismatch::Unavailable, expectedRowCount: $expectedRows);
     }
 
     private function compareVisible(CheckSpec $spec, DatasetResult $visible): Comparison

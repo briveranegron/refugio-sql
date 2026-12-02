@@ -55,7 +55,7 @@ const TEXTURES: readonly Texture[] = [
 ];
 
 /** Every live particle of every field together. */
-export const MAX_PARTICLES = 240;
+export const MAX_PARTICLES = 120;
 /** Continuous emitters only spawn while the total is below this share. */
 const EMITTER_SHARE = 0.6;
 /** Tinted copies are drawn at this size (sprites are rarely bigger on screen). */

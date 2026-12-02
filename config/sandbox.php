@@ -3,6 +3,12 @@
 return [
 
     /*
+    | auto: separate PHP process when the host allows it (preferred: it can be killed on timeout),
+    | otherwise in-process with stricter limits. Force with "process" or "in-process".
+    */
+    'mode' => env('SANDBOX_MODE', 'auto'),
+
+    /*
     | CLI PHP binary that runs sandbox/run.php. Leave empty to auto-detect:
     | under PHP-FPM/CGI, PHP_BINARY points to php-fpm, so the runner falls back
     | to PHP_BINDIR/php. Set it explicitly on hosts where that guess is wrong
