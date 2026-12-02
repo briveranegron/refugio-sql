@@ -67,17 +67,40 @@ class SandboxRunner
     /** @return list<string> */
     private function command(): array
     {
+        $extension = config('sandbox.load_sqlite_extension', true)
+            ? ['-d', 'extension_dir='.ini_get('extension_dir'), '-d', 'extension=sqlite3']
+            : [];
+
         return [
-            PHP_BINARY,
+            self::phpBinary(),
             '-n',
-            '-d', 'extension_dir='.ini_get('extension_dir'),
-            '-d', 'extension=sqlite3',
+            ...$extension,
             '-d', 'sqlite3.defensive=1',
             '-d', 'sqlite3.extension_dir=',
             '-d', 'memory_limit=128M',
             '-d', 'display_errors=stderr',
             $this->scriptPath,
         ];
+    }
+
+    /** CLI PHP to run the sandbox with; under PHP-FPM/CGI PHP_BINARY is not usable. */
+    public static function phpBinary(): string
+    {
+        $configured = config('sandbox.php_binary');
+        if (is_string($configured) && $configured !== '') {
+            return $configured;
+        }
+
+        if (preg_match('/(fpm|cgi)/i', basename(PHP_BINARY)) === 1) {
+            foreach (['php', 'php.exe'] as $name) {
+                $candidate = PHP_BINDIR.DIRECTORY_SEPARATOR.$name;
+                if (is_file($candidate) && is_executable($candidate)) {
+                    return $candidate;
+                }
+            }
+        }
+
+        return PHP_BINARY;
     }
 
     /** @return array<string, false> */
