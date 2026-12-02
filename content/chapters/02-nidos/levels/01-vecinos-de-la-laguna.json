@@ -7,7 +7,7 @@
     "dataset": "refugio",
     "character": "marejo",
     "reveals": ["escarcha"],
-    "intro": "Algo salpica de noche en la laguna, y el agua amanece fresquita.",
+    "intro": "Algo salpica en la laguna, y el agua está fresquita.",
     "briefing": [
         {
             "speaker": "lumo",
@@ -16,6 +16,7 @@
         },
         {
             "speaker": "marejo",
+            "name": "Bígaro",
             "mood": "idle",
             "text": "Blub, blub. Soy Bígaro. ¿Quién me salpica cuando duermo?"
         }
@@ -44,6 +45,7 @@
     "success": [
         {
             "speaker": "marejo",
+            "name": "Bígaro",
             "mood": "happy",
             "text": "¡Ondina, Copo y Sorbete! Dos crías de escarcha en la laguna: ¡con razón el agua está tan fría!"
         },

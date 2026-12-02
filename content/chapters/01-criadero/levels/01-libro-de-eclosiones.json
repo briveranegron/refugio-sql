@@ -16,6 +16,7 @@
         },
         {
             "speaker": "brasilla",
+            "name": "Cerilla",
             "mood": "surprised",
             "text": "¡Grrr… digo, hola! Soy Cerilla, la brasilla más pequeña. ¿Ya salgo en el libro? ¡Quiero verme!"
         }
@@ -45,6 +46,7 @@
         },
         {
             "speaker": "brasilla",
+            "name": "Cerilla",
             "mood": "happy",
             "text": "¡Me encontré! Brasilla, de la pradera… pero mi apodo está vacío. ¿Me ponen uno?"
         }

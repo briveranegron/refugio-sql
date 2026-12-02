@@ -7,7 +7,7 @@
     "dataset": "refugio",
     "character": "vilano",
     "reveals": [],
-    "intro": "Al amanecer, unas huellas de barro cruzan la pradera.",
+    "intro": "Bajo la luna, unas huellas de barro cruzan la pradera.",
     "briefing": [
         {
             "speaker": "lumo",
@@ -45,6 +45,7 @@
         },
         {
             "speaker": "vilano",
+            "name": "Pirueta",
             "mood": "worried",
             "text": "¡Fui yo, Pirueta! Dejé la nota para avisar: una niebla rarísima baja del monte… y viene hacia aquí."
         }

@@ -13,6 +13,7 @@ use App\Domain\Levels\Content\DatasetDefinition;
 use App\Domain\Levels\Content\LevelDefinition;
 use App\Domain\Sql\Checking\CheckSpec;
 use App\Domain\Sql\Checking\ResultSet;
+use App\Domain\Sql\Schema\ReadTables;
 use App\Domain\Sql\Schema\SchemaInspector;
 use App\Models\Chapter;
 use App\Models\Concept;
@@ -32,6 +33,7 @@ class LevelSynchronizer
         private readonly DragonCatalog $catalog,
         private readonly SpeciesCatalogBuilder $speciesBuilder,
         private readonly RevealCalculator $reveals,
+        private readonly ReadTables $readTables,
     ) {}
 
     /**
@@ -48,6 +50,7 @@ class LevelSynchronizer
         $errors = [];
         $warnings = [];
         $expectations = [];
+        $focusTables = [];
 
         foreach ($levels as $level) {
             try {
@@ -59,6 +62,7 @@ class LevelSynchronizer
                 }
 
                 $this->checkLessonAndNewColumns($level, $expected, $datasets[$level->dataset], $errors, $warnings);
+                $focusTables[$level->slug] = $this->focusTables($level, $datasets[$level->dataset], $errors);
             } catch (ContentException $e) {
                 array_push($errors, ...$e->errors);
             }
@@ -93,13 +97,13 @@ class LevelSynchronizer
             ...$this->undiscoverable($speciesSlugs, $reveals),
         ];
 
-        DB::transaction(function () use ($chapters, $datasets, $expectations, $lookups, $reveals, $species, $concepts) {
+        DB::transaction(function () use ($chapters, $datasets, $expectations, $lookups, $reveals, $focusTables, $species, $concepts) {
             foreach ($datasets as $id => $dataset) {
                 $this->storeDataset($dataset, $lookups[$id]);
             }
 
             foreach ($chapters as $chapter) {
-                $this->storeChapter($chapter, $expectations, $reveals);
+                $this->storeChapter($chapter, $expectations, $reveals, $focusTables);
             }
 
             $this->storeSpecies($species);
@@ -178,6 +182,34 @@ class LevelSynchronizer
         }
 
         return array_values(array_intersect($speciesSlugs, $level->reveals));
+    }
+
+    /**
+     * The table cards a level shows first: its own `tables` list (each must exist), or the tables its
+     * solution reads; every table when neither says anything.
+     *
+     * @param  list<string>  $errors
+     * @return list<string>
+     */
+    private function focusTables(LevelDefinition $level, DatasetDefinition $dataset, array &$errors): array
+    {
+        $all = array_column($this->inspector->tables($dataset->schemaSql), 'name');
+
+        if ($level->tables !== null) {
+            $unknown = array_diff($level->tables, $all);
+
+            if ($unknown !== []) {
+                $errors[] = "{$level->slug}: tables nombra tablas que no existen: ".implode(', ', $unknown);
+            }
+
+            $listed = array_values(array_intersect($all, $level->tables));
+
+            return $listed === [] ? $all : $listed;
+        }
+
+        $read = $this->readTables->of($dataset->schemaSql, $level->solution);
+
+        return $read === [] ? $all : $read;
     }
 
     /**
@@ -330,8 +362,9 @@ class LevelSynchronizer
     /**
      * @param  array<string, array<string, ResultSet>>  $expectations
      * @param  array<string, list<string>>  $reveals
+     * @param  array<string, list<string>>  $focusTables
      */
-    private function storeChapter(ChapterDefinition $definition, array $expectations, array $reveals): void
+    private function storeChapter(ChapterDefinition $definition, array $expectations, array $reveals, array $focusTables): void
     {
         $chapter = Chapter::query()->updateOrCreate(['slug' => $definition->slug], [
             'position' => $definition->position,
@@ -348,7 +381,7 @@ class LevelSynchronizer
                 'title' => $level->title,
                 'concepts' => $level->concepts,
                 'dataset_slug' => $level->dataset,
-                'content' => $level->publicContent(),
+                'content' => [...$level->publicContent(), 'focusTables' => $focusTables[$level->slug] ?? []],
                 'hints' => $level->hints,
                 'watch' => $level->watch,
                 'column_match' => $level->columnMatch,

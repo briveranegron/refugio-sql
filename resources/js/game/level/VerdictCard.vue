@@ -5,7 +5,7 @@
 // "+XP" rising and the big "Siguiente encargo" button.
 import { computed } from 'vue';
 import { play } from '../audio/sfx';
-import { describeDiff } from '../results/diffSummary';
+import { describeDiff, diffHeadline } from '../results/diffSummary';
 import type { SubmitResponse } from '../types';
 import ChunkyButton from '../ui/ChunkyButton.vue';
 import RichText from '../ui/RichText.vue';
@@ -20,7 +20,7 @@ const props = defineProps<{
 
 /**
  * One title and one explanation: a query that fails to run is explained by
- * the friendly error alone (the generic "SQLite no ha podido…" would repeat
+ * the friendly error alone (the generic "No pudimos entender…" would repeat
  * it), and a correct answer needs no "¡Correcto!" under its title.
  */
 const title = computed(() => {
@@ -37,13 +37,26 @@ const explanation = computed(() => {
         return null;
     }
 
-    return props.response.error || props.response.message;
+    if (props.response.error) {
+        return props.response.error;
+    }
+
+    const headline = props.response.diff
+        ? diffHeadline(props.response.diff)
+        : null;
+
+    return headline ?? props.response.message;
 });
+
+/** The verdict stays short: a few of the extra rows, then "y N más". */
+const EXTRA_SHOWN = 3;
 
 const diffLines = computed(() =>
     props.response.diff ? describeDiff(props.response.diff) : [],
 );
-const extraRows = computed(() => props.response.diff?.extra ?? []);
+const extraRows = computed(() =>
+    (props.response.diff?.extra ?? []).slice(0, EXTRA_SHOWN),
+);
 const extraHidden = computed(() => {
     const diff = props.response.diff;
 
@@ -53,7 +66,7 @@ const extraHidden = computed(() => {
 
     return Math.max(
         0,
-        (diff.extraCount ?? diff.extra.length) - diff.extra.length,
+        (diff.extraCount ?? diff.extra.length) - extraRows.value.length,
     );
 });
 
@@ -124,15 +137,21 @@ function leave(): void {
             </div>
 
             <div v-if="response.diff" class="vc__diff">
-                <ul class="vc__diff-lines">
-                    <li v-for="(line, i) in diffLines" :key="i">
-                        <RichText :text="line" />
-                    </li>
-                </ul>
+                <p
+                    v-for="(line, i) in diffLines"
+                    :key="i"
+                    class="vc__diff-line"
+                >
+                    <RichText :text="line" />
+                </p>
 
                 <div v-if="extraRows.length > 0" class="vc__extra">
                     <p class="vc__extra-title rf-hand">
-                        Filas que no deberían estar:
+                        {{
+                            extraHidden > 0
+                                ? 'Algunas de las filas que sobran:'
+                                : 'Filas que sobran:'
+                        }}
                     </p>
                     <div
                         class="vc__extra-scroll"
@@ -173,38 +192,43 @@ function leave(): void {
                 </div>
             </div>
 
-            <div v-if="response.correct" class="vc__reward">
-                <StarMeter :value="response.stars" :size="34" animate sound />
-                <span
-                    v-if="response.xpGained > 0"
-                    class="vc__xp"
-                    :aria-label="`Ganas ${response.xpGained} puntos de experiencia`"
-                    >+{{ response.xpGained }} XP</span
-                >
-                <span v-else class="vc__xp-none rf-hand">
-                    (ya tenías estas estrellas)
-                </span>
-            </div>
+            <div v-if="response.correct" class="vc__win">
+                <div class="vc__reward">
+                    <StarMeter
+                        :value="response.stars"
+                        :size="30"
+                        animate
+                        sound
+                    />
+                    <span
+                        v-if="response.xpGained > 0"
+                        class="vc__xp"
+                        :aria-label="`Ganas ${response.xpGained} puntos de experiencia`"
+                        >+{{ response.xpGained }} XP</span
+                    >
+                    <span v-else class="vc__xp-none rf-hand">
+                        (ya las tenías)
+                    </span>
+                </div>
 
-            <div v-if="response.correct" class="vc__next">
-                <ChunkyButton
-                    v-if="next"
-                    :href="levelUrl(next)"
-                    size="lg"
-                    icon-right="arrow-right"
-                    @click="leave"
-                >
-                    Siguiente encargo
-                </ChunkyButton>
-                <ChunkyButton
-                    v-else
-                    :href="mapUrl"
-                    size="lg"
-                    icon="map"
-                    @click="leave"
-                >
-                    Volver al mapa
-                </ChunkyButton>
+                <div class="vc__next">
+                    <ChunkyButton
+                        v-if="next"
+                        :href="levelUrl(next)"
+                        icon-right="arrow-right"
+                        @click="leave"
+                    >
+                        Siguiente encargo
+                    </ChunkyButton>
+                    <ChunkyButton
+                        v-else
+                        :href="mapUrl"
+                        icon="map"
+                        @click="leave"
+                    >
+                        Volver al mapa
+                    </ChunkyButton>
+                </div>
             </div>
         </div>
     </section>
@@ -213,8 +237,8 @@ function leave(): void {
 <style scoped>
 .vc {
     display: flex;
-    gap: 0.85rem;
-    padding: 1rem 1.1rem;
+    gap: 0.75rem;
+    padding: 0.75rem 0.9rem;
     border: 3px solid var(--ink);
     border-radius: 14px;
     box-shadow: 0 4px 0 var(--ink);
@@ -246,8 +270,8 @@ function leave(): void {
 
 .vc__mark {
     display: block;
-    width: 48px;
-    height: 48px;
+    width: 40px;
+    height: 40px;
     animation: vc-mark 520ms 120ms cubic-bezier(0.3, 1.7, 0.5, 1) both;
 }
 
@@ -266,14 +290,14 @@ function leave(): void {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.45rem;
     min-width: 0;
 }
 
 .vc__title {
     font-family: var(--font-title);
     font-weight: 700;
-    font-size: 1.25rem;
+    font-size: 1.15rem;
     line-height: 1.2;
 }
 
@@ -306,28 +330,24 @@ function leave(): void {
 .vc__diff {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-    padding: 0.6rem 0.75rem;
+    gap: 0.35rem;
+    padding: 0.5rem 0.7rem;
     border-radius: 10px;
     background: rgba(255, 253, 246, 0.85);
     font-size: 0.95rem;
 }
 
-.vc__diff-lines {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-    padding-left: 1.1rem;
-    list-style: disc;
+.vc__diff-line {
+    line-height: 1.4;
 }
 
 .vc__extra-title {
     font-size: 1.05rem;
 }
 
+/* At most three rows: no inner vertical scroll, only sideways if wide. */
 .vc__extra-scroll {
-    max-height: 12rem;
-    overflow: auto;
+    overflow-x: auto;
     border: 2px solid rgba(43, 37, 64, 0.5);
     border-radius: 8px;
 }
@@ -407,11 +427,20 @@ function leave(): void {
     color: var(--ink-soft);
 }
 
+/* Stars, XP and the way on, in one row (it wraps when narrow). */
+.vc__win {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+}
+
 .vc__next {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-top: 0.25rem;
+    margin-left: auto;
 }
 
 @media (max-width: 520px) {

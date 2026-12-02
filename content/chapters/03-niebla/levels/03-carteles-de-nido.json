@@ -16,11 +16,12 @@
         },
         {
             "speaker": "penumbra",
+            "name": "Medianoche",
             "mood": "worried",
             "text": "Soy Medianoche. Con esta niebla no encuentro mi cartel… ¿Cuál era mi nido?"
         }
     ],
-    "task": "Muestra `nombre` y crea una columna nueva llamada `cartel` con el `apodo` de cada dragón. Si el apodo es NULL, el cartel dice `'sin apodo'`.",
+    "task": "Muestra `nombre` y una columna nueva, `cartel`, con el `apodo` de cada dragón o `'sin apodo'` si es NULL.",
     "lesson": {
         "title": "COALESCE rellena huecos",
         "text": "`COALESCE(a, b)` devuelve `a`; si `a` es NULL, devuelve `b`. La tabla no cambia, solo la respuesta. Ponle nombre a la columna nueva con `AS`.",
@@ -29,7 +30,7 @@
     "newColumns": [
         {
             "name": "cartel",
-            "from": "apodo, o 'sin apodo' si apodo es NULL",
+            "from": "COALESCE(apodo, 'sin apodo')",
             "how": "COALESCE"
         }
     ],
@@ -46,6 +47,7 @@
     "success": [
         {
             "speaker": "penumbra",
+            "name": "Medianoche",
             "mood": "happy",
             "text": "¡«Lunita»! Ese es mi cartel. Ya me iba a dormir en la laguna, ¡con lo fría que está!"
         },

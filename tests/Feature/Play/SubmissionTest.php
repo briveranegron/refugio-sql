@@ -92,7 +92,7 @@ class SubmissionTest extends TestCase
 
         $this->postJson(route('play.submit', 'c01-n01-primer-vistazo'), ['sql' => self::SOLUTIONS['c01-n01-primer-vistazo']])
             ->assertJsonPath('player.xp', 170)
-            ->assertJsonPath('player.rank', ['key' => 'farolillo', 'title' => 'Farolillo', 'nextAt' => 300]);
+            ->assertJsonPath('player.rank', ['key' => 'farolillo', 'title' => 'Farolillo', 'nextAt' => 400]);
     }
 
     /** @return array<string, string|bool> */

@@ -89,6 +89,8 @@ class PlayProps
                 'setupSql' => $dataset->setup_sql,
                 'tables' => $dataset->tables,
                 'lookup' => $dataset->lookup ?? [],
+                // The tables the level is about (its solution reads them); the rest fold away.
+                'focusTables' => $this->focusTables($content, $dataset),
             ],
             'hints' => $this->progress->unlockedHints($player, $level),
             'progress' => [
@@ -100,6 +102,19 @@ class PlayProps
             'nav' => $this->progress->neighbours($level),
             'player' => $this->progress->summary($player),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $content
+     * @return list<string>
+     */
+    private function focusTables(array $content, Dataset $dataset): array
+    {
+        $all = array_column($dataset->tables ?? [], 'name');
+        $focus = array_values(array_intersect($all, (array) ($content['focusTables'] ?? [])));
+
+        // Levels synced before focusTables existed: every table is in focus.
+        return $focus === [] ? $all : $focus;
     }
 
     /**

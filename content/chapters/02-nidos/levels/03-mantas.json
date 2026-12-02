@@ -16,6 +16,7 @@
         },
         {
             "speaker": "musgario",
+            "name": "Pistacho",
             "mood": "happy",
             "text": "¡Pistacho, presente! Yo quiero la manta de cuadritos verdes."
         }
@@ -40,6 +41,7 @@
     "success": [
         {
             "speaker": "musgario",
+            "name": "Pistacho",
             "mood": "happy",
             "text": "¡Tengo manta! Y Pimienta y Medianoche, en la cueva, también."
         },

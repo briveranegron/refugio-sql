@@ -3,7 +3,8 @@
 namespace App\Domain\Progress;
 
 /**
- * The keeper's rank, by XP: Semilla (0) → Brote (60) → Farolillo (150) → Luz del Valle (300).
+ * The keeper's rank, by XP: Semilla (0) → Brote (60) → Farolillo (170) → Luz del Valle (400).
+ * The top rank comes in the last chapter (17 levels give at most 510 XP), not halfway through.
  */
 final class Rank
 {
@@ -11,8 +12,8 @@ final class Rank
     public const RANKS = [
         ['key' => 'semilla', 'title' => 'Semilla', 'from' => 0],
         ['key' => 'brote', 'title' => 'Brote', 'from' => 60],
-        ['key' => 'farolillo', 'title' => 'Farolillo', 'from' => 150],
-        ['key' => 'luz', 'title' => 'Luz del Valle', 'from' => 300],
+        ['key' => 'farolillo', 'title' => 'Farolillo', 'from' => 170],
+        ['key' => 'luz', 'title' => 'Luz del Valle', 'from' => 400],
     ];
 
     /** @return array{key: string, title: string, nextAt: int|null} nextAt: XP of the next rank, null at the top */

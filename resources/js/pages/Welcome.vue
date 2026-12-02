@@ -33,11 +33,17 @@ const resume = computed(() => {
     }
 
     if (b.slug === null) {
-        return {
-            label: 'Volver al valle',
-            href: mapUrl,
-            line: `Has encendido los ${b.total} farolillos del valle.`,
-        };
+        return b.solved >= b.total
+            ? {
+                  label: 'Volver al valle',
+                  href: mapUrl,
+                  line: `Has encendido los ${b.total} farolillos del valle.`,
+              }
+            : {
+                  label: 'Continuar',
+                  href: mapUrl,
+                  line: `${b.solved} de ${b.total} encargos resueltos`,
+              };
     }
 
     const where =
@@ -48,7 +54,7 @@ const resume = computed(() => {
     return {
         label: 'Continuar',
         href: levelUrl(b.slug),
-        line: `${where} — ${b.title ?? ''}`,
+        line: b.title ? `${where} — ${b.title}` : where,
     };
 });
 
@@ -372,14 +378,24 @@ onBeforeUnmount(() => ctx?.revert());
         --peek-h: 88px;
     }
 
-    /* Lumo flies over the logo, below the top bar, never behind its buttons. */
+    /* Lumo flies in its own lane above the logo (below the top bar, never
+       behind its buttons): the letters of "Refugio" are never covered. */
     .wc__content {
-        padding-top: 128px;
+        padding-top: 80px;
+    }
+
+    .wc__brand {
+        padding-top: 88px;
     }
 
     .wc__lumo {
-        top: -42px;
+        top: 0;
         margin-left: -42px;
+    }
+
+    .wc__lumo--still {
+        top: 0;
+        margin-left: 0;
     }
 
     .wc__note {

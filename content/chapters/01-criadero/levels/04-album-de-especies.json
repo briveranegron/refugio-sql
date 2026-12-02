@@ -7,7 +7,7 @@
     "dataset": "refugio",
     "character": "musgario",
     "reveals": ["musgario"],
-    "intro": "Último encargo del día: el álbum de calcomanías del criadero.",
+    "intro": "Último encargo de la noche: el álbum de calcomanías del criadero.",
     "briefing": [
         {
             "speaker": "lumo",
@@ -16,6 +16,7 @@
         },
         {
             "speaker": "musgario",
+            "name": "Pistacho",
             "mood": "happy",
             "text": "¡Soy Pistacho! ¿La calcomanía de los musgarios puede llevar una florecita?"
         }
@@ -45,6 +46,7 @@
         },
         {
             "speaker": "musgario",
+            "name": "Pistacho",
             "mood": "happy",
             "text": "¡Y la mía lleva florecita! ¿Mañana vamos a los nidos del valle?"
         }

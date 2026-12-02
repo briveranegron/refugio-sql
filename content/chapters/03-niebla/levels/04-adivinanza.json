@@ -16,6 +16,7 @@
         },
         {
             "speaker": "penumbra",
+            "name": "Medianoche",
             "mood": "happy",
             "text": "¡Fácil! Somos 18 y solo yo me apodo Lunita. ¡17! …¿No?"
         }
@@ -41,6 +42,7 @@
     "success": [
         {
             "speaker": "penumbra",
+            "name": "Medianoche",
             "mood": "surprised",
             "text": "¿¡Solo 12!? ¿Y dónde quedaron Cerilla, Bígaro, Mica, Mora y Cometa?"
         },

@@ -34,7 +34,7 @@ export type Zone = 'criadero' | 'nidos' | 'niebla';
 
 export type RankKey = 'semilla' | 'brote' | 'farolillo' | 'luz';
 
-/** Keeper rank by XP: semilla 0, brote 60, farolillo 150, luz 300. */
+/** Keeper rank by XP: semilla 0, brote 60, farolillo 170, luz 400. */
 export type PlayerRank = {
     key: RankKey;
     title: string; // 'Semilla', 'Brote', 'Farolillo', 'Luz del Valle'
@@ -117,7 +117,7 @@ export type LevelLesson = {
 /** A column the task asks the player to create (it is in no table card). */
 export type NewColumn = {
     name: string; // 'peso_g'
-    from: string; // how it is computed, in words: 'peso_kg × 1000'
+    from: string; // how it is computed, in SQL: 'peso_kg * 1000'
     how: string; // the SQL tool that creates it: 'AS', 'COALESCE', ...
 };
 
@@ -138,7 +138,7 @@ export type LevelProps = {
         chapter: { slug: string; title: string; position: number };
         position: number;
         zone: Zone;
-        /** One short italic line that opens the diary (≤ 12 words). */
+        /** One short line shown as a caption on the scene until the first call (≤ 12 words). */
         intro: string | null;
         lesson: LevelLesson | null;
         newColumns: NewColumn[];
@@ -147,6 +147,11 @@ export type LevelProps = {
         setupSql: string; // visible schema + seed only
         tables: TableInfo[];
         lookup: DragonLookup[]; // visible dragons only, ordered by id
+        /**
+         * Tables the level is about (the ones its solution reads, or the level's own `tables`),
+         * in schema order. The other table cards fold away. Missing/empty = every table.
+         */
+        focusTables?: string[];
     };
     hints: string[]; // already unlocked hints, in order
     progress: {

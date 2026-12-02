@@ -7,7 +7,7 @@
     "dataset": "refugio",
     "character": "geodo",
     "reveals": ["geodo"],
-    "intro": "Amanece, y hoy toca pesar a todas las crías.",
+    "intro": "Antes de dormir, toca pesar a todas las crías.",
     "briefing": [
         {
             "speaker": "lumo",
@@ -16,6 +16,7 @@
         },
         {
             "speaker": "geodo",
+            "name": "Grava",
             "mood": "worried",
             "text": "Soy Grava. ¿Me van a pesar? Que conste que los cristales de mi espalda pesan muchísimo."
         }
@@ -25,8 +26,8 @@
         "text": "En `SELECT` puedes calcular con columnas: `+`, `-`, `*` (multiplicar) y `/`. `AS` le pone nombre a la columna calculada. La tabla no cambia.",
         "example": "SELECT nombre, edad_meses / 12.0 AS edad_anios FROM dragones;"
     },
-    "newColumns": [{ "name": "peso_g", "from": "peso_kg × 1000", "how": "AS" }],
-    "task": "Muestra el `nombre` de cada dragón y crea una columna nueva llamada `peso_g` con su peso en gramos (`peso_kg` × 1000).",
+    "newColumns": [{ "name": "peso_g", "from": "peso_kg * 1000", "how": "AS" }],
+    "task": "Muestra el `nombre` de cada dragón y una columna nueva, `peso_g`, con su peso en gramos.",
     "starterSql": "",
     "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
     "solution": "SELECT nombre, peso_kg * 1000 AS peso_g FROM dragones;",
@@ -40,6 +41,7 @@
     "success": [
         {
             "speaker": "geodo",
+            "name": "Grava",
             "mood": "surprised",
             "text": "¿¡16400 gramos!? Bueno… es que son cristales de los buenos."
         },

@@ -1,8 +1,9 @@
 import { router } from '@inertiajs/vue3';
 import { refDebounced } from '@vueuse/core';
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { play } from '../audio/sfx';
 import { gameBus } from '../events';
+import { saveContinue } from '../map/continueStore';
 import { sqlClient } from '../sql/client';
 import type {
     LevelProps,
@@ -81,6 +82,8 @@ export function useLevelPlay(props: LevelProps) {
 
     reset();
     watch(() => props.level.slug, reset);
+    onMounted(bookmarkThis);
+    watch(() => props.level.slug, bookmarkThis);
 
     const debouncedSql = refDebounced(sql, 400);
     watch(debouncedSql, (value) => saveDraft(props.level.slug, value));
@@ -185,6 +188,7 @@ export function useLevelPlay(props: LevelProps) {
         }
 
         const response = outcome.response;
+        const wasSolved = props.progress.status === 'solved';
         practice.value =
             !response.correct && isLessonExample(query, props.level.lesson);
         feedback.value = response;
@@ -199,6 +203,10 @@ export function useLevelPlay(props: LevelProps) {
 
         currentPlayer.value = response.player;
         syncPageProps(response, body.predicted ?? null);
+
+        if (response.correct && !wasSolved) {
+            bookmarkNext(response);
+        }
 
         if (response.correct && response.success.length > 0) {
             successLines.value = response.success;
@@ -217,6 +225,43 @@ export function useLevelPlay(props: LevelProps) {
         status.value = response.correct
             ? '¡Correcto! Los dragones responden.'
             : `Todavía no. ${response.message}`;
+    }
+
+    /**
+     * The cover's "Continuar" points at the level after this one as soon as
+     * this one is solved (it no longer waits for a visit to the map).
+     */
+    function bookmarkNext(response: SubmitResponse): void {
+        const next = response.next;
+        const chapterPrefix = (slug: string) => slug.split('-')[0];
+        const sameChapter =
+            next !== null &&
+            chapterPrefix(next) === chapterPrefix(props.level.slug);
+
+        saveContinue({
+            slug: next,
+            title: null,
+            chapterTitle: sameChapter ? props.level.chapter.title : null,
+            position: sameChapter ? props.level.position + 1 : null,
+            solved: response.player.solved,
+            total: response.player.totalLevels,
+        });
+    }
+
+    /** Opening an unsolved level makes it the cover's "Continuar". */
+    function bookmarkThis(): void {
+        if (props.progress.status === 'solved') {
+            return;
+        }
+
+        saveContinue({
+            slug: props.level.slug,
+            title: props.level.title,
+            chapterTitle: props.level.chapter.title,
+            position: props.level.position,
+            solved: props.player.solved,
+            total: props.player.totalLevels,
+        });
     }
 
     /**

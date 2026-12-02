@@ -15,8 +15,8 @@ export type RankInfo = {
 export const RANKS: readonly { key: RankKey; title: string; from: number }[] = [
     { key: 'semilla', title: 'Semilla', from: 0 },
     { key: 'brote', title: 'Brote', from: 60 },
-    { key: 'farolillo', title: 'Farolillo', from: 150 },
-    { key: 'luz', title: 'Luz del Valle', from: 300 },
+    { key: 'farolillo', title: 'Farolillo', from: 170 },
+    { key: 'luz', title: 'Luz del Valle', from: 400 },
 ];
 
 /** Player summary as the v2 backend sends it (extra fields optional here). */

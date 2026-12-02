@@ -36,6 +36,14 @@ export function newColumnHow(column: NewColumn): string {
         : `la creas tú con ${how} y AS`;
 }
 
+/**
+ * How a new column is computed, in real SQL (`peso_kg * 1000`). Older
+ * content may still write "×": SQL needs "*".
+ */
+export function newColumnFrom(column: NewColumn): string {
+    return column.from.replace(/\s*×\s*/g, ' * ').trim();
+}
+
 export type TaskSegment =
     | { kind: 'text'; value: string }
     | { kind: 'code'; value: string }

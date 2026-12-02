@@ -31,7 +31,7 @@ const who = computed(() =>
             <span class="scene-bubble__portrait">
                 <DragonSprite
                     :slug="line.speaker"
-                    :size="46"
+                    :size="36"
                     :state="moodToState(line.mood)"
                     :flip="line.speaker === 'lumo'"
                     label=""
@@ -53,7 +53,7 @@ const who = computed(() =>
     right: 8px;
     z-index: 45;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 6px;
     max-width: 30rem;
     margin-inline: auto;
@@ -64,18 +64,19 @@ const who = computed(() =>
 
 .scene-bubble__portrait {
     flex: none;
-    width: 46px;
-    height: 46px;
-    margin-top: 2px;
+    width: 36px;
+    height: 36px;
 }
 
 .scene-bubble__body {
     position: relative;
     display: flex;
     flex: 1 1 auto;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
     min-width: 0;
-    padding: 5px 10px 7px;
+    padding: 4px 10px 5px;
     border: 2.5px solid var(--ink, #2b2540);
     border-radius: 14px;
     background: var(--paper, #fbf4e4);
@@ -87,7 +88,7 @@ const who = computed(() =>
 .scene-bubble__body::before {
     content: '';
     position: absolute;
-    top: 14px;
+    top: 9px;
     left: -7.5px;
     width: 11px;
     height: 11px;
@@ -99,22 +100,23 @@ const who = computed(() =>
 }
 
 .scene-bubble__name {
+    flex: none;
     font-family: 'Patrick Hand', 'Nunito', system-ui, sans-serif;
     font-size: 14px;
     line-height: 1.1;
     color: #8a4a06;
 }
 
+/* One line: the dragons below stay in sight (the diary has the rest). */
 .scene-bubble__text {
-    display: -webkit-box;
+    min-width: 0;
     overflow: hidden;
     font-family: 'Nunito', system-ui, sans-serif;
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
     line-height: 1.35;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .scene-bubble-enter-active {

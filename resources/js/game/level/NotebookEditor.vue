@@ -5,7 +5,15 @@ import { ref } from 'vue';
 import SqlEditor from '../editor/SqlEditor.vue';
 import type { TableInfo } from '../types';
 
-defineProps<{ tables: TableInfo[]; label: string; disabled?: boolean }>();
+withDefaults(
+    defineProps<{
+        tables: TableInfo[];
+        label: string;
+        disabled?: boolean;
+        placeholder?: string;
+    }>(),
+    { disabled: false, placeholder: 'SELECT …' },
+);
 
 const model = defineModel<string>({ default: '' });
 const emit = defineEmits<{ run: [] }>();
@@ -31,7 +39,7 @@ defineExpose({
             :tables="tables"
             :label="label"
             :disabled="disabled"
-            placeholder="Escribe aquí tu consulta… (Ctrl + Enter llama a los dragones)"
+            :placeholder="placeholder"
             @run="emit('run')"
         />
     </div>
@@ -58,7 +66,8 @@ defineExpose({
 }
 
 .ne :deep(.cm-editor) {
-    min-height: 9rem;
+    /* About five ruled lines. */
+    min-height: 8rem;
     /* Safety net: a stale measurement must never make a giant editor. */
     max-height: 24rem;
     border-radius: 0;
@@ -70,7 +79,7 @@ defineExpose({
     );
     background-size: 100% 1.6em;
     background-position: 0 0.75rem;
-    font-size: 1.02rem;
+    font-size: 0.97rem;
 }
 
 .ne :deep(.cm-scroller) {

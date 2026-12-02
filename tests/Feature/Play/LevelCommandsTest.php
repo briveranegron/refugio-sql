@@ -160,6 +160,38 @@ class LevelCommandsTest extends TestCase
         $this->assertSame(0, Concept::query()->count());
     }
 
+    public function test_sync_computes_the_focus_tables_from_the_tables_the_solution_reads(): void
+    {
+        $this->editFixtureLevel('01-criadero/levels/01-primer-vistazo.json', [
+            'solution' => 'SELECT d.nombre, e.elemento FROM dragones AS d JOIN especies AS e ON e.especie = d.especie;',
+        ]);
+
+        $this->artisan('levels:sync', ['--path' => $this->tempContent])->assertSuccessful();
+
+        $this->assertSame(['especies', 'dragones'], Level::query()->where('slug', 'c01-n01-primer-vistazo')->firstOrFail()->content['focusTables']);
+        $this->assertSame(['dragones'], Level::query()->where('slug', 'c01-n02-sin-apodo')->firstOrFail()->content['focusTables']);
+
+        $this->actAsGuest();
+        $this->withoutVite();
+
+        $this->assertPage($this->inertiaGet(route('play.level', 'c01-n01-primer-vistazo')), 'play/Level')
+            ->where('dataset.focusTables', ['especies', 'dragones']);
+    }
+
+    public function test_a_level_can_list_its_focus_tables_and_unknown_ones_fail(): void
+    {
+        $this->editFixtureLevel('01-criadero/levels/01-primer-vistazo.json', ['tables' => ['especies']]);
+
+        $this->artisan('levels:sync', ['--path' => $this->tempContent])->assertSuccessful();
+        $this->assertSame(['especies'], Level::query()->where('slug', 'c01-n01-primer-vistazo')->firstOrFail()->content['focusTables']);
+
+        $this->editFixtureLevel('01-criadero/levels/01-primer-vistazo.json', ['tables' => ['criaturas']]);
+
+        $this->artisan('levels:sync', ['--path' => $this->tempContent])
+            ->expectsOutputToContain('tables nombra tablas que no existen: criaturas')
+            ->assertFailed();
+    }
+
     public function test_sync_stores_intro_lesson_and_new_columns_and_the_level_page_shows_them(): void
     {
         $this->editFixtureLevel('01-criadero/levels/01-primer-vistazo.json', [

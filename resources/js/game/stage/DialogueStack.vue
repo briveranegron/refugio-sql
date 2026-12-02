@@ -85,12 +85,9 @@ const bubbles = computed(() =>
         return {
             key: `${index}-${line.speaker}`,
             line,
-            // The dragon's own name ("Cerilla"); the species goes in a chip.
+            // The dragon's own name ("Ondina"), never the species; without
+            // one, the species' display name ("Marejo").
             name: line.name ?? characterName(line.speaker),
-            species:
-                line.name && !isGuide
-                    ? characterName(line.speaker).toLowerCase()
-                    : null,
             visible: isCurrent
                 ? sliceSegments(segments, shown.value)
                 : segments,
@@ -319,8 +316,8 @@ defineExpose({ advance, skipAll, finishIntro });
 </script>
 
 <template>
-    <div class="dialogue-stack flex flex-col gap-3">
-        <ol class="flex flex-col gap-3" role="log" aria-live="polite">
+    <div class="dialogue-stack flex flex-col gap-2">
+        <ol class="flex flex-col gap-2.5" role="log" aria-live="polite">
             <li
                 v-for="bubble in bubbles"
                 :key="bubble.key"
@@ -356,14 +353,7 @@ defineExpose({ advance, skipAll, finishIntro });
                     ]"
                     @click="advance"
                 >
-                    <span class="dialogue-stack__name">
-                        {{ bubble.name }}
-                        <span
-                            v-if="bubble.species"
-                            class="dialogue-stack__species"
-                            >· {{ bubble.species }}</span
-                        >
-                    </span>
+                    <span class="dialogue-stack__name">{{ bubble.name }}</span>
                     <!-- Screen readers get the whole line once, not letter by letter. -->
                     <span class="sr-only">{{ bubble.full }}</span>
                     <span class="dialogue-stack__text" aria-hidden="true">
@@ -412,7 +402,7 @@ defineExpose({ advance, skipAll, finishIntro });
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 8px 12px 10px;
+    padding: 6px 12px 8px;
     border: 2.5px solid var(--ink, #2b2540);
     border-radius: 16px;
     background: var(--paper, #fbf4e4);
@@ -456,15 +446,6 @@ defineExpose({ advance, skipAll, finishIntro });
     color: var(--moss-dark, #355a35);
 }
 
-.dialogue-stack__species {
-    margin-left: 2px;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: rgba(79, 125, 74, 0.14);
-    font-size: 13px;
-    color: var(--ink-soft, #5b5372);
-}
-
 .dialogue-stack__bubble.is-left .dialogue-stack__name {
     /* Dark amber: ≥ 4.5:1 on the paper (the light amber was ~2:1). */
     color: #8a4a06;
@@ -475,7 +456,7 @@ defineExpose({ advance, skipAll, finishIntro });
     font-family: 'Nunito', system-ui, sans-serif;
     font-size: 15px;
     font-weight: 500;
-    line-height: 1.5;
+    line-height: 1.42;
     overflow-wrap: anywhere;
 }
 

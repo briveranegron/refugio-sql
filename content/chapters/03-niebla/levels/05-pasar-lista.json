@@ -16,6 +16,7 @@
         },
         {
             "speaker": "brasilla",
+            "name": "Tostada",
             "mood": "thinking",
             "text": "Soy Tostada. ¡Ordénalo nido por nido, como en la ronda! Y en cada nido, primero las crías más sanas."
         }
@@ -40,6 +41,7 @@
     "success": [
         {
             "speaker": "brasilla",
+            "name": "Tostada",
             "mood": "happy",
             "text": "¡Presente! Primero el bosque; luego mi cueva, de Grava a Mica. ¡Somos 18, no falta nadie!"
         },

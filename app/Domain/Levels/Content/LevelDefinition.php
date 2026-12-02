@@ -40,6 +40,7 @@ final readonly class LevelDefinition
      * @param  string|null  $intro  one short italic line that opens the diary
      * @param  array{title: string, text: string, example: string}|null  $lesson  "Truco de Lumo" card
      * @param  list<array{name: string, from: string, how: string}>  $newColumns  columns the player creates (not in the tables)
+     * @param  list<string>|null  $tables  table cards to show first; null = the tables the solution reads
      */
     public function __construct(
         public string $slug,
@@ -66,6 +67,7 @@ final readonly class LevelDefinition
         public ?string $intro = null,
         public ?array $lesson = null,
         public array $newColumns = [],
+        public ?array $tables = null,
     ) {}
 
     /**
@@ -125,6 +127,7 @@ final readonly class LevelDefinition
             intro: self::intro($data['intro'] ?? null, $reader),
             lesson: self::lesson($data['lesson'] ?? null, $reader),
             newColumns: self::newColumns($data['newColumns'] ?? null, $reader),
+            tables: array_key_exists('tables', $data) ? $reader->strings('tables') : null,
         );
 
         foreach ($definition->watch as $code) {

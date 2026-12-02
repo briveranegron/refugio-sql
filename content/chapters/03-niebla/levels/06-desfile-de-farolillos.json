@@ -16,6 +16,7 @@
         },
         {
             "speaker": "vilano",
+            "name": "Cometa",
             "mood": "surprised",
             "text": "Soy Cometa, la más pequeña. ¡Todas queremos ir, pero solo caben tres! ¿Me tocará?"
         }
@@ -40,6 +41,7 @@
     "success": [
         {
             "speaker": "vilano",
+            "name": "Cometa",
             "mood": "happy",
             "text": "¡Me tocó! Con solo 2 meses y ya desfilo con farolillo."
         },

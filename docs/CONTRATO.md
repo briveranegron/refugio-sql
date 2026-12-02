@@ -142,7 +142,7 @@ Campos opcionales de la v3 (se guardan en `levels.content`; `LevelProps.level` l
 
 ```json
 {
-    "intro": "Hoy toca pesar a los recién nacidos.", // ≤ 12 palabras, una línea bajo «Diario de campo»
+    "intro": "Hoy toca pesar a los recién nacidos.", // ≤ 12 palabras: rótulo de una línea sobre la escena (de noche: la escena siempre es de noche)
     "lesson": {
         // tarjeta «Truco de Lumo»: title ≤ 60, text ≤ 400 caracteres
         "title": "Ponle nombre a una cuenta",
@@ -151,7 +151,7 @@ Campos opcionales de la v3 (se guardan en `levels.content`; `LevelProps.level` l
     },
     "newColumns": [
         // columnas que el jugador crea con AS (no están en las fichas)
-        { "name": "peso_g", "from": "peso_kg × 1000", "how": "AS" } // name ^[a-z_][a-z0-9_]*$, from ≤ 80, how ≤ 24
+        { "name": "peso_g", "from": "peso_kg * 1000", "how": "AS" } // from en SQL real (se muestra «from AS name»); name ^[a-z_][a-z0-9_]*$, from ≤ 80, how ≤ 24
     ]
 }
 ```
@@ -161,6 +161,12 @@ Campos opcionales de la v3 (se guardan en `levels.content`; `LevelProps.level` l
   intento fallido para las estrellas (se guarda igual).
 - Cada `newColumns[].name` debe salir entre las columnas del resultado de la solución en el visible (error);
   si ya existe en alguna tabla, `levels:sync` avisa.
+- `tables` (opcional, lista de nombres de tabla): fichas que el nivel muestra primero. Sin él, `levels:sync` las
+  calcula con las tablas que **lee la solución** (autorizador de SQLite al preparar la consulta) y las guarda en
+  `levels.content.focusTables`; un nombre que no existe es error. `LevelProps.dataset.focusTables` las expone
+  (todas si falta); el resto de fichas se pliegan bajo «Ver otras fichas (n)».
+- Diálogos: cada línea puede llevar `name` (≤ 40 caracteres), el nombre propio del personaje («Ondina»).
+  El bocadillo muestra `name`; si falta, el nombre de la especie con mayúscula («Marejo»). Lumo no lo necesita.
 
 Moods: `idle`, `happy`, `worried`, `thinking`, `surprised`. Texto: `` `código` `` entre backticks.
 Un nivel nunca exige un concepto no presentado antes (en un nivel previo o en su propio briefing/pistas).
