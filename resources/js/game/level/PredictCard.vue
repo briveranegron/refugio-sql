@@ -43,7 +43,7 @@ function submit(): void {
 <template>
     <PaperCard
         variant="note"
-        tape="corner"
+        tape="top"
         tape-color="lilac"
         :tilt="1"
         class="pr"
@@ -83,14 +83,27 @@ function submit(): void {
             <span class="pr__pin" aria-hidden="true" />
             <p>
                 <span class="rf-hand pr__label">Mi predicción:</span>
-                <strong class="pr__value">{{ rowsWord(locked) }}</strong>
+                <strong
+                    class="pr__value"
+                    :class="{
+                        'is-missed': actual !== null && actual !== locked,
+                    }"
+                    >{{ rowsWord(locked) }}</strong
+                >
             </p>
             <p
                 v-if="actual !== null"
+                :key="`match-${actual}`"
                 class="pr__match"
                 :class="actual === locked ? 'is-ok' : 'is-off'"
                 role="status"
             >
+                <span
+                    class="pr__stamp"
+                    :class="actual === locked ? 'is-ok' : 'is-off'"
+                    aria-hidden="true"
+                    >{{ actual === locked ? '✓' : '✗' }} {{ locked }}</span
+                >
                 {{
                     actual === locked
                         ? '¡Acertaste!'
@@ -186,8 +199,72 @@ function submit(): void {
 }
 
 .pr__match {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     font-family: var(--font-title);
     font-weight: 600;
+}
+
+.pr__value.is-missed {
+    text-decoration: line-through;
+    text-decoration-color: var(--bad);
+    text-decoration-thickness: 2px;
+}
+
+/* A rubber stamp next to the real count: lands with a small bonk. */
+.pr__stamp {
+    display: inline-block;
+    padding: 0 0.45rem;
+    border: 2.5px solid currentColor;
+    border-radius: 7px;
+    font-family: var(--font-code);
+    font-size: 0.95rem;
+    line-height: 1.35;
+    transform: rotate(-6deg);
+    animation: pr-stamp 420ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+.pr__stamp.is-ok {
+    color: var(--ok);
+    background: var(--ok-bg);
+}
+
+.pr__stamp.is-off {
+    color: var(--bad);
+    background: var(--bad-bg);
+}
+
+@keyframes pr-stamp {
+    0% {
+        opacity: 0;
+        transform: scale(1.8) rotate(-14deg);
+    }
+    55% {
+        opacity: 1;
+        transform: scale(0.92) rotate(-4deg);
+    }
+    75% {
+        transform: translateX(-2px) scale(1) rotate(-7deg);
+    }
+    100% {
+        transform: rotate(-6deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pr__stamp {
+        animation: pr-fade 200ms ease-out both;
+    }
+
+    @keyframes pr-fade {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
 }
 
 .pr__match.is-ok {

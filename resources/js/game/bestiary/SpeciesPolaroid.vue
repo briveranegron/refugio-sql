@@ -3,7 +3,7 @@
 //   discovered   → animated portrait (wakes up on hover/focus; click = wave),
 //                  name, element badge, diet and a curious fact.
 //   undiscovered → a dark silhouette and "???".
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { play } from '../audio/sfx';
 import DragonSprite from '../stage/DragonSprite.vue';
 import type { SpeciesCard } from '../types';
@@ -29,6 +29,11 @@ const props = withDefaults(
     }>(),
     { portrait: 160, fresh: false, compact: false },
 );
+
+const emit = defineEmits<{
+    /** The player looked at this card (pointer, focus or tap). */
+    seen: [slug: string];
+}>();
 
 const expanded = ref(false);
 const detailsId = computed(() => `species-more-${props.species.slug}`);
@@ -70,6 +75,12 @@ let waveTimer = 0;
 
 const awake = computed(() => hovered.value || focused.value || waving.value);
 
+watch(awake, (isAwake) => {
+    if (isAwake) {
+        emit('seen', props.species.slug);
+    }
+});
+
 function wave(event: MouseEvent): void {
     play('pop');
 
@@ -105,7 +116,11 @@ onBeforeUnmount(() => window.clearTimeout(waveTimer));
             :angle="tapeAngle"
             :width="compact ? 64 : 86"
         />
-        <span v-if="fresh && species.discovered" class="sp__new">¡Nueva!</span>
+        <Transition name="sp-new">
+            <span v-if="fresh && species.discovered" class="sp__new"
+                >¡Nueva!</span
+            >
+        </Transition>
 
         <div class="sp__photo" :style="photoStyle">
             <button
@@ -463,7 +478,23 @@ onBeforeUnmount(() => window.clearTimeout(waveTimer));
     }
 }
 
+/* The sticker peels off once the card has been seen. */
+.sp-new-leave-active {
+    transition:
+        opacity 320ms ease-in,
+        transform 320ms ease-in;
+}
+
+.sp-new-leave-to {
+    opacity: 0;
+    transform: rotate(24deg) translateY(-10px) scale(0.8);
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .sp-new-leave-to {
+        transform: rotate(10deg);
+    }
+
     .sp {
         transition: none;
     }

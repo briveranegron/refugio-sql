@@ -35,7 +35,7 @@ enum Mismatch: string
     public function message(): string
     {
         return match ($this) {
-            self::Syntax => 'SQLite no ha podido entender la consulta.',
+            self::Syntax => 'No pudimos entender la consulta.',
             self::Columns => 'Las columnas no son las que pide la tarea.',
             self::MissingRows => 'Faltan filas en tu resultado.',
             self::ExtraRows => 'Tu resultado tiene filas de más.',
@@ -46,7 +46,7 @@ enum Mismatch: string
             self::NotReadOnly => 'Aquí solo se permite consultar (SELECT), no modificar datos.',
             self::MultiStatement => 'Escribe una sola consulta cada vez.',
             self::Forbidden => 'Esa operación no está permitida en el refugio.',
-            self::Timeout => 'La consulta ha tardado demasiado. ¿Hay algo que se repite sin fin?',
+            self::Timeout => 'La consulta tardó demasiado. ¿Hay algo que se repite sin fin?',
             self::TooLarge => 'La consulta o su resultado son demasiado grandes.',
         };
     }

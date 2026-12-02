@@ -126,7 +126,7 @@ Al descubrir una nueva tras acertar: **toast/modal "¡Nueva especie descubierta!
 
 ### 6. Rango
 
-Por XP: Semilla (0) → Brote (60) → Farolillo (150) → Luz del Valle (300). Se muestra en mapa y barra.
+Por XP: Semilla (0) → Brote (60) → Farolillo (170) → Luz del Valle (400). El rango máximo llega en el capítulo 3 (17 niveles dan como mucho 510 XP). Se muestra en mapa y barra.
 
 ## Cambios de backend/contenido (v2)
 

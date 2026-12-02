@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
     isLessonExample,
+    newColumnFrom,
     newColumnHow,
     normalizeSql,
     taskSegments,
@@ -62,5 +63,24 @@ describe('newColumnHow', () => {
         expect(newColumnHow({ name: 'a', from: 'x', how: 'COALESCE' })).toBe(
             'la creas tú con COALESCE y AS',
         );
+    });
+});
+
+describe('newColumnFrom', () => {
+    it('gives the formula in real SQL, never with ×', () => {
+        expect(
+            newColumnFrom({
+                name: 'peso_g',
+                from: 'peso_kg × 1000',
+                how: 'AS',
+            }),
+        ).toBe('peso_kg * 1000');
+        expect(
+            newColumnFrom({
+                name: 'cartel',
+                from: "COALESCE(apodo, 'sin apodo')",
+                how: 'COALESCE',
+            }),
+        ).toBe("COALESCE(apodo, 'sin apodo')");
     });
 });

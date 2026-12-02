@@ -7,7 +7,7 @@
     "dataset": "refugio",
     "character": "lumo",
     "reveals": ["nimbo"],
-    "intro": "Día de revisión: Lumo recorre los nidos con su botiquín.",
+    "intro": "Noche de revisión: Lumo recorre los nidos con su botiquín.",
     "briefing": [
         {
             "speaker": "lumo",
@@ -16,6 +16,7 @@
         },
         {
             "speaker": "brasilla",
+            "name": "Cerilla",
             "mood": "worried",
             "text": "Achís… Me llamo Cerilla y hoy mi llamita está chiquitita. ¿Me guardas un tazón?"
         }
@@ -40,6 +41,7 @@
     "success": [
         {
             "speaker": "musgario",
+            "name": "Trébol",
             "mood": "worried",
             "text": "¿Y yo, Trébol? Tengo 50 exactos… ¿De verdad no me toca ni una cucharadita?"
         },

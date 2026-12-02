@@ -16,6 +16,7 @@
         },
         {
             "speaker": "nimbo",
+            "name": "Chispita",
             "mood": "worried",
             "text": "Bzzt… ¡Aquí Chispita! Ya siento cosquillas en las alas."
         }
@@ -44,6 +45,7 @@
     "success": [
         {
             "speaker": "nimbo",
+            "name": "Chispita",
             "mood": "happy",
             "text": "¡Todos a cubierto! Bzzt… ¡gracias!"
         },

@@ -71,7 +71,33 @@ function rowCount(count: number | undefined, sent: number): string {
         : rowsWord(sent);
 }
 
-/** Natural-language explanation of a result diff, in Spanish. */
+/** Expected rows missing and player rows in excess (real counters). */
+export function diffCounts(diff: ResultDiff): {
+    missing: number;
+    extra: number;
+} {
+    return {
+        missing: diff.missingCount ?? diff.missing.length,
+        extra: diff.extraCount ?? diff.extra.length,
+    };
+}
+
+/**
+ * Verdict line that matches the case: rows that are both missing and in
+ * excess "do not match" (the server's message only names one side).
+ */
+export function diffHeadline(diff: ResultDiff): string | null {
+    const { missing, extra } = diffCounts(diff);
+
+    return missing > 0 && extra > 0
+        ? 'Las filas no coinciden: unas faltan y otras sobran.'
+        : null;
+}
+
+/**
+ * Natural-language explanation of a result diff, in Spanish: at most one
+ * sentence about the columns and one about the rows ("4 faltan · 6 sobran").
+ */
 export function describeDiff(diff: ResultDiff): string[] {
     const sentences: string[] = [];
 
@@ -79,25 +105,32 @@ export function describeDiff(diff: ResultDiff): string[] {
         sentences.push(describeColumns(diff));
     }
 
-    const missing = diff.missingCount ?? diff.missing.length;
+    const { missing, extra } = diffCounts(diff);
+    const missingPattern =
+        missing > 0 ? nullPattern(diff.expectedColumns, diff.missing) : null;
+    const extraPattern =
+        extra > 0 ? nullPattern(diff.columns, diff.extra) : null;
 
-    if (missing > 0) {
-        const pattern = nullPattern(diff.expectedColumns, diff.missing);
+    if (missing > 0 && extra > 0) {
+        const extraWord =
+            diff.extraCount === undefined && diff.extra.length >= DIFF_ROW_LIMIT
+                ? `al menos ${extra}`
+                : String(extra);
+        const notes = [
+            missingPattern ? `las que faltan: ${missingPattern}` : null,
+            extraPattern ? `las que sobran: ${extraPattern}` : null,
+        ].filter((note): note is string => note !== null);
+
         sentences.push(
-            `Te ${missing === 1 ? 'falta' : 'faltan'} ${rowsWord(missing)}${pattern ? `: ${pattern}` : ''}.`,
+            `Filas: ${missing} ${missing === 1 ? 'falta' : 'faltan'} · ${extraWord} ${extra === 1 ? 'sobra' : 'sobran'}${notes.length > 0 ? ` (${notes.join('; ')})` : ''}.`,
         );
-    }
-
-    const extra = diff.extraCount ?? diff.extra.length;
-
-    if (extra > 0) {
-        const pattern = nullPattern(diff.columns, diff.extra);
-        const shown =
-            extra > diff.extra.length && diff.extra.length > 0
-                ? ` (abajo van las primeras ${diff.extra.length})`
-                : '';
+    } else if (missing > 0) {
         sentences.push(
-            `Te ${extra === 1 ? 'sobra' : 'sobran'} ${rowCount(diff.extraCount, diff.extra.length)}${shown}${pattern ? `: ${pattern}` : ''}.`,
+            `Te ${missing === 1 ? 'falta' : 'faltan'} ${rowsWord(missing)}${missingPattern ? `: ${missingPattern}` : ''}.`,
+        );
+    } else if (extra > 0) {
+        sentences.push(
+            `Te ${extra === 1 ? 'sobra' : 'sobran'} ${rowCount(diff.extraCount, diff.extra.length)}${extraPattern ? `: ${extraPattern}` : ''}.`,
         );
     }
 

@@ -16,6 +16,7 @@
         },
         {
             "speaker": "marejo",
+            "name": "Ondina",
             "mood": "idle",
             "text": "¡Blub! Soy Ondina. Mi ficha debe decir que soy marejo y que duermo en la laguna, ¡no en la cueva!"
         }
@@ -40,6 +41,7 @@
     "success": [
         {
             "speaker": "marejo",
+            "name": "Ondina",
             "mood": "happy",
             "text": "¡Ahora sí: marejo y laguna! Y Bígaro, el otro marejo, duerme ahí conmigo."
         },

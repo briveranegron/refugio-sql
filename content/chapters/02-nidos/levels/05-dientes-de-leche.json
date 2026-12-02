@@ -16,6 +16,7 @@
         },
         {
             "speaker": "escarcha",
+            "name": "Copo",
             "mood": "surprised",
             "text": "Ñam, ñam… ¡Uy, perdón! Me llamo Copo y me estaba comiendo la página de los nidos."
         }
@@ -45,6 +46,7 @@
         },
         {
             "speaker": "escarcha",
+            "name": "Copo",
             "mood": "surprised",
             "text": "¡Regaliz helado, mi favorito! Oye, Lumo… mi mordedor está húmedo, como si hubiera dormido en la niebla."
         }

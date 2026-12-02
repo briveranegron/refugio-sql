@@ -1,23 +1,25 @@
 <script setup lang="ts">
-// "Tu encargo": the task card of the diary page. Columns the player has to
-// create (newColumns) stand out with their own chip: they are in no table.
+// "Tu encargo": icon, title, the level type as a small badge and the task.
+// Columns the player has to create (newColumns) stand out in the text and
+// get one line each under it, in real SQL (`peso_kg * 1000 AS peso_g`);
+// a click writes `AS name` in the editor.
 import { computed } from 'vue';
 import type { LevelType, NewColumn } from '../types';
 import GameIcon from '../ui/GameIcon.vue';
 import PaperCard from '../ui/PaperCard.vue';
-import StarMeter from '../ui/StarMeter.vue';
-import { newColumnHow, taskSegments } from './lessonText';
+import { newColumnFrom, newColumnHow, taskSegments } from './lessonText';
 import { levelTypeHelp, levelTypeLabel } from './levelText';
 
 const props = withDefaults(
     defineProps<{
         task: string;
         type: LevelType;
-        stars: number;
         newColumns?: NewColumn[];
     }>(),
     { newColumns: () => [] },
 );
+
+const emit = defineEmits<{ insert: [text: string] }>();
 
 const segments = computed(() => taskSegments(props.task, props.newColumns));
 </script>
@@ -26,23 +28,28 @@ const segments = computed(() => taskSegments(props.task, props.newColumns));
     <PaperCard
         tape="top"
         tape-color="lantern"
-        :tilt="-0.8"
+        :tilt="-0.3"
+        class="tn"
         aria-labelledby="task-title"
     >
         <template #header>
-            <span class="tn__head">
-                <GameIcon name="clipboard" :size="26" />
+            <div class="tn__head">
+                <GameIcon name="clipboard" :size="22" />
                 <h2 id="task-title" class="tn__title">Tu encargo</h2>
-                <span class="tn__chip" :class="`tn__chip--${type}`">
+                <span
+                    class="tn__chip"
+                    :class="`tn__chip--${type}`"
+                    :title="levelTypeHelp[type]"
+                >
                     {{ levelTypeLabel[type] }}
                 </span>
-            </span>
+            </div>
         </template>
 
         <p class="tn__task">
             <template v-for="(segment, i) in segments" :key="i">
                 <span v-if="segment.kind === 'new-column'" class="tn__new">
-                    <GameIcon name="sparkle" :size="15" />
+                    <GameIcon name="sparkle" :size="13" />
                     <code class="tn__new-code">{{ segment.value }}</code>
                     <span class="rf-sr-only">(columna nueva)</span>
                 </span>
@@ -53,23 +60,27 @@ const segments = computed(() => taskSegments(props.task, props.newColumns));
             </template>
         </p>
 
-        <ul v-if="newColumns.length > 0" class="tn__legend">
+        <ul v-if="newColumns.length > 0" class="tn__cols">
             <li v-for="column in newColumns" :key="column.name">
-                <span class="tn__badge" aria-hidden="true">
-                    <GameIcon name="sparkle" :size="14" />
-                    columna nueva
-                </span>
-                <span class="tn__legend-text rf-hand">
-                    <code class="rf-code">{{ column.name }}</code> no está en
-                    las fichas: {{ newColumnHow(column) }}.
-                </span>
+                <button
+                    type="button"
+                    class="tn__col"
+                    :aria-label="`Escribir AS ${column.name} en el editor. Columna nueva: ${newColumnFrom(column)} AS ${column.name}; ${newColumnHow(column)}.`"
+                    @click="emit('insert', `AS ${column.name}`)"
+                >
+                    <GameIcon name="sparkle" :size="14" class="tn__col-icon" />
+                    <code class="tn__col-sql"
+                        ><span class="tn__col-from">{{
+                            newColumnFrom(column)
+                        }}</span>
+                        <span class="tn__col-as">AS</span>
+                        <span class="tn__col-name">{{
+                            column.name
+                        }}</span></code
+                    >
+                </button>
             </li>
         </ul>
-
-        <footer class="tn__foot">
-            <span class="tn__help rf-hand">{{ levelTypeHelp[type] }}</span>
-            <StarMeter :value="stars" :size="20" />
-        </footer>
     </PaperCard>
 </template>
 
@@ -78,25 +89,25 @@ const segments = computed(() => taskSegments(props.task, props.newColumns));
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.4rem;
     width: 100%;
 }
 
 .tn__title {
     font-family: var(--font-title);
     font-weight: 600;
-    font-size: 1.15rem;
+    font-size: 1.05rem;
     line-height: 1.2;
 }
 
 .tn__chip {
-    margin-left: auto;
-    padding: 0.1rem 0.6rem;
-    border: 2px solid var(--ink);
+    padding: 0 0.45rem;
+    border: 1.5px solid var(--ink);
     border-radius: 999px;
     font-family: var(--font-title);
     font-weight: 600;
-    font-size: 0.8rem;
+    font-size: 0.72rem;
+    line-height: 1.45;
     background: var(--hint-bg);
 }
 
@@ -109,9 +120,9 @@ const segments = computed(() => taskSegments(props.task, props.newColumns));
 }
 
 .tn__task {
-    font-size: 1.05rem;
+    font-size: 0.9375rem;
     font-weight: 600;
-    line-height: 1.6;
+    line-height: 1.5;
 }
 
 /* A column the player creates: amber, dashed, with a sparkle. */
@@ -120,7 +131,7 @@ const segments = computed(() => taskSegments(props.task, props.newColumns));
     align-items: center;
     gap: 0.2rem;
     margin: 0 0.05rem;
-    padding: 0 0.4rem 0 0.3rem;
+    padding: 0 0.35rem 0 0.25rem;
     border: 2px dashed var(--lantern-deep);
     border-radius: 999px;
     background: #fff1cc;
@@ -130,58 +141,80 @@ const segments = computed(() => taskSegments(props.task, props.newColumns));
 
 .tn__new-code {
     font-family: var(--font-code);
-    font-size: 0.9em;
+    font-size: 0.85em;
     font-weight: 700;
     color: var(--ink);
 }
 
-.tn__legend {
+/* Each new column on its own line, in real SQL: the name stands out. */
+.tn__cols {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
-    margin-top: 0.6rem;
+    gap: 0.3rem;
+    margin-top: 0.45rem;
 }
 
-.tn__legend li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.3rem 0.5rem;
-}
-
-.tn__badge {
+.tn__col {
     display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.05rem 0.5rem 0.05rem 0.35rem;
+    align-items: flex-start;
+    gap: 0.35rem;
+    max-width: 100%;
+    padding: 0.2rem 0.6rem 0.2rem 0.4rem;
     border: 2px dashed var(--lantern-deep);
-    border-radius: 999px;
+    border-radius: 10px;
     background: #fff1cc;
-    font-family: var(--font-title);
-    font-weight: 600;
-    font-size: 0.78rem;
+    text-align: left;
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform 90ms ease-out;
 }
 
-.tn__legend-text {
-    font-size: 1rem;
-    line-height: 1.3;
+.tn__col:hover {
+    transform: translateY(-1px);
+    background: #ffe6aa;
+}
+
+.tn__col:focus-visible {
+    outline: 3px solid var(--hint);
+    outline-offset: 2px;
+}
+
+.tn__col-icon {
+    flex: none;
+    margin-top: 0.2rem;
+}
+
+.tn__col-sql {
+    min-width: 0;
+    font-family: var(--font-code);
+    font-size: 0.84rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.tn__col-from {
     color: var(--ink-soft);
 }
 
-.tn__foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin-top: 0.75rem;
-    padding-top: 0.5rem;
-    border-top: 2px dashed rgba(43, 37, 64, 0.18);
+/* Spaces as margins: the template's line breaks between spans collapse. */
+.tn__col-as {
+    margin: 0 0.5em;
+    font-weight: 700;
+    color: #8a4a06;
 }
 
-.tn__help {
-    font-size: 1rem;
-    color: var(--ink-soft);
+.tn__col-name {
+    padding: 0 0.25rem;
+    border-radius: 4px;
+    background: var(--lantern);
+    font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tn__col,
+    .tn__col:hover {
+        transition: none;
+        transform: none;
+    }
 }
 </style>

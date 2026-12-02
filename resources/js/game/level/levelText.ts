@@ -78,7 +78,7 @@ export function describeRun(
     predicted: number | null,
 ): string {
     if (!result.ok) {
-        return 'La consulta tiene un error y ningún dragón ha podido acudir.';
+        return 'La consulta tiene un error y ningún dragón pudo acudir.';
     }
 
     const rows = rowsWord(result.rows.length);

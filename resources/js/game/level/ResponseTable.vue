@@ -1,22 +1,34 @@
 <script setup lang="ts">
 // "Respuesta del refugio": the rows of the last call, ink header, rows that
 // slide in one after another, row count. Pictures of dragons show inline.
+// Without a result it is an empty slot with one short line (`emptyText`).
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { RunResult } from '../types';
 import GameIcon from '../ui/GameIcon.vue';
 import RichText from '../ui/RichText.vue';
 import { dragonImage, rowsWord } from './levelText';
 
-const props = defineProps<{
-    result: RunResult;
-    /** Changes on every call: replays the entrance. */
-    runKey: number;
-}>();
+const props = withDefaults(
+    defineProps<{
+        result: RunResult | null;
+        /** Changes on every call: replays the entrance. */
+        runKey?: number;
+        emptyText?: string;
+    }>(),
+    {
+        runKey: 0,
+        emptyText: 'Llama a los dragones para ver quién responde.',
+    },
+);
 
 /** Only the first rows get a stagger; the rest arrive together. */
 const MAX_STAGGER = 14;
 
 const countLabel = computed(() => {
+    if (!props.result) {
+        return '';
+    }
+
     const base = rowsWord(props.result.rows.length);
 
     return props.result.truncated
@@ -70,6 +82,18 @@ watch(
 
 onBeforeUnmount(() => observer?.disconnect());
 
+/** "más columnas →": slides the table to show the hidden columns. */
+function scrollRight(): void {
+    const el = scroller.value;
+
+    el?.scrollBy({
+        left: el.clientWidth * 0.8,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? 'auto'
+            : 'smooth',
+    });
+}
+
 function delay(index: number): string {
     return `${Math.min(index, MAX_STAGGER) * 45}ms`;
 }
@@ -83,7 +107,7 @@ function delay(index: number): string {
                 Respuesta del refugio
             </h3>
             <span
-                v-if="result.ok && result.columns.length > 0"
+                v-if="result && result.ok && result.columns.length > 0"
                 class="rt__count rf-hand"
             >
                 {{ countLabel }}
@@ -91,7 +115,12 @@ function delay(index: number): string {
             <slot name="actions" />
         </header>
 
-        <div v-if="!result.ok" class="rt__error" role="alert">
+        <p v-if="!result" class="rt__waiting rf-hand">
+            <GameIcon name="lantern" :size="20" />
+            {{ emptyText }}
+        </p>
+
+        <div v-else-if="!result.ok" class="rt__error" role="alert">
             <GameIcon name="cross" :size="24" />
             <div>
                 <p class="rt__error-title">La consulta no se pudo ejecutar</p>
@@ -190,6 +219,15 @@ function delay(index: number): string {
                     </tbody>
                 </table>
             </div>
+            <!-- Hidden columns to the right: a pill on the table's edge. -->
+            <button
+                v-if="moreRight"
+                type="button"
+                class="rt__more rf-hand"
+                @click="scrollRight"
+            >
+                más columnas →
+            </button>
         </div>
     </section>
 </template>
@@ -226,6 +264,37 @@ function delay(index: number): string {
     margin-left: auto;
 }
 
+.rt__more {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.45rem;
+    z-index: 3;
+    padding: 0 0.45rem;
+    border: 2px dashed rgba(43, 37, 64, 0.4);
+    border-radius: 999px;
+    background: #fff6d6;
+    font-size: 1rem;
+    line-height: 1.3;
+    color: var(--ink);
+    box-shadow: 0 2px 0 rgba(43, 37, 64, 0.35);
+    animation: rt-nudge 1.6s ease-in-out 2;
+}
+
+.rt__more:hover {
+    border-color: var(--ink);
+}
+
+.rt__more:focus-visible {
+    outline: 3px solid var(--hint);
+    outline-offset: 2px;
+}
+
+@keyframes rt-nudge {
+    50% {
+        transform: translateX(4px);
+    }
+}
+
 .rt__frame {
     position: relative;
 }
@@ -238,7 +307,7 @@ function delay(index: number): string {
     top: 2.5px;
     bottom: 2.5px;
     z-index: 2;
-    width: 28px;
+    width: 34px;
     opacity: 0;
     pointer-events: none;
     transition: opacity 200ms ease;
@@ -247,13 +316,13 @@ function delay(index: number): string {
 .rt__frame::before {
     left: 2.5px;
     border-radius: 10px 0 0 10px;
-    background: linear-gradient(90deg, rgba(43, 37, 64, 0.28), transparent);
+    background: linear-gradient(90deg, rgba(43, 37, 64, 0.38), transparent);
 }
 
 .rt__frame::after {
     right: 2.5px;
     border-radius: 0 10px 10px 0;
-    background: linear-gradient(270deg, rgba(43, 37, 64, 0.28), transparent);
+    background: linear-gradient(270deg, rgba(43, 37, 64, 0.38), transparent);
 }
 
 .rt__frame.has-left::before,
@@ -275,14 +344,14 @@ function delay(index: number): string {
     width: 100%;
     border-collapse: collapse;
     text-align: left;
-    font-size: 0.92rem;
+    font-size: 0.88rem;
 }
 
 .rt__table thead th {
     position: sticky;
     top: 0;
     z-index: 1;
-    padding: 0.45rem 0.75rem;
+    padding: 0.4rem 0.55rem;
     background: var(--ink);
     color: var(--paper);
     font-family: var(--font-code);
@@ -292,7 +361,7 @@ function delay(index: number): string {
 }
 
 .rt__table td {
-    padding: 0.35rem 0.75rem;
+    padding: 0.3rem 0.55rem;
     white-space: nowrap;
     border-bottom: 1.5px dashed rgba(43, 37, 64, 0.14);
     vertical-align: middle;
@@ -320,7 +389,7 @@ function delay(index: number): string {
 .rt__mono {
     font-family: var(--font-code);
     font-variant-numeric: tabular-nums;
-    font-size: 0.86rem;
+    font-size: 0.82rem;
 }
 
 .rt__null {
@@ -369,12 +438,29 @@ function delay(index: number): string {
     font-weight: 600;
 }
 
+.rt__waiting {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.75rem;
+    border: 2px dashed rgba(43, 37, 64, 0.28);
+    border-radius: 12px;
+    background: rgba(255, 253, 246, 0.6);
+    font-size: 1.02rem;
+    line-height: 1.25;
+    color: var(--ink-soft);
+}
+
 .rt__empty {
     font-size: 0.95rem;
     color: var(--ink-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .rt__more {
+        animation: none;
+    }
+
     .rt__row {
         animation-name: rt-fade;
         animation-duration: 200ms;

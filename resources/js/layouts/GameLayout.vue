@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // Game shell: dusk sky, a light top bar (back/logo, hanging title tag, rank +
-// XP, Manual, Bestiary, sound, account) and the toast host.
+// XP, Manual, Bestiary, sound, one account button) and the toast host.
 // Pages configure the bar with setGameChrome() (game/ui/gameChrome.ts) or,
 // when the layout is used as a wrapper, with props and the #tag slot.
 import { Link, router, usePage } from '@inertiajs/vue3';
+import { useMediaQuery } from '@vueuse/core';
 import { computed, useSlots, watch } from 'vue';
 import { useSound } from '@/game/audio/sfx';
 import type { PlayerSummary } from '@/game/types';
-import ChunkyButton from '@/game/ui/ChunkyButton.vue';
+import AccountMenu from '@/game/ui/AccountMenu.vue';
 import HangingTag from '@/game/ui/HangingTag.vue';
 import IconButton from '@/game/ui/IconButton.vue';
 import { currentPlayer } from '@/game/ui/playerStore';
@@ -18,7 +19,7 @@ import RefugioMark from '@/game/ui/RefugioMark.vue';
 import Toast from '@/game/ui/Toast.vue';
 import { bestiaryUrl, homeUrl, manualUrl } from '@/game/ui/urls';
 import XpBar from '@/game/ui/XpBar.vue';
-import { login, logout, register } from '@/routes';
+import { logout } from '@/routes';
 
 const props = withDefaults(
     defineProps<{
@@ -46,6 +47,8 @@ const props = withDefaults(
 const page = usePage();
 const slots = useSlots();
 const sound = useSound();
+/** Narrow bars: the account button shrinks to an icon. */
+const narrowBar = useMediaQuery('(max-width: 1100px)');
 
 // Keep the shared store in sync with page props; the level page updates it
 // after a submission so the bar reacts without a reload.
@@ -151,20 +154,7 @@ function signOut(): void {
                     :label="`Cerrar sesión (${user.name})`"
                     @click="signOut"
                 />
-                <template v-else>
-                    <ChunkyButton variant="paper" size="sm" :href="login.url()">
-                        Entrar
-                    </ChunkyButton>
-                    <ChunkyButton
-                        class="gl__save"
-                        variant="secondary"
-                        size="sm"
-                        :href="register.url()"
-                        title="Crea una cuenta para guardar tu progreso en cualquier dispositivo"
-                    >
-                        Guardar progreso
-                    </ChunkyButton>
-                </template>
+                <AccountMenu v-else :compact="narrowBar" />
             </div>
         </header>
 
@@ -296,12 +286,6 @@ function signOut(): void {
     position: relative;
     flex: 1 1 auto;
     outline: none;
-}
-
-@media (max-width: 1100px) {
-    .gl__save {
-        display: none;
-    }
 }
 
 @media (max-width: 900px) {

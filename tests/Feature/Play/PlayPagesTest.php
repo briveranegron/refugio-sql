@@ -106,7 +106,8 @@ class PlayPagesTest extends TestCase
                 'example' => 'SELECT nombre, apodo FROM dragones WHERE apodo IS NOT NULL;',
             ])
             ->where('level.newColumns', [])
-            ->has('dataset', 3)
+            ->has('dataset', 4)
+            ->where('dataset.focusTables', ['dragones'])
             ->has('dataset.lookup', 6)
             ->where('dataset.lookup.0', ['id' => 1, 'nombre' => 'Bruma', 'especie' => 'musgario'])
             ->where('dataset.lookup.5', ['id' => 6, 'nombre' => 'Rayo', 'especie' => 'nimbo'])

@@ -36,6 +36,52 @@ const complete = computed(
 
 const fresh = ref<Set<string>>(new Set());
 
+/** A card was looked at: its "¡Nueva!" sticker peels off. */
+function markSeen(slug: string): void {
+    if (fresh.value.has(slug)) {
+        const next = new Set(fresh.value);
+        next.delete(slug);
+        fresh.value = next;
+    }
+}
+
+// A new card that stays on screen for a moment counts as seen, too.
+const SEEN_AFTER_MS = 3000;
+let viewObserver: IntersectionObserver | null = null;
+const viewTimers = new Map<string, number>();
+
+function watchCards(): void {
+    if (typeof IntersectionObserver === 'undefined' || !root.value) {
+        return;
+    }
+
+    viewObserver = new IntersectionObserver(
+        (entries) => {
+            for (const entry of entries) {
+                const slug = (entry.target as HTMLElement).dataset.slug ?? '';
+
+                if (!fresh.value.has(slug)) {
+                    continue;
+                }
+
+                window.clearTimeout(viewTimers.get(slug));
+
+                if (entry.isIntersecting) {
+                    viewTimers.set(
+                        slug,
+                        window.setTimeout(() => markSeen(slug), SEEN_AFTER_MS),
+                    );
+                }
+            }
+        },
+        { threshold: 0.6 },
+    );
+
+    root.value
+        .querySelectorAll<HTMLElement>('[data-card]')
+        .forEach((card) => viewObserver?.observe(card));
+}
+
 const lumoNote = computed(() => {
     if (found.value === 0) {
         return 'Cada vez que una consulta trae a un dragoncito nuevo, su cromo aparece en este álbum. ¡Todavía está todo por descubrir!';
@@ -57,6 +103,7 @@ onMounted(() => {
             props.species.filter((s) => s.discovered).map((s) => s.slug),
         ),
     );
+    watchCards();
 
     if (!root.value) {
         return;
@@ -83,7 +130,11 @@ onMounted(() => {
     }, root.value);
 });
 
-onBeforeUnmount(() => ctx?.revert());
+onBeforeUnmount(() => {
+    ctx?.revert();
+    viewObserver?.disconnect();
+    viewTimers.forEach((timer) => window.clearTimeout(timer));
+});
 </script>
 
 <template>
@@ -110,6 +161,7 @@ onBeforeUnmount(() => ctx?.revert());
                         v-for="(card, i) in species"
                         :key="card.slug"
                         data-card
+                        :data-slug="card.slug"
                         class="bs__cell"
                     >
                         <SpeciesPolaroid
@@ -118,6 +170,7 @@ onBeforeUnmount(() => ctx?.revert());
                             :portrait="portrait"
                             :fresh="fresh.has(card.slug)"
                             :compact="twoUp"
+                            @seen="markSeen"
                         />
                     </li>
                 </ul>

@@ -8,8 +8,11 @@ withDefaults(
         marginLeft?: boolean;
         leftLabel?: string;
         rightLabel?: string;
+        /** Tighter pages and a narrower spiral (the level screen). */
+        dense?: boolean;
     }>(),
     {
+        dense: false,
         marginRight: true,
         marginLeft: false,
         leftLabel: 'Diario',
@@ -19,7 +22,7 @@ withDefaults(
 </script>
 
 <template>
-    <div class="nb rf-cloth">
+    <div class="nb rf-cloth" :class="{ 'nb--dense': dense }">
         <div class="nb__pages">
             <section
                 class="nb__page nb__page--left rf-paper"
@@ -89,6 +92,30 @@ withDefaults(
     background-size: 38px 30px;
 }
 
+/* Dense: less air, a narrower spiral. */
+.nb--dense {
+    padding: 10px;
+}
+
+.nb--dense .nb__pages {
+    grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr);
+}
+
+.nb--dense .nb__page {
+    padding: 0.75rem 1rem 0.85rem;
+}
+
+.nb--dense .nb__page--right {
+    --margin-x: 28px;
+    padding-left: calc(28px + 0.85rem);
+}
+
+.nb--dense .nb__spine {
+    margin: 0 -5px;
+    background-position: center 8px;
+    background-size: 28px 22px;
+}
+
 @media (max-width: 899px) {
     .nb {
         padding: 10px;
@@ -100,8 +127,14 @@ withDefaults(
         grid-template-rows: auto 26px auto;
     }
 
-    .nb__page {
-        padding: 1rem 0.9rem 1.2rem;
+    .nb__page,
+    .nb--dense .nb__page {
+        padding: 0.85rem 0.75rem 1rem;
+    }
+
+    .nb--dense .nb__pages {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 20px auto;
     }
 
     .nb__page--left,
@@ -111,9 +144,10 @@ withDefaults(
     }
 
     .nb__page--right,
-    .nb__page--left.rf-paper-margin {
-        --margin-x: 26px;
-        padding-left: calc(26px + 0.8rem);
+    .nb__page--left.rf-paper-margin,
+    .nb--dense .nb__page--right {
+        --margin-x: 24px;
+        padding-left: calc(24px + 0.7rem);
     }
 
     .nb__spine {
@@ -122,6 +156,11 @@ withDefaults(
         background-repeat: repeat-x;
         background-position: 10px center;
         background-size: 30px 38px;
+    }
+
+    .nb--dense .nb__spine {
+        margin: -5px 0;
+        background-size: 24px 30px;
     }
 }
 </style>

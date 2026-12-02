@@ -16,7 +16,7 @@ import DiscoveryPopup from '@/game/level/DiscoveryPopup.vue';
 import FoldSection from '@/game/level/FoldSection.vue';
 import HintNotes from '@/game/level/HintNotes.vue';
 import { isLessonExample } from '@/game/level/lessonText';
-import { BRIEFING_MAX_LINES, levelNarration } from '@/game/level/levelText';
+import { BRIEFING_MAX_LINES } from '@/game/level/levelText';
 import LumoTip from '@/game/level/LumoTip.vue';
 import NotebookEditor from '@/game/level/NotebookEditor.vue';
 import PredictCard from '@/game/level/PredictCard.vue';
@@ -31,13 +31,18 @@ import { sqlClient } from '@/game/sql/client';
 import DialogueStack from '@/game/stage/DialogueStack.vue';
 import LiveScene from '@/game/stage/LiveScene.vue';
 import SceneBubble from '@/game/stage/SceneBubble.vue';
-import type { DialogueLine, LevelProps, SpeciesCard } from '@/game/types';
+import type {
+    DialogueLine,
+    LevelProps,
+    SpeciesCard,
+    SubmitResponse,
+} from '@/game/types';
 import ChunkyButton from '@/game/ui/ChunkyButton.vue';
 import GameIcon from '@/game/ui/GameIcon.vue';
 import { setGameChrome } from '@/game/ui/gameChrome';
 import { prefersReducedMotion } from '@/game/ui/motion';
 import NotebookSpread from '@/game/ui/NotebookSpread.vue';
-import { levelUrl, manualUrl, mapUrl } from '@/game/ui/urls';
+import { levelUrl, mapUrl } from '@/game/ui/urls';
 
 const props = defineProps<LevelProps>();
 
@@ -67,7 +72,6 @@ const {
     needsPrediction,
     isPredict,
     solved,
-    stars,
     status,
     successLines,
 } = play;
@@ -84,12 +88,21 @@ const {
 const editor = ref<InstanceType<typeof NotebookEditor> | null>(null);
 const verdictEl = ref<HTMLElement | null>(null);
 const dialogueBox = ref<HTMLElement | null>(null);
+const queryPage = ref<HTMLElement | null>(null);
 const showSteps = ref(false);
 /** Below 900 px the pages stack: diary and table cards fold away. */
 const compact = useMediaQuery('(max-width: 899px)');
+/**
+ * Desktop with room enough: the level fills the window exactly (scene on
+ * top, both pages scroll inside), so the page itself never scrolls and the
+ * scene's reaction is always on screen.
+ */
+const fit = useMediaQuery('(min-width: 900px) and (min-height: 600px)');
 /** Touch screens have no Ctrl + Enter: the shortcut line is hidden. */
 const touchOnly = useMediaQuery('(hover: none) and (pointer: coarse)');
 const discovered = ref<SpeciesCard[]>([]);
+/** Species found by the last answer, waiting for the celebration to end. */
+let pendingDiscovery: SpeciesCard[] = [];
 let discoveryTimer: number | undefined;
 
 // ---------- the scene ----------
@@ -143,10 +156,15 @@ const nestEggs = computed(() => {
 
 // ---------- the diary ----------
 
-/** The diary's opening line: the level's own intro, or a short default. */
-const diaryIntro = computed(
-    () => props.level.intro ?? levelNarration[props.level.type],
-);
+/** The tables this level is about; the other cards fold away. */
+const focusTables = computed(() => {
+    const names = props.dataset.tables.map((t) => t.name);
+    const focus = (props.dataset.focusTables ?? []).filter((name) =>
+        names.includes(name),
+    );
+
+    return focus.length > 0 ? focus : names;
+});
 
 /** At most two briefing bubbles: the diary is not a wall of text. */
 const briefing = computed(() =>
@@ -158,47 +176,25 @@ const diaryLines = computed(() => [...briefing.value, ...successLines.value]);
 
 /** Teaser of the folded table cards (phone). */
 const schemaSummary = computed(() => {
-    const tables = props.dataset.tables;
-    const names = tables.map((t) => t.name).join(', ');
+    const others = props.dataset.tables.length - focusTables.value.length;
 
-    return `${tables.length} ${tables.length === 1 ? 'tabla' : 'tablas'}: ${names}`;
+    return (
+        focusTables.value.join(', ') +
+        (others > 0 ? ` (+${others} ${others === 1 ? 'otra' : 'otras'})` : '')
+    );
 });
 
-/** Lines received while the folded diary was closed (phone). */
-const unseenLines = ref(0);
-/** On a phone the diary starts open: the briefing is part of the game. */
-const diaryOpen = ref(true);
-const diaryFold = ref<InstanceType<typeof FoldSection> | null>(null);
 const dialogue = ref<InstanceType<typeof DialogueStack> | null>(null);
-/** Lines already shown once: a remount (diary reopened) shows them at once. */
+/** Lines already shown once: a remount shows them at once. */
 const seenLines = ref(0);
-
-const diaryTeaser = computed(() => {
-    const first = briefing.value[0];
-
-    if (!first) {
-        return '';
-    }
-
-    const who = first.name ?? characterName(first.speaker);
-
-    return `${who}: ${first.text.replace(/`/g, '')}`;
-});
-
-watch(successLines, (lines) => {
-    // Phone: a folded diary opens by itself to receive the reaction.
-    if (lines.length > 0 && compact.value && diaryFold.value) {
-        diaryFold.value.open = true;
-    }
-});
-
-function onDiaryToggle(open: boolean): void {
-    diaryOpen.value = open;
-
-    if (open) {
-        unseenLines.value = 0;
-    }
-}
+/**
+ * Phone: the diary shows only its newest bubble ("Ver conversación" opens
+ * the whole talk), so the task and the editor fit on the first screen.
+ */
+const diaryExpanded = ref(false);
+const diaryCollapsed = computed(
+    () => compact.value && !diaryExpanded.value && diaryLines.value.length > 1,
+);
 
 function onDialogueLine(index: number): void {
     seenLines.value = Math.max(seenLines.value, index + 1);
@@ -206,6 +202,11 @@ function onDialogueLine(index: number): void {
 
 function onDialogueDone(): void {
     seenLines.value = Math.max(seenLines.value, diaryLines.value.length);
+
+    // The success bubbles finished typing: now the egg may hatch.
+    if (pendingDiscovery.length > 0) {
+        revealDiscovery(prefersReducedMotion() ? 150 : 600);
+    }
 }
 
 /** The briefing completes at once when the player gets to work. */
@@ -215,7 +216,31 @@ function finishIntro(): void {
 
 function callDragons(): void {
     finishIntro();
+    // A pending "¿Pedir una pista?" is moot once the dragons are called.
+    hints.cancel();
     void play.callDragons();
+}
+
+/** Ctrl + Enter anywhere on the page (the editor handles its own). */
+function onPageKeydown(event: KeyboardEvent): void {
+    if (
+        event.defaultPrevented ||
+        event.key !== 'Enter' ||
+        !(event.ctrlKey || event.metaKey) ||
+        showSteps.value ||
+        discovered.value.length > 0
+    ) {
+        return;
+    }
+
+    event.preventDefault();
+    callDragons();
+}
+
+/** Predict levels: once fixed, the player goes straight back to the query. */
+function lockPrediction(value: number): void {
+    play.lockPrediction(value);
+    void nextTick(() => editor.value?.focus());
 }
 
 // The diary keeps a fixed height and scrolls inside: the task card below
@@ -345,8 +370,68 @@ const showResponse = computed(
         lastRun.value !== null &&
         (lastRun.value.result.ok || (!busy.value && feedback.value === null)),
 );
-/** Phone: once the dragons have been called, the scene docks on top. */
-const sceneDocked = computed(() => compact.value && lastRun.value !== null);
+/**
+ * Without the fitted layout (phone, short windows): once the dragons have
+ * been called, the scene docks on top while the result is read.
+ */
+const sceneDocked = computed(() => !fit.value && lastRun.value !== null);
+
+// ---------- fitted desktop layout: the result table fills what is left ----------
+
+let pageObserver: ResizeObserver | null = null;
+let fitFrame = 0;
+
+/**
+ * The table of rows gets the height left under the verdict on the query
+ * page (at least ~4 rows): the first rows show without scrolling.
+ */
+function fitTable(): void {
+    cancelAnimationFrame(fitFrame);
+    fitFrame = requestAnimationFrame(() => {
+        const page = queryPage.value;
+        const scroller = page?.parentElement;
+        const table = page?.querySelector<HTMLElement>('.rt__scroll');
+
+        if (!page || !scroller) {
+            return;
+        }
+
+        if (!fit.value || !table) {
+            page.style.removeProperty('--rt-max');
+
+            return;
+        }
+
+        const padding = parseFloat(getComputedStyle(scroller).paddingBottom);
+        const top =
+            table.getBoundingClientRect().top -
+            scroller.getBoundingClientRect().top +
+            scroller.scrollTop;
+        const room = Math.floor(scroller.clientHeight - padding - top - 10);
+
+        page.style.setProperty('--rt-max', `${Math.max(150, room)}px`);
+    });
+}
+
+watch(
+    [queryPage, fit],
+    ([page]) => {
+        pageObserver?.disconnect();
+        pageObserver = null;
+
+        if (page && typeof ResizeObserver !== 'undefined') {
+            pageObserver = new ResizeObserver(fitTable);
+            pageObserver.observe(page);
+
+            if (page.parentElement) {
+                pageObserver.observe(page.parentElement);
+            }
+        }
+
+        fitTable();
+    },
+    { flush: 'post' },
+);
 
 function smoothScroll(): ScrollBehavior {
     return prefersReducedMotion() ? 'auto' : 'smooth';
@@ -386,6 +471,17 @@ function clearEditor(): void {
     editor.value?.focus();
 }
 
+/** Short line Lumo says over the docked scene after a wrong answer. */
+function sceneMessage(response: SubmitResponse): string {
+    if (response.error) {
+        return '¡Uy! Los dragones no entendieron.';
+    }
+
+    return response.message.length <= 40
+        ? response.message
+        : 'Todavía no: mira la nota de abajo.';
+}
+
 // The verdict is the most important feedback: bring it into view.
 watch(feedback, async (response) => {
     if (!response) {
@@ -393,6 +489,8 @@ watch(feedback, async (response) => {
 
         return;
     }
+
+    hints.cancel();
 
     if (compact.value) {
         showSceneLine(
@@ -403,31 +501,59 @@ watch(feedback, async (response) => {
                   : {
                         speaker: 'lumo',
                         mood: 'worried',
-                        text: response.message,
+                        text: sceneMessage(response),
                     },
         );
     }
 
     await nextTick();
+
+    // Fitted desktop: only the query page scrolls (if at all), the window
+    // never moves, so the scene's reaction stays on screen.
     verdictEl.value?.scrollIntoView({
         block: 'nearest',
         behavior: smoothScroll(),
     });
 });
 
-// A new species: the verdict first, then (a moment later) the egg hatches.
+function revealDiscovery(delay: number): void {
+    window.clearTimeout(discoveryTimer);
+    discoveryTimer = window.setTimeout(() => {
+        const list = pendingDiscovery;
+        pendingDiscovery = [];
+
+        if (list.length > 0) {
+            discovered.value = list;
+        }
+    }, delay);
+}
+
+/**
+ * A new species: the celebration first (dragons jumping, success bubbles
+ * typing), then the egg hatches. The diary's "done" opens it; a fallback
+ * timer covers a conversation that never finishes on screen.
+ */
 watch(feedback, (response) => {
     window.clearTimeout(discoveryTimer);
+    pendingDiscovery = [];
 
     if (!response?.correct || response.discovered.length === 0) {
         return;
     }
 
-    const list = response.discovered;
-    discoveryTimer = window.setTimeout(
-        () => (discovered.value = list),
-        prefersReducedMotion() ? 300 : 1200,
+    pendingDiscovery = response.discovered;
+
+    if (prefersReducedMotion() || response.success.length === 0) {
+        revealDiscovery(prefersReducedMotion() ? 400 : 1600);
+
+        return;
+    }
+
+    const chars = response.success.reduce(
+        (sum, line) => sum + line.text.length,
+        0,
     );
+    revealDiscovery(Math.min(12000, 2500 + chars * 30));
 });
 
 watch(
@@ -435,23 +561,32 @@ watch(
     () => {
         showSteps.value = false;
         discovered.value = [];
+        pendingDiscovery = [];
+        window.clearTimeout(discoveryTimer);
         seenLines.value = 0;
+        diaryExpanded.value = false;
         hideSceneLine();
     },
 );
 
-onMounted(() => sqlClient.warmUp());
+onMounted(() => {
+    sqlClient.warmUp();
+    window.addEventListener('keydown', onPageKeydown);
+});
 onBeforeUnmount(() => {
+    window.removeEventListener('keydown', onPageKeydown);
     window.clearTimeout(discoveryTimer);
     window.clearTimeout(sceneLineTimer);
+    cancelAnimationFrame(fitFrame);
     dialogueObserver?.disconnect();
+    pageObserver?.disconnect();
 });
 </script>
 
 <template>
     <Head :title="level.title" />
 
-    <div class="lv">
+    <div class="lv" :class="{ 'lv--fit': fit }">
         <h1 class="rf-sr-only">
             {{ level.title }} ({{ level.chapter.title }}, {{ level.position }})
         </h1>
@@ -464,6 +599,16 @@ onBeforeUnmount(() => {
                 :idle-dragons="idleDragons"
             />
             <SceneBubble :line="sceneLine" @close="hideSceneLine" />
+            <!-- The level's opening line, as a storybook caption on the scene. -->
+            <Transition name="lv-caption">
+                <p
+                    v-if="level.intro && !lastRun"
+                    :key="`caption-${level.slug}`"
+                    class="lv__caption rf-hand"
+                >
+                    {{ level.intro }}
+                </p>
+            </Transition>
             <CriaderoNest
                 v-if="level.zone === 'criadero'"
                 :key="`nest-${level.slug}`"
@@ -478,6 +623,7 @@ onBeforeUnmount(() => {
             @animationend.self="editor?.remeasure()"
         >
             <NotebookSpread
+                dense
                 left-label="Diario"
                 :right-label="
                     level.type === 'debug'
@@ -486,97 +632,61 @@ onBeforeUnmount(() => {
                 "
             >
                 <template #left>
-                    <div class="lv__page">
-                        <template v-if="!compact">
-                            <p class="lv__eyebrow rf-hand">
-                                Diario de campo · {{ level.chapter.title }}
-                            </p>
-                            <p class="rf-narration lv__narration">
-                                {{ diaryIntro }}
-                            </p>
-                        </template>
-
-                        <FoldSection
-                            ref="diaryFold"
-                            :fold="compact"
-                            title="Conversación del diario"
-                            :summary="diaryTeaser"
-                            icon="manual"
-                            default-open
-                            :badge="
-                                unseenLines > 0
-                                    ? `${unseenLines} ${unseenLines === 1 ? 'nuevo' : 'nuevos'}`
-                                    : null
-                            "
-                            @toggle="onDiaryToggle"
-                        >
-                            <template #default="{ open }">
-                                <p
-                                    v-if="compact"
-                                    class="rf-narration lv__narration lv__narration--fold"
-                                >
-                                    {{ diaryIntro }}
-                                </p>
-                                <div
-                                    v-if="open"
-                                    ref="dialogueBox"
-                                    class="lv__dialogue"
-                                    tabindex="0"
-                                    role="region"
-                                    aria-label="Conversación del diario"
-                                    @scroll.passive="onDialogueScroll"
-                                >
-                                    <DialogueStack
-                                        ref="dialogue"
-                                        :key="`dialogue-${level.slug}`"
-                                        :lines="diaryLines"
-                                        :portrait-size="compact ? 48 : 60"
-                                        :settled="seenLines"
-                                        @line="onDialogueLine"
-                                        @done="onDialogueDone"
-                                        @appended="onDialogueAppended"
-                                    />
-                                </div>
-                            </template>
-                        </FoldSection>
-
-                        <LumoTip
-                            v-if="level.lesson"
-                            :slug="level.slug"
-                            :lesson="level.lesson"
-                            :replaces="tipReplaces"
-                            @try="tryExample"
-                        />
+                    <div class="lv__page lv__page--diary">
+                        <div class="lv__diary">
+                            <div
+                                ref="dialogueBox"
+                                class="lv__dialogue"
+                                :class="{ 'is-collapsed': diaryCollapsed }"
+                                tabindex="0"
+                                role="region"
+                                aria-label="Conversación del diario"
+                                @scroll.passive="onDialogueScroll"
+                            >
+                                <DialogueStack
+                                    ref="dialogue"
+                                    :key="`dialogue-${level.slug}`"
+                                    :lines="diaryLines"
+                                    :portrait-size="compact ? 44 : 50"
+                                    :settled="seenLines"
+                                    @line="onDialogueLine"
+                                    @done="onDialogueDone"
+                                    @appended="onDialogueAppended"
+                                />
+                            </div>
+                            <button
+                                v-if="compact && diaryLines.length > 1"
+                                type="button"
+                                class="lv__talk rf-hand"
+                                :aria-expanded="diaryExpanded"
+                                @click="diaryExpanded = !diaryExpanded"
+                            >
+                                {{
+                                    diaryExpanded
+                                        ? 'Ver solo lo último'
+                                        : `Ver conversación (${diaryLines.length})`
+                                }}
+                            </button>
+                        </div>
 
                         <TaskNote
                             :task="level.task"
                             :type="level.type"
-                            :stars="stars"
                             :new-columns="level.newColumns"
+                            @insert="insertIntoEditor"
                         />
 
-                        <FoldSection
-                            :fold="compact"
-                            title="Fichas del refugio"
-                            :summary="schemaSummary"
-                            icon="table"
-                            :badge="
-                                level.newColumns.length > 0
-                                    ? `${level.newColumns.length} ${level.newColumns.length === 1 ? 'columna nueva' : 'columnas nuevas'}`
-                                    : null
-                            "
-                        >
-                            <SchemaCards
-                                :tables="dataset.tables"
-                                :new-columns="level.newColumns"
-                                @insert="insertIntoEditor"
-                            />
-                        </FoldSection>
+                        <SchemaCards
+                            v-if="!compact"
+                            :tables="dataset.tables"
+                            :focus="focusTables"
+                            @insert="insertIntoEditor"
+                        />
                     </div>
                 </template>
 
                 <template #right>
-                    <div class="lv__page">
+                    <div ref="queryPage" class="lv__page lv__page--query">
                         <header class="lv__qhead">
                             <h2 class="lv__qtitle rf-hand">
                                 {{
@@ -585,15 +695,16 @@ onBeforeUnmount(() => {
                                         : 'Tu consulta'
                                 }}
                             </h2>
+                            <!-- One line in the header; it opens over the page. -->
+                            <LumoTip
+                                v-if="level.lesson"
+                                class="lv__tip"
+                                :slug="level.slug"
+                                :lesson="level.lesson"
+                                :replaces="tipReplaces"
+                                @try="tryExample"
+                            />
                             <div class="lv__qtools">
-                                <ChunkyButton
-                                    :href="manualUrl"
-                                    variant="paper"
-                                    size="sm"
-                                    icon="manual"
-                                >
-                                    Manual
-                                </ChunkyButton>
                                 <ChunkyButton
                                     variant="paper"
                                     size="sm"
@@ -615,7 +726,7 @@ onBeforeUnmount(() => {
                             :question="level.predict.question"
                             :locked="prediction"
                             :actual="lastRows"
-                            @lock="play.lockPrediction"
+                            @lock="lockPrediction"
                         />
 
                         <NotebookEditor
@@ -650,7 +761,10 @@ onBeforeUnmount(() => {
                             </ChunkyButton>
                         </div>
                         <p
-                            v-if="!touchOnly || needsPrediction"
+                            v-if="
+                                needsPrediction ||
+                                (!touchOnly && !(fit && lastRun))
+                            "
                             class="lv__shortcut rf-hand"
                         >
                             <span class="lv__keys">
@@ -661,6 +775,21 @@ onBeforeUnmount(() => {
                                 Primero fija tu predicción.
                             </template>
                         </p>
+                        <!-- Phone: the table cards fold right under the editor. -->
+                        <FoldSection
+                            v-if="compact"
+                            :fold="true"
+                            title="Fichas del refugio"
+                            :summary="schemaSummary"
+                            icon="table"
+                        >
+                            <SchemaCards
+                                :tables="dataset.tables"
+                                :focus="focusTables"
+                                bare
+                                @insert="insertIntoEditor"
+                            />
+                        </FoldSection>
                         <!-- Screen readers hear the progress; the eyes get the verdict. -->
                         <p class="rf-sr-only" role="status" aria-live="polite">
                             {{ status }}
@@ -675,6 +804,28 @@ onBeforeUnmount(() => {
                             @confirm="hints.reveal"
                             @cancel="hints.cancel"
                         />
+
+                        <div
+                            v-if="
+                                !feedback &&
+                                progress.status === 'solved' &&
+                                !busy
+                            "
+                            class="lv__solved"
+                        >
+                            <span class="rf-hand"
+                                >Este encargo ya está resuelto.</span
+                            >
+                            <ChunkyButton
+                                v-if="nextSlug"
+                                :href="levelUrl(nextSlug)"
+                                variant="paper"
+                                size="sm"
+                                icon-right="arrow-right"
+                            >
+                                Siguiente encargo
+                            </ChunkyButton>
+                        </div>
 
                         <p v-if="submitError" role="alert" class="lv__alert">
                             {{ submitError }}
@@ -710,9 +861,15 @@ onBeforeUnmount(() => {
                         </div>
 
                         <ResponseTable
-                            v-if="lastRun && showResponse"
-                            :result="lastRun.result"
-                            :run-key="lastRun.run"
+                            :result="
+                                lastRun && showResponse ? lastRun.result : null
+                            "
+                            :run-key="lastRun?.run ?? 0"
+                            :empty-text="
+                                lastRun
+                                    ? 'Esta vez no acudió nadie.'
+                                    : 'Llama a los dragones para ver quién responde.'
+                            "
                         >
                             <template #actions>
                                 <ChunkyButton
@@ -727,28 +884,6 @@ onBeforeUnmount(() => {
                                 </ChunkyButton>
                             </template>
                         </ResponseTable>
-
-                        <div
-                            v-if="
-                                !feedback &&
-                                progress.status === 'solved' &&
-                                !busy
-                            "
-                            class="lv__solved"
-                        >
-                            <span class="rf-hand"
-                                >Este encargo ya está resuelto.</span
-                            >
-                            <ChunkyButton
-                                v-if="nextSlug"
-                                :href="levelUrl(nextSlug)"
-                                variant="paper"
-                                size="sm"
-                                icon-right="arrow-right"
-                            >
-                                Siguiente encargo
-                            </ChunkyButton>
-                        </div>
                     </div>
                 </template>
             </NotebookSpread>
@@ -772,7 +907,7 @@ onBeforeUnmount(() => {
 .lv {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 0.9rem;
     width: 100%;
     max-width: 1320px;
     margin: 0 auto;
@@ -782,7 +917,8 @@ onBeforeUnmount(() => {
 .lv__scene {
     position: relative;
     isolation: isolate;
-    height: 250px;
+    /* Shorter than before: the notebook below fits a 860 px tall screen. */
+    height: 204px;
     margin: 0 -1rem;
     border-block: 3px solid var(--ink);
     overflow: hidden;
@@ -816,27 +952,95 @@ onBeforeUnmount(() => {
 .lv__page {
     display: flex;
     flex-direction: column;
-    gap: 1.1rem;
+    gap: 0.75rem;
     min-width: 0;
+    font-size: 0.9375rem;
 }
 
-.lv__eyebrow {
+/* Less air on the level's cards: they read at a glance. */
+.lv__page :deep(.pc--padded) {
+    padding: 0.7rem 0.85rem 0.75rem;
+}
+
+.lv__page :deep(.pc--padded.pc--taped) {
+    padding-top: 0.95rem;
+}
+
+.lv__page :deep(.pc__header) {
+    margin-bottom: 0.35rem;
+}
+
+/* The level's opening line: a storybook caption on the scene, until the
+   dragons are called. */
+.lv__caption {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    z-index: 6;
+    max-width: min(34rem, calc(100% - 24px));
+    padding: 0.1rem 0.8rem 0.2rem;
+    overflow: hidden;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: rgba(251, 244, 228, 0.92);
+    box-shadow: 0 3px 0 rgba(43, 37, 64, 0.55);
     font-size: 1.05rem;
-    color: var(--ink-soft);
+    line-height: 1.25;
+    color: var(--ink);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    transform: translateX(-50%) rotate(-0.8deg);
 }
 
-.lv__narration {
-    margin-top: -0.6rem;
+.lv-caption-enter-active,
+.lv-caption-leave-active {
+    transition: opacity 260ms ease-out;
+}
+
+.lv-caption-enter-from,
+.lv-caption-leave-to {
+    opacity: 0;
+}
+
+.lv__diary {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+/* Phone: only the newest bubble shows ("Ver conversación" opens the rest). */
+.lv__dialogue.is-collapsed {
+    max-height: none;
+    overflow: visible;
+    mask-image: none;
+}
+
+.lv__dialogue.is-collapsed :deep(.dialogue-stack__row:not(:last-child)) {
+    display: none;
+}
+
+/* One bubble at a time: a tap on it already completes or advances it. */
+.lv__dialogue.is-collapsed :deep(.dialogue-stack__skip) {
+    display: none;
+}
+
+.lv__talk {
+    align-self: flex-start;
+    padding: 0 0.4rem;
+    border-radius: 6px;
     font-size: 1rem;
-    line-height: 1.5;
+    color: var(--ink-soft);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
-.lv__narration--fold {
-    margin-top: 0;
-    font-size: 0.95rem;
+.lv__talk:focus-visible {
+    outline: 3px solid var(--hint);
 }
 
 .lv__qhead {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -844,8 +1048,22 @@ onBeforeUnmount(() => {
     gap: 0.5rem;
 }
 
+/* The tip's note floats under the whole header (full page width). */
+.lv__qhead .lv__tip {
+    flex: 1 1 7rem;
+    min-width: 0;
+    position: static;
+}
+
+@media (max-width: 560px) {
+    .lv__qhead .lv__tip {
+        order: 3;
+        flex-basis: 100%;
+    }
+}
+
 .lv__qtitle {
-    font-size: 1.9rem;
+    font-size: 1.6rem;
     line-height: 1;
     color: var(--ink);
 }
@@ -868,13 +1086,13 @@ onBeforeUnmount(() => {
 }
 
 .lv__shortcut {
-    margin-top: -0.5rem;
-    font-size: 1rem;
+    margin-top: -0.4rem;
+    font-size: 0.95rem;
     color: var(--ink-soft);
 }
 
 .lv__dialogue {
-    max-height: 340px;
+    max-height: 236px;
     margin: -0.25rem -0.5rem 0;
     /* Room for the bubbles' pop overshoot: never a horizontal scrollbar. */
     padding: 0.25rem 0.5rem 0.5rem;
@@ -956,19 +1174,110 @@ onBeforeUnmount(() => {
     font-size: 1.1rem;
 }
 
+/* Without the fitted layout (short windows, phones): after the first call
+   the scene stays on top while the result is read. */
+.lv__scene.is-docked {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: 150px;
+}
+
+.lv:not(.lv--fit) .lv__verdict {
+    scroll-margin-top: 166px;
+}
+
+/* ---------- fitted desktop: the level fills the window exactly ---------- */
+
+:global(.gl:has(.lv--fit)) {
+    height: 100dvh;
+}
+
+:global(.gl:has(.lv--fit) > .gl__main) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.lv--fit {
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 0.75rem;
+    padding-bottom: 0.75rem;
+}
+
+.lv--fit .lv__scene {
+    flex: none;
+}
+
+.lv--fit .lv__page {
+    gap: 0.6rem;
+}
+
+.lv--fit .lv__book {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.lv--fit .lv__book :deep(.nb) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.lv--fit .lv__book :deep(.nb__pages) {
+    flex: 1 1 auto;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+}
+
+/* Each page scrolls by itself (rarely needed): the window never does. */
+.lv--fit .lv__book :deep(.nb__page) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+
+/* The result table gets the room left under the verdict (set in fitTable). */
+.lv--fit .lv__page--query :deep(.rt__scroll) {
+    max-height: var(--rt-max, 26rem);
+}
+
+@media (min-width: 900px) and (max-height: 899px) {
+    .lv--fit .lv__scene {
+        height: 180px;
+    }
+
+    .lv--fit :deep(.ne .cm-editor) {
+        min-height: 5.4rem;
+    }
+}
+
 @media (max-width: 899px) {
     .lv {
-        gap: 1rem;
+        gap: 0.75rem;
         padding: 0.25rem 0.75rem 2rem;
     }
 
     .lv__scene {
-        height: 160px;
+        height: 150px;
         margin: 0 -0.75rem;
     }
 
+    .lv__page {
+        gap: 0.65rem;
+    }
+
+    /* Four ruled lines: the editor fits the first screen under the task. */
+    .lv :deep(.ne .cm-editor) {
+        min-height: 6rem;
+    }
+
     .lv__qtitle {
-        font-size: 1.6rem;
+        font-size: 1.4rem;
     }
 
     .lv__call {
@@ -977,19 +1286,20 @@ onBeforeUnmount(() => {
 
     /* Phone: a short window on the newest bubbles (scroll to reread). */
     .lv__dialogue {
-        max-height: 232px;
+        max-height: 216px;
     }
 
-    /* After the first call the scene stays on top while the result is read. */
     .lv__scene.is-docked {
-        position: sticky;
-        top: 0;
-        z-index: 40;
         height: 140px;
     }
 
-    .lv__verdict {
+    .lv:not(.lv--fit) .lv__verdict {
         scroll-margin-top: 156px;
+    }
+
+    .lv__caption {
+        top: 8px;
+        font-size: 0.98rem;
     }
 }
 

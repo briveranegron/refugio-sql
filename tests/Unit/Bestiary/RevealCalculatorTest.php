@@ -83,9 +83,11 @@ class RevealCalculatorTest extends TestCase
         return [
             'start' => [0, 'semilla', 60],
             'just below brote' => [59, 'semilla', 60],
-            'brote' => [60, 'brote', 150],
-            'farolillo' => [150, 'farolillo', 300],
-            'luz' => [300, 'luz', null],
+            'brote' => [60, 'brote', 170],
+            'just below farolillo' => [169, 'brote', 170],
+            'farolillo' => [170, 'farolillo', 400],
+            'end of chapter 2 is not the top' => [330, 'farolillo', 400],
+            'luz' => [400, 'luz', null],
             'way above' => [9999, 'luz', null],
         ];
     }

@@ -16,6 +16,7 @@
         },
         {
             "speaker": "penumbra",
+            "name": "Mora",
             "mood": "surprised",
             "text": "Soy Mora. ¡Ayer mi apodo estaba aquí, lo prometo! ¿Adónde se lo llevó la niebla?"
         }
@@ -45,6 +46,7 @@
         },
         {
             "speaker": "penumbra",
+            "name": "Mora",
             "mood": "happy",
             "text": "¡Gracias! Ahora protejamos los apodos que quedan, antes de que vuelva la niebla."
         }
