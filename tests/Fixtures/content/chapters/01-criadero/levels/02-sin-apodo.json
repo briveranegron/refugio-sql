@@ -6,6 +6,12 @@
     "concepts": ["is-null"],
     "dataset": "refugio",
     "character": "lumo",
+    "intro": "La niebla borró algunos apodos del libro.",
+    "lesson": {
+        "title": "Buscar huecos",
+        "text": "Un dato que falta es `NULL`. Para encontrarlo usa `IS NULL`.",
+        "example": "SELECT nombre, apodo FROM dragones WHERE apodo IS NOT NULL;"
+    },
     "briefing": [
         {
             "speaker": "lumo",

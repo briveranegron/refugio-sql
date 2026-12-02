@@ -137,6 +137,31 @@ Guía: `lumo` (polilla-farol con abdomen que brilla como un farolillo, alas suav
 }
 ```
 
+Campos opcionales de la v3 (se guardan en `levels.content`; `LevelProps.level` los expone como `intro`,
+`lesson` y `newColumns`, con `null` / `null` / `[]` si el nivel no los trae):
+
+```json
+{
+    "intro": "Hoy toca pesar a los recién nacidos.", // ≤ 12 palabras, una línea bajo «Diario de campo»
+    "lesson": {
+        // tarjeta «Truco de Lumo»: title ≤ 60, text ≤ 400 caracteres
+        "title": "Ponle nombre a una cuenta",
+        "text": "Con `AS` le das nombre a una columna calculada…",
+        "example": "SELECT nombre, edad_meses / 12.0 AS edad_anios FROM dragones;"
+    },
+    "newColumns": [
+        // columnas que el jugador crea con AS (no están en las fichas)
+        { "name": "peso_g", "from": "peso_kg × 1000", "how": "AS" } // name ^[a-z_][a-z0-9_]*$, from ≤ 80, how ≤ 24
+    ]
+}
+```
+
+- `lesson.example` **nunca** es la solución ni una consulta de `tests.accept` (comparadas normalizadas);
+  `levels:verify` comprueba que corre en el visible y devuelve filas. Enviar el ejemplo tal cual no cuenta como
+  intento fallido para las estrellas (se guarda igual).
+- Cada `newColumns[].name` debe salir entre las columnas del resultado de la solución en el visible (error);
+  si ya existe en alguna tabla, `levels:sync` avisa.
+
 Moods: `idle`, `happy`, `worried`, `thinking`, `surprised`. Texto: `` `código` `` entre backticks.
 Un nivel nunca exige un concepto no presentado antes (en un nivel previo o en su propio briefing/pistas).
 

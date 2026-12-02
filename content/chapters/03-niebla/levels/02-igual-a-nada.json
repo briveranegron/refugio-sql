@@ -7,25 +7,32 @@
     "dataset": "refugio",
     "character": "lumo",
     "reveals": [],
+    "intro": "Lumo quiere copiar en un papel los apodos que sobrevivieron.",
     "briefing": [
         {
             "speaker": "lumo",
             "mood": "worried",
-            "text": "Quería copiar en un papel los apodos que todavía se leen, antes de que la niebla se los lleve. Escribí esta consulta…"
+            "text": "Escribí una consulta para copiarlos, pero sale vacía. ¡Ni una fila, y tampoco da error!"
         },
         {
             "speaker": "lumo",
             "mood": "surprised",
-            "text": "…¡y no devuelve ni una fila! No da error: simplemente sale vacía. ¿Se habrá tragado la niebla el libro entero?"
+            "text": "¿Se habrá tragado la niebla el libro entero… o el problema está en mi consulta?"
         }
     ],
-    "task": "La consulta del editor debería mostrar `nombre` y `apodo` de los dragones que sí tienen apodo, pero no devuelve ninguna fila. Arréglala.",
+    "task": "Arregla la consulta del editor: debe mostrar `nombre` y `apodo` de los dragones cuyo `apodo` no es NULL.",
+    "lesson": {
+        "title": "Distinto de NULL",
+        "text": "`!= NULL` nunca es verdadero: NULL significa «no se sabe» y no se puede comparar. Para quedarte con las filas que sí tienen el dato, usa `IS NOT NULL`.",
+        "example": "SELECT nombre, nido FROM dragones WHERE apodo IS NOT NULL;"
+    },
+    "newColumns": [],
     "starterSql": "SELECT nombre, apodo FROM dragones WHERE apodo != NULL;",
     "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
     "solution": "SELECT nombre, apodo FROM dragones WHERE apodo IS NOT NULL;",
     "hints": [
-        "El libro está bien: el problema es la comparación con `NULL`.",
-        "`apodo != NULL` no es verdadero para ninguna fila, igual que `apodo = NULL`. Para quedarte con las filas que sí tienen apodo, usa `IS NOT NULL`.",
+        "El libro está bien. Lo que falla es la comparación con `NULL`.",
+        "`!= NULL` nunca se cumple, igual que `= NULL`. Cámbialo por `IS NOT NULL`.",
         "SELECT nombre, apodo FROM dragones WHERE apodo ___ ___ ___;"
     ],
     "visualize": ["from", "where", "select"],
@@ -34,12 +41,12 @@
         {
             "speaker": "lumo",
             "mood": "happy",
-            "text": "¡Uf, menos mal! Trece apodos a salvo en el papel: Brasita, Picante, Burbuja, Brotecito… y hasta Ronquidos, el de Grava."
+            "text": "¡Uf, menos mal! Trece apodos a salvo en el papel: Brasita, Picante, Burbuja, Brotecito…"
         },
         {
-            "speaker": "lumo",
-            "mood": "thinking",
-            "text": "Recuerda: con NULL, ni `=` ni `!=`. Siempre `IS NULL` o `IS NOT NULL`."
+            "speaker": "geodo",
+            "mood": "happy",
+            "text": "¡Y Ronquidos también! Soy Grava. Así me dicen en la cueva… no sé por qué."
         }
     ],
     "tests": {
@@ -56,6 +63,10 @@
             {
                 "sql": "SELECT nombre, apodo FROM dragones;",
                 "expect": "extra_rows"
+            },
+            {
+                "sql": "SELECT nombre, apodo FROM dragones WHERE apodo != '';",
+                "expect": "hidden_data"
             },
             {
                 "sql": "SELECT nombre, apodo FROM dragones WHERE id IN (1, 2, 4, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17);",

@@ -19,8 +19,16 @@ export type Rig = {
     wingL: Element | null;
     wingR: Element | null;
     tail: Element | null;
+    /** Wrapper around `.c-tail` for follow-through (the wag stays on the tail). */
+    tailFollow: SVGGElement | null;
+    /** The tail's tip decoration (flame, fin, star…): its own idle wag. */
+    tailTip: SVGGElement | null;
+    /** Wrapper around tailTip for follow-through, one link after tailFollow. */
+    tailTipFollow: SVGGElement | null;
     eyes: Element[];
     pupils: Element[];
+    /** Wrapper around each `.c-pupil`: follows the pointer (states own the pupil). */
+    gaze: SVGGElement[];
     lids: Element[];
     mouths: Record<Mouth, Element[]>;
     accentParts: AccentPart[];
@@ -43,6 +51,41 @@ function bbox(el: SVGGraphicsElement): Box {
         // Not rendered (display: none): treat as a point, which merges into one part.
         return { x: 0, y: 0, width: 0, height: 0 };
     }
+}
+
+/** Box in the parent's coordinates (getBBox ignores the element's own transform). */
+function bboxInParent(el: SVGGraphicsElement): Box {
+    const box = bbox(el);
+    let matrix: DOMMatrix | null = null;
+
+    try {
+        matrix = el.transform?.baseVal?.consolidate()?.matrix ?? null;
+    } catch {
+        matrix = null;
+    }
+
+    if (!matrix) {
+        return box;
+    }
+
+    const m = matrix;
+    const corners = [
+        [box.x, box.y],
+        [box.x + box.width, box.y],
+        [box.x, box.y + box.height],
+        [box.x + box.width, box.y + box.height],
+    ].map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]);
+    const xs = corners.map(([x]) => x);
+    const ys = corners.map(([, y]) => y);
+    const minX = Math.min(...xs);
+    const minY = Math.min(...ys);
+
+    return {
+        x: minX,
+        y: minY,
+        width: Math.max(...xs) - minX,
+        height: Math.max(...ys) - minY,
+    };
 }
 
 function centerInside(a: Box, b: Box): boolean {
@@ -125,6 +168,45 @@ function area(box: Box): number {
 }
 
 /**
+ * Wraps the tail's far-end decorations (the trailing run of children whose
+ * centre lies in the outer third of the tail: flame, fin, star…) so they can
+ * swing on their own, one link further down the chain. Only a trailing run is
+ * taken, so the drawing order never changes.
+ */
+function splitTailTip(tail: Element): SVGGElement | null {
+    const children = Array.from(tail.children).filter(
+        (child): child is SVGGraphicsElement =>
+            child instanceof SVGGraphicsElement,
+    );
+
+    if (children.length < 2) {
+        return null;
+    }
+
+    const whole = bbox(tail as SVGGraphicsElement);
+
+    if (whole.width <= 0) {
+        return null;
+    }
+
+    const edge = whole.x + whole.width * 0.62;
+    const tip: SVGGraphicsElement[] = [];
+
+    // From the last child backwards, never the first one (the tail itself).
+    for (let i = children.length - 1; i >= 1; i--) {
+        const box = bboxInParent(children[i]);
+
+        if (box.width <= 0 || box.x + box.width / 2 <= edge) {
+            break;
+        }
+
+        tip.unshift(children[i]);
+    }
+
+    return tip.length > 0 && tip.length < children.length ? wrap(tip) : null;
+}
+
+/**
  * Builds the rig. The SVG must already be in the document (pieces are measured).
  * `wholeAccent` keeps c-accent as a single piece.
  */
@@ -161,6 +243,14 @@ export function buildRig(svg: SVGSVGElement, wholeAccent = false): Rig {
         pose.appendChild(accent);
     }
 
+    const accentParts = splitAccent(accent, wholeAccent);
+    const tail = svg.querySelector('.c-tail');
+    const tailTip = tail ? splitTailTip(tail) : null;
+    const tailTipFollow = tailTip ? wrap([tailTip]) : null;
+    const tailFollow = tail ? wrap([tail]) : null;
+    const pupils = all(svg, '.c-pupil');
+    const gaze = pupils.map((pupil) => wrap([pupil]));
+
     return {
         svg,
         pose,
@@ -168,15 +258,19 @@ export function buildRig(svg: SVGSVGElement, wholeAccent = false): Rig {
         shadow,
         wingL: svg.querySelector('.c-wing-l'),
         wingR: svg.querySelector('.c-wing-r'),
-        tail: svg.querySelector('.c-tail'),
+        tail,
+        tailFollow,
+        tailTip,
+        tailTipFollow,
         eyes: all(svg, '.c-eye'),
-        pupils: all(svg, '.c-pupil'),
+        pupils,
+        gaze,
         lids: all(svg, '.c-lid'),
         mouths: {
             neutral: all(svg, '.c-mouth-neutral'),
             happy: all(svg, '.c-mouth-happy'),
             sad: all(svg, '.c-mouth-sad'),
         },
-        accentParts: splitAccent(accent, wholeAccent),
+        accentParts,
     };
 }

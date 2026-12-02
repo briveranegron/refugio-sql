@@ -7,6 +7,7 @@
     "dataset": "refugio",
     "character": "marejo",
     "reveals": ["escarcha"],
+    "intro": "Algo salpica de noche en la laguna, y el agua amanece fresquita.",
     "briefing": [
         {
             "speaker": "lumo",
@@ -14,24 +15,24 @@
             "text": "¡Empieza la ronda por los nidos! Primera parada: la laguna. Bígaro quiere saber quién duerme en el agua con él."
         },
         {
-            "speaker": "lumo",
-            "mood": "thinking",
-            "text": "Para quedarte solo con algunas filas se usa `WHERE` seguido de una condición. Los textos van entre comillas simples y se escriben igual que en el libro, en minúsculas: `WHERE especie = 'geodo'`."
-        },
-        {
             "speaker": "marejo",
-            "name": "Bígaro",
             "mood": "idle",
-            "text": "Blub, blub. ¿Quién me salpica cuando duermo?"
+            "text": "Blub, blub. Soy Bígaro. ¿Quién me salpica cuando duermo?"
         }
     ],
-    "task": "Muestra el `nombre` y la `especie` de los dragones cuyo `nido` es `laguna`.",
+    "lesson": {
+        "title": "Filtrar con WHERE",
+        "text": "`WHERE` va después de `FROM` y deja solo las filas que cumplen la condición. Los textos van entre comillas simples, tal cual están en el libro: `'geodo'`, no `'Geodo'`.",
+        "example": "SELECT nombre, nido FROM dragones WHERE especie = 'geodo';"
+    },
+    "newColumns": [],
+    "task": "Muestra el `nombre` y la `especie` de los dragones cuyo `nido` es `'laguna'`.",
     "starterSql": "",
     "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
     "solution": "SELECT nombre, especie FROM dragones WHERE nido = 'laguna';",
     "hints": [
-        "El dato que te interesa está en la columna `nido`. Solo quieres las filas donde vale `laguna`.",
-        "Escribe la condición con `WHERE` después de `FROM dragones`. El texto `laguna` va entre comillas simples y en minúsculas, tal como está en el libro.",
+        "Te interesa la columna `nido`: solo quieres las filas donde vale laguna.",
+        "Después de `FROM dragones` escribe `WHERE nido = ...` con el texto laguna entre comillas simples y en minúsculas.",
         "SELECT nombre, especie FROM dragones WHERE ___ = '___';"
     ],
     "visualize": ["from", "where", "select"],
@@ -43,20 +44,20 @@
     "success": [
         {
             "speaker": "marejo",
-            "name": "Bígaro",
             "mood": "happy",
-            "text": "¡Ondina, Copo y Sorbete! Con dos crías de escarcha en la laguna, ya entiendo por qué el agua amanece tan fresquita."
+            "text": "¡Ondina, Copo y Sorbete! Dos crías de escarcha en la laguna: ¡con razón el agua está tan fría!"
         },
         {
             "speaker": "lumo",
             "mood": "happy",
-            "text": "Cuatro dragones en la laguna, contando a Bígaro. Con `WHERE`, el libro te enseña solo lo que buscas."
+            "text": "Cuatro dragones en la laguna, contando a Bígaro. `WHERE` te muestra solo lo que buscas."
         }
     ],
     "tests": {
         "accept": [
             "select nombre, especie from dragones where nido = 'laguna'",
-            "SELECT d.nombre, d.especie FROM dragones AS d WHERE 'laguna' = d.nido;"
+            "SELECT d.nombre, d.especie FROM dragones AS d WHERE 'laguna' = d.nido;",
+            "SELECT especie, nombre FROM dragones WHERE nido = 'laguna';"
         ],
         "reject": [
             {
@@ -70,6 +71,10 @@
             {
                 "sql": "SELECT nombre, especie FROM dragones;",
                 "expect": "extra_rows"
+            },
+            {
+                "sql": "SELECT * FROM dragones WHERE nido = 'laguna';",
+                "expect": "columns"
             },
             {
                 "sql": "SELECT nombre, especie FROM dragones WHERE nombre IN ('Ondina', 'Bígaro', 'Copo', 'Sorbete');",

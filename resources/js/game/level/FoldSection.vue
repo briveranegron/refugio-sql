@@ -96,8 +96,9 @@ defineExpose({ open });
 
 .fs__title {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.15rem 0.4rem;
     font-family: var(--font-title);
     font-weight: 600;
     font-size: 1.05rem;
@@ -105,7 +106,9 @@ defineExpose({ open });
 }
 
 .fs__badge {
+    flex: none;
     padding: 0 0.45rem;
+    white-space: nowrap;
     border: 2px solid var(--ink);
     border-radius: 999px;
     background: var(--lantern);

@@ -1,13 +1,17 @@
 <script setup lang="ts">
 // "Fichas del refugio": one index card per table. Table name on a paper tag,
 // columns with dot leaders and their type in Spanish. Clicking a name writes
-// it in the editor.
-import type { TableInfo } from '../types';
+// it in the editor. Columns the task asks to create (newColumns) are in no
+// table: they get their own dashed cards, and a click writes `AS name`.
+import type { NewColumn, TableInfo } from '../types';
 import GameIcon from '../ui/GameIcon.vue';
 import PaperCard from '../ui/PaperCard.vue';
+import { newColumnHow } from './lessonText';
 import { columnKind } from './levelText';
 
-defineProps<{ tables: TableInfo[] }>();
+withDefaults(defineProps<{ tables: TableInfo[]; newColumns?: NewColumn[] }>(), {
+    newColumns: () => [],
+});
 const emit = defineEmits<{ insert: [text: string] }>();
 </script>
 
@@ -61,6 +65,33 @@ const emit = defineEmits<{ insert: [text: string] }>();
                 </ul>
             </article>
         </div>
+
+        <section
+            v-if="newColumns.length > 0"
+            class="sc__new"
+            aria-labelledby="schema-new-title"
+        >
+            <h3 id="schema-new-title" class="sc__new-title">
+                <GameIcon name="sparkle" :size="20" />
+                Columnas nuevas de este encargo
+            </h3>
+            <ul class="sc__new-list">
+                <li v-for="column in newColumns" :key="column.name">
+                    <button
+                        type="button"
+                        class="sc__new-card"
+                        :aria-label="`Escribir AS ${column.name} en el editor. ${column.name} es igual a ${column.from}; ${newColumnHow(column)}.`"
+                        @click="emit('insert', `AS ${column.name}`)"
+                    >
+                        <span class="sc__new-name">{{ column.name }}</span>
+                        <span class="sc__new-from">= {{ column.from }}</span>
+                        <span class="sc__new-how rf-hand">{{
+                            newColumnHow(column)
+                        }}</span>
+                    </button>
+                </li>
+            </ul>
+        </section>
     </PaperCard>
 </template>
 
@@ -171,10 +202,85 @@ const emit = defineEmits<{ insert: [text: string] }>();
     white-space: nowrap;
 }
 
+.sc__new {
+    margin-top: 1.1rem;
+    padding-top: 0.75rem;
+    border-top: 2px dashed rgba(43, 37, 64, 0.18);
+}
+
+.sc__new-title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.55rem;
+    font-family: var(--font-title);
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.2;
+}
+
+.sc__new-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 0.75rem;
+}
+
+/* Not a real column yet: a dashed, empty slot the player fills with AS. */
+.sc__new-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    width: 100%;
+    padding: 0.5rem 0.75rem 0.55rem;
+    border: 2.5px dashed var(--lantern-deep);
+    border-radius: 10px;
+    background: rgba(255, 241, 204, 0.75);
+    text-align: left;
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform 90ms ease-out;
+}
+
+.sc__new-card:hover {
+    transform: translateY(-1px) rotate(-0.4deg);
+    background: rgba(255, 230, 170, 0.85);
+}
+
+.sc__new-card:active {
+    transform: translateY(1px);
+}
+
+.sc__new-card:focus-visible {
+    outline: 3px solid var(--hint);
+    outline-offset: 2px;
+}
+
+.sc__new-name {
+    font-family: var(--font-code);
+    font-size: 0.92rem;
+    font-weight: 700;
+}
+
+.sc__new-from {
+    font-family: var(--font-code);
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+}
+
+.sc__new-how {
+    font-size: 0.98rem;
+    color: var(--moss-dark);
+}
+
 @media (prefers-reduced-motion: reduce) {
     .sc__tag,
     .sc__tag:hover,
-    .sc__tag:active {
+    .sc__tag:active,
+    .sc__new-card,
+    .sc__new-card:hover,
+    .sc__new-card:active {
         transition: none;
         transform: none;
     }

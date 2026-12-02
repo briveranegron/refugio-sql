@@ -15,7 +15,9 @@ import CriaderoNest from '@/game/level/CriaderoNest.vue';
 import DiscoveryPopup from '@/game/level/DiscoveryPopup.vue';
 import FoldSection from '@/game/level/FoldSection.vue';
 import HintNotes from '@/game/level/HintNotes.vue';
-import { levelNarration } from '@/game/level/levelText';
+import { isLessonExample } from '@/game/level/lessonText';
+import { BRIEFING_MAX_LINES, levelNarration } from '@/game/level/levelText';
+import LumoTip from '@/game/level/LumoTip.vue';
 import NotebookEditor from '@/game/level/NotebookEditor.vue';
 import PredictCard from '@/game/level/PredictCard.vue';
 import ResponseTable from '@/game/level/ResponseTable.vue';
@@ -31,6 +33,7 @@ import LiveScene from '@/game/stage/LiveScene.vue';
 import SceneBubble from '@/game/stage/SceneBubble.vue';
 import type { DialogueLine, LevelProps, SpeciesCard } from '@/game/types';
 import ChunkyButton from '@/game/ui/ChunkyButton.vue';
+import GameIcon from '@/game/ui/GameIcon.vue';
 import { setGameChrome } from '@/game/ui/gameChrome';
 import { prefersReducedMotion } from '@/game/ui/motion';
 import NotebookSpread from '@/game/ui/NotebookSpread.vue';
@@ -58,6 +61,7 @@ const {
     phase,
     busy,
     feedback,
+    practice,
     submitError,
     prediction,
     needsPrediction,
@@ -139,11 +143,26 @@ const nestEggs = computed(() => {
 
 // ---------- the diary ----------
 
+/** The diary's opening line: the level's own intro, or a short default. */
+const diaryIntro = computed(
+    () => props.level.intro ?? levelNarration[props.level.type],
+);
+
+/** At most two briefing bubbles: the diary is not a wall of text. */
+const briefing = computed(() =>
+    props.level.briefing.slice(0, BRIEFING_MAX_LINES),
+);
+
 /** Briefing, then the success lines appended when the level is solved. */
-const diaryLines = computed(() => [
-    ...props.level.briefing,
-    ...successLines.value,
-]);
+const diaryLines = computed(() => [...briefing.value, ...successLines.value]);
+
+/** Teaser of the folded table cards (phone). */
+const schemaSummary = computed(() => {
+    const tables = props.dataset.tables;
+    const names = tables.map((t) => t.name).join(', ');
+
+    return `${tables.length} ${tables.length === 1 ? 'tabla' : 'tablas'}: ${names}`;
+});
 
 /** Lines received while the folded diary was closed (phone). */
 const unseenLines = ref(0);
@@ -155,7 +174,7 @@ const dialogue = ref<InstanceType<typeof DialogueStack> | null>(null);
 const seenLines = ref(0);
 
 const diaryTeaser = computed(() => {
-    const first = props.level.briefing[0];
+    const first = briefing.value[0];
 
     if (!first) {
         return '';
@@ -284,6 +303,10 @@ function showSceneLine(line: DialogueLine | null): void {
 
 // ---------- the query page ----------
 
+/** After trying Lumo's example: no red verdict, a nudge back to the task. */
+const PRACTICE_TEXT =
+    'Así responde mi ejemplo. Ahora cámbialo para que haga lo que pide tu encargo.';
+
 /** Next level, only once this one is solved (a locked level bounces back). */
 const nextSlug = computed(() =>
     solved.value ? (feedback.value?.next ?? props.nav.next) : null,
@@ -333,6 +356,27 @@ function insertIntoEditor(text: string): void {
     editor.value?.insert(text);
 }
 
+// ---------- Truco de Lumo ----------
+
+/** Copying the example would replace other work (Ctrl + Z brings it back). */
+const tipReplaces = computed(
+    () =>
+        sql.value.trim() !== '' &&
+        !isLessonExample(sql.value, props.level.lesson),
+);
+
+/** "Probar en el editor": the example replaces the editor's text. */
+function tryExample(example: string): void {
+    finishIntro();
+    sql.value = example;
+    // Phone: the editor is further down the page (CodeMirror focuses
+    // without scrolling), so bring it on screen first.
+    void nextTick(() => {
+        editor.value?.reveal(smoothScroll());
+        editor.value?.focus();
+    });
+}
+
 function askHint(): void {
     hints.ask(solved.value);
 }
@@ -354,11 +398,13 @@ watch(feedback, async (response) => {
         showSceneLine(
             response.correct
                 ? (response.success.at(-1) ?? null)
-                : {
-                      speaker: 'lumo',
-                      mood: 'worried',
-                      text: response.message,
-                  },
+                : practice.value
+                  ? { speaker: 'lumo', mood: 'happy', text: PRACTICE_TEXT }
+                  : {
+                        speaker: 'lumo',
+                        mood: 'worried',
+                        text: response.message,
+                    },
         );
     }
 
@@ -446,7 +492,7 @@ onBeforeUnmount(() => {
                                 Diario de campo · {{ level.chapter.title }}
                             </p>
                             <p class="rf-narration lv__narration">
-                                {{ levelNarration[level.type] }}
+                                {{ diaryIntro }}
                             </p>
                         </template>
 
@@ -469,7 +515,7 @@ onBeforeUnmount(() => {
                                     v-if="compact"
                                     class="rf-narration lv__narration lv__narration--fold"
                                 >
-                                    {{ levelNarration[level.type] }}
+                                    {{ diaryIntro }}
                                 </p>
                                 <div
                                     v-if="open"
@@ -494,20 +540,35 @@ onBeforeUnmount(() => {
                             </template>
                         </FoldSection>
 
+                        <LumoTip
+                            v-if="level.lesson"
+                            :slug="level.slug"
+                            :lesson="level.lesson"
+                            :replaces="tipReplaces"
+                            @try="tryExample"
+                        />
+
                         <TaskNote
                             :task="level.task"
                             :type="level.type"
                             :stars="stars"
+                            :new-columns="level.newColumns"
                         />
 
                         <FoldSection
                             :fold="compact"
                             title="Fichas del refugio"
-                            :summary="`${dataset.tables.length} ${dataset.tables.length === 1 ? 'tabla' : 'tablas'}: ${dataset.tables.map((t) => t.name).join(', ')}`"
+                            :summary="schemaSummary"
                             icon="table"
+                            :badge="
+                                level.newColumns.length > 0
+                                    ? `${level.newColumns.length} ${level.newColumns.length === 1 ? 'columna nueva' : 'columnas nuevas'}`
+                                    : null
+                            "
                         >
                             <SchemaCards
                                 :tables="dataset.tables"
+                                :new-columns="level.newColumns"
                                 @insert="insertIntoEditor"
                             />
                         </FoldSection>
@@ -624,7 +685,24 @@ onBeforeUnmount(() => {
                             ref="verdictEl"
                             class="lv__verdict"
                         >
+                            <p
+                                v-if="practice"
+                                :key="`practice-${lastRun?.run ?? 0}`"
+                                class="lv__practice"
+                            >
+                                <GameIcon name="hint" :size="26" />
+                                <span>
+                                    <strong class="lv__practice-title"
+                                        >Este es el ejemplo de Lumo.</strong
+                                    >
+                                    <span class="rf-hand lv__practice-text">
+                                        {{ PRACTICE_TEXT }} Probarlo no gasta
+                                        intentos.
+                                    </span>
+                                </span>
+                            </p>
                             <VerdictCard
+                                v-else
                                 :key="`verdict-${lastRun?.run ?? 0}`"
                                 :response="feedback"
                                 :next="nextSlug"
@@ -818,6 +896,42 @@ onBeforeUnmount(() => {
     scroll-margin: 1rem 0 1.25rem;
 }
 
+.lv__practice {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.7rem 0.9rem;
+    border: 2.5px dashed var(--hint);
+    border-radius: 12px;
+    background: var(--hint-bg);
+    animation: lv-practice-in 260ms ease-out both;
+}
+
+.lv__practice-title {
+    display: block;
+    font-family: var(--font-title);
+    font-weight: 600;
+    font-size: 1.05rem;
+    line-height: 1.25;
+}
+
+.lv__practice-text {
+    font-size: 1.05rem;
+    line-height: 1.35;
+    color: var(--ink-soft);
+}
+
+@keyframes lv-practice-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
 .lv__alert {
     padding: 0.7rem 0.9rem;
     border: 2.5px solid var(--bad);
@@ -897,7 +1011,8 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .lv__book {
+    .lv__book,
+    .lv__practice {
         animation-name: lv-fade;
         animation-duration: 250ms;
     }

@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/vue3';
 import { refDebounced } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
+import { play } from '../audio/sfx';
 import { gameBus } from '../events';
 import { sqlClient } from '../sql/client';
 import type {
@@ -13,6 +14,7 @@ import { errorText, postJson } from '../ui/http';
 import { currentPlayer } from '../ui/playerStore';
 import { submitUrl } from '../ui/urls';
 import { clearDraft, loadDraft, saveDraft } from './draftStorage';
+import { isLessonExample } from './lessonText';
 import { describeRun } from './levelText';
 
 export type LastRun = { sql: string; result: RunResult; run: number };
@@ -41,6 +43,12 @@ export function useLevelPlay(props: LevelProps) {
     const status = ref('');
     /** Success lines received in this visit (appended to the diary). */
     const successLines = ref<SubmitResponse['success']>([]);
+    /**
+     * The last call ran Lumo's example ("Probar en el editor") and it is not
+     * the answer: practice, shown without a red verdict (and the server does
+     * not count it as a failed attempt).
+     */
+    const practice = ref(false);
 
     let generation = 0;
     let runs = 0;
@@ -62,6 +70,7 @@ export function useLevelPlay(props: LevelProps) {
         lastRun.value = null;
         phase.value = 'idle';
         feedback.value = null;
+        practice.value = false;
         submitError.value = null;
         successLines.value = [];
         // The server keeps the first prediction for good: show it locked.
@@ -112,6 +121,7 @@ export function useLevelPlay(props: LevelProps) {
         phase.value = 'running';
         submitError.value = null;
         feedback.value = null;
+        practice.value = false;
         status.value = 'Llamando a los dragones…';
         gameBus.emit('query:running', { sql: query });
 
@@ -175,13 +185,32 @@ export function useLevelPlay(props: LevelProps) {
         }
 
         const response = outcome.response;
+        practice.value =
+            !response.correct && isLessonExample(query, props.level.lesson);
         feedback.value = response;
         stars.value = Math.max(stars.value, response.stars);
+        const previousRank =
+            currentPlayer.value?.rank.key ?? props.player.rank.key;
+
+        if (response.correct && response.player.rank.key !== previousRank) {
+            // A new keeper rank: a short fanfare over the scene's chime.
+            play('fanfare', { volume: 0.9 });
+        }
+
         currentPlayer.value = response.player;
         syncPageProps(response, body.predicted ?? null);
 
         if (response.correct && response.success.length > 0) {
             successLines.value = response.success;
+        }
+
+        if (practice.value) {
+            // No "wrong answer" reaction for a tried example.
+            gameBus.emit('dialogue:end');
+            status.value =
+                'Así responde el ejemplo de Lumo. Ahora adáptalo a tu encargo.';
+
+            return;
         }
 
         gameBus.emit('attempt:result', response);
@@ -217,6 +246,7 @@ export function useLevelPlay(props: LevelProps) {
         phase,
         busy,
         feedback,
+        practice,
         submitError,
         prediction,
         needsPrediction,

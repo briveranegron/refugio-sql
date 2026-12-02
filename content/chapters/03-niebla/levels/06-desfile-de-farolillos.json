@@ -7,25 +7,32 @@
     "dataset": "refugio",
     "character": "vilano",
     "reveals": [],
+    "intro": "Esta noche, el refugio prepara un desfile de farolillos.",
     "briefing": [
         {
             "speaker": "lumo",
             "mood": "thinking",
-            "text": "Para echar el último banco de niebla haremos un desfile de farolillos. Yo iré delante, y conmigo las tres crías con más salud: son las que más brillan."
+            "text": "La niebla le teme a la luz. Iré adelante con las tres crías más sanas: ¡son las que más brillan!"
         },
         {
-            "speaker": "lumo",
-            "mood": "idle",
-            "text": "`LIMIT` corta el resultado: `LIMIT 5` deja solo las 5 primeras filas. Si antes ordenas con `ORDER BY`, consigues un «top»: las más altas, las más jóvenes, las más pesadas…"
+            "speaker": "vilano",
+            "mood": "surprised",
+            "text": "Soy Cometa, la más pequeña. ¡Todas queremos ir, pero solo caben tres! ¿Me tocará?"
         }
     ],
-    "task": "Muestra `nombre` y `salud` de los 3 dragones con más salud, ordenados de mayor a menor salud.",
+    "lesson": {
+        "title": "Un top con LIMIT",
+        "text": "`LIMIT n` deja solo las primeras n filas y va al final. Ordena antes con `ORDER BY`: sin orden, «las primeras» son cualquiera.",
+        "example": "SELECT nombre, edad_meses FROM dragones ORDER BY edad_meses DESC LIMIT 2;"
+    },
+    "newColumns": [],
+    "task": "Muestra `nombre` y `salud` de los 3 dragones con más salud, ordenados de mayor a menor `salud`.",
     "starterSql": "",
     "check": { "mode": "result", "orderMatters": true, "columns": "by_name" },
     "solution": "SELECT nombre, salud FROM dragones ORDER BY salud DESC LIMIT 3;",
     "hints": [
-        "Primero ordena para que los de más salud queden arriba, y después quédate solo con los primeros.",
-        "`ORDER BY salud DESC` pone arriba a los más sanos. `LIMIT` va siempre al final de la consulta.",
+        "Primero ordena para que los más sanos queden arriba; después quédate solo con los primeros.",
+        "Usa `ORDER BY salud DESC` y, al final de la consulta, `LIMIT` con el número de crías del desfile.",
         "SELECT nombre, salud FROM dragones ORDER BY salud ___ LIMIT ___;"
     ],
     "visualize": ["from", "select", "order", "limit"],
@@ -33,19 +40,13 @@
     "success": [
         {
             "speaker": "vilano",
-            "name": "Cometa",
             "mood": "happy",
-            "text": "¡Soy Cometa! ¡Con solo 2 meses y ya desfilo con farolillo!"
+            "text": "¡Me tocó! Con solo 2 meses y ya desfilo con farolillo."
         },
         {
             "speaker": "lumo",
             "mood": "happy",
-            "text": "Grava, Cometa y Ondina encienden sus farolillos y el desfile avanza por el camino. La niebla retrocede, retrocede… ¡y se va valle abajo!"
-        },
-        {
-            "speaker": "lumo",
-            "mood": "happy",
-            "text": "El libro vuelve a leerse con claridad y las crías duermen tranquilas. Lo has conseguido: el refugio del Valle Bruma tiene una gran persona cuidadora."
+            "text": "Grava, Cometa y Ondina encienden sus farolillos y la niebla huye. ¡Gracias por cuidar tan bien el refugio!"
         }
     ],
     "tests": {
@@ -66,6 +67,18 @@
             {
                 "sql": "SELECT nombre, salud FROM dragones ORDER BY salud ASC LIMIT 3;",
                 "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, salud FROM dragones LIMIT 3;",
+                "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, salud FROM dragones WHERE salud >= 91 ORDER BY salud;",
+                "expect": "order"
+            },
+            {
+                "sql": "SELECT nombre, salud FROM dragones WHERE salud >= 91 ORDER BY salud DESC;",
+                "expect": "hidden_data"
             },
             {
                 "sql": "SELECT nombre, salud FROM dragones WHERE nombre IN ('Grava', 'Cometa', 'Ondina') ORDER BY salud DESC;",

@@ -80,6 +80,10 @@ class PlayProps
                 ],
                 'position' => $level->position,
                 'zone' => $level->chapter->zone,
+                // Optional content (levels synced before these fields existed have none).
+                'intro' => $content['intro'] ?? null,
+                'lesson' => $content['lesson'] ?? null,
+                'newColumns' => $content['newColumns'] ?? [],
             ],
             'dataset' => [
                 'setupSql' => $dataset->setup_sql,

@@ -7,36 +7,32 @@
     "dataset": "refugio",
     "character": "penumbra",
     "reveals": ["penumbra"],
+    "intro": "Durante la noche, la niebla cruzó el libro del refugio.",
     "briefing": [
         {
             "speaker": "lumo",
             "mood": "worried",
-            "text": "La niebla ha pasado por el libro y se ha llevado algunos apodos. Donde antes había un apodo, ahora no hay nada."
+            "text": "¡Faltan apodos en el libro! Donde antes había uno, ahora solo queda un hueco."
         },
         {
             "speaker": "penumbra",
-            "name": "Mora",
             "mood": "surprised",
-            "text": "Soy Mora. Yo veo muy bien en la oscuridad… ¡y te aseguro que ayer mi apodo estaba aquí!"
-        },
-        {
-            "speaker": "lumo",
-            "mood": "thinking",
-            "text": "Cuando falta un dato, SQL guarda `NULL`. No es cero ni un texto vacío: significa «no se sabe». Y como no se sabe, `apodo = NULL` nunca es verdadero, ni siquiera cuando el apodo falta."
-        },
-        {
-            "speaker": "lumo",
-            "mood": "idle",
-            "text": "Para encontrar los huecos hay una forma especial: `IS NULL`, como en `WHERE apodo IS NULL`. Y para lo contrario, quedarte con las filas que sí tienen el dato, se usa `IS NOT NULL`."
+            "text": "Soy Mora. ¡Ayer mi apodo estaba aquí, lo prometo! ¿Adónde se lo llevó la niebla?"
         }
     ],
-    "task": "Muestra `nombre` y `especie` de los dragones cuyo `apodo` es NULL.",
+    "lesson": {
+        "title": "Buscar huecos: IS NULL",
+        "text": "Un dato que falta se guarda como `NULL`: no es cero ni texto vacío. `= NULL` nunca es verdadero; para encontrar huecos usa `IS NULL`.",
+        "example": "SELECT nombre, nido FROM dragones WHERE apodo IS NULL;"
+    },
+    "newColumns": [],
+    "task": "Muestra `nombre` y `especie` de los dragones que perdieron su apodo, es decir, cuyo `apodo` es `NULL`.",
     "starterSql": "",
     "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
     "solution": "SELECT nombre, especie FROM dragones WHERE apodo IS NULL;",
     "hints": [
         "Busca las filas en las que la columna `apodo` no tiene ningún valor.",
-        "Con `= NULL` no saldrá nada: NULL no es igual a nada, ni siquiera a otro NULL. Usa `IS NULL`.",
+        "Con `= NULL` no sale nada: NULL no es igual a nada. Escribe `IS NULL` en el `WHERE`.",
         "SELECT nombre, especie FROM dragones WHERE ___ IS ___;"
     ],
     "visualize": ["from", "where", "select"],
@@ -49,20 +45,15 @@
         },
         {
             "speaker": "penumbra",
-            "name": "Mora",
             "mood": "happy",
-            "text": "Con tu luz y mis ojos de noche, a esta niebla no se le escapa nada."
-        },
-        {
-            "speaker": "lumo",
-            "mood": "worried",
-            "text": "Antes de que se lleve más, hay que poner a salvo los apodos que todavía se leen. Para eso nos servirá `IS NOT NULL`."
+            "text": "¡Gracias! Ahora protejamos los apodos que quedan, antes de que vuelva la niebla."
         }
     ],
     "tests": {
         "accept": [
             "select nombre, especie from dragones where apodo is null",
-            "SELECT d.nombre, d.especie FROM dragones AS d WHERE NOT (d.apodo IS NOT NULL);"
+            "SELECT d.nombre, d.especie FROM dragones AS d WHERE NOT (d.apodo IS NOT NULL);",
+            "SELECT especie, nombre FROM dragones WHERE apodo IS NULL ORDER BY nombre;"
         ],
         "reject": [
             {
@@ -76,6 +67,10 @@
             {
                 "sql": "SELECT nombre, especie FROM dragones WHERE apodo IS NOT NULL;",
                 "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, apodo FROM dragones WHERE apodo IS NULL;",
+                "expect": "columns"
             },
             {
                 "sql": "SELECT nombre, especie FROM dragones WHERE nombre IN ('Cerilla', 'Bígaro', 'Mica', 'Mora', 'Cometa');",

@@ -5,18 +5,30 @@ import {
     nextTick,
     onBeforeUnmount,
     onMounted,
+    provide,
     ref,
-    shallowRef,
     watch,
 } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
-import { characterName, characterSrc, isSafeSlug } from '../characters/catalog';
+import {
+    characterElement,
+    characterName,
+    characterSrc,
+    isSafeSlug,
+    SPECIES_SLUGS,
+} from '../characters/catalog';
 import type { CharacterTrigger } from '../characters/SvgGsapDriver';
 import { preloadSvg } from '../characters/svgLoader';
 import { AnimGroup } from '../effects/animGroup';
 import { burst, burstOver } from '../effects/burst';
 import { useReduced } from '../effects/motion';
-import { sfx } from '../effects/sound';
+import {
+    celebrateBurst,
+    mistPuff,
+    PARTICLE_HOST,
+    ParticleField,
+} from '../effects/particles';
+import { sfx, sfxLanding } from '../effects/sound';
 import { useSceneActive } from '../effects/useSceneActive';
 import { gameBus } from '../events';
 import type { GameEvents } from '../events';
@@ -25,13 +37,14 @@ import DragonSprite from './DragonSprite.vue';
 import Fireflies from './Fireflies.vue';
 import MistLayer from './MistLayer.vue';
 import {
+    BACK_ROW,
     castFromResult,
-    castCentersOnScreen,
+    castSpotsOnScreen,
     idleSpotsOnScreen,
     maxDragonsFor,
     NARROW_SCENE,
 } from './sceneActors';
-import type { LookupRow, NoteActor } from './sceneActors';
+import type { CastSpot, LookupRow, NoteActor } from './sceneActors';
 import ZoneBackdrop from './ZoneBackdrop.vue';
 
 /**
@@ -57,6 +70,8 @@ type SpriteHandle = {
     fire: (trigger: CharacterTrigger) => void;
     land: () => void;
     look: (x: number, y?: number) => void;
+    setAltitude: (px: number) => void;
+    isSleeping?: () => boolean;
     el: () => HTMLElement | null;
 };
 
@@ -70,7 +85,22 @@ type StageActor = {
     state: CharacterState;
     flying: boolean;
     flip: boolean;
+    /** 0 front row … 1 back row (see castSpotsOnScreen). */
+    depth: number;
 };
+
+/** Where a sprite's box goes: left/top in px, scale for its row. */
+type Place = { x: number; y: number; scale: number };
+
+/** Idle dragons when the level gives none (never an empty stage). */
+const FALLBACK_IDLE: Record<string, readonly string[]> = {
+    criadero: ['brasilla', 'marejo'],
+    nidos: ['musgario', 'nimbo'],
+    niebla: ['penumbra', 'escarcha'],
+};
+
+/** Dark species that need extra rim light in the fog. */
+const DARK_SPECIES: ReadonlySet<string> = new Set(['penumbra']);
 
 type StageNote = NoteActor & { rotation: number };
 
@@ -90,6 +120,7 @@ const backdrop = ref<InstanceType<typeof ZoneBackdrop> | null>(null);
 const mist = ref<InstanceType<typeof MistLayer> | null>(null);
 const actorLayer = ref<HTMLElement | null>(null);
 const fxLayer = ref<HTMLElement | null>(null);
+const fxCanvas = ref<HTMLCanvasElement | null>(null);
 const lumoLayer = ref<HTMLElement | null>(null);
 const lumoEl = ref<HTMLElement | null>(null);
 const lumoSpin = ref<HTMLElement | null>(null);
@@ -100,11 +131,15 @@ const notes = ref<StageNote[]>([]);
 const overflow = ref(0);
 const lumoState = ref<CharacterState>('idle');
 const lumoFlip = ref(false);
+/** Lumo flies behind the dragons when it cannot stay clear of their names. */
+const lumoBehind = ref(false);
 const hasCast = ref(false);
 
 const actorEls = new Map<string, HTMLElement>();
 const noteEls = new Map<string, HTMLElement>();
 const sprites = new Map<string, SpriteHandle>();
+/** Idle wanderers: the spot each one is heading to (screen x). */
+const wanderTargets = new Map<string, number>();
 const anims = new AnimGroup();
 const timers = new Set<ReturnType<typeof setTimeout>>();
 
@@ -123,7 +158,61 @@ function measure(): void {
     if (el) {
         width.value = el.clientWidth;
         height.value = el.clientHeight;
+        particles?.resize(width.value, height.value);
     }
+}
+
+// ---------- particles (one canvas for the whole scene) ----------
+
+let particles: ParticleField | null = null;
+let unmounted = false;
+
+/** The scene's field, created on first use (children may ask before onMounted). */
+function particleField(): ParticleField | null {
+    if (!particles && fxCanvas.value && !unmounted) {
+        particles = new ParticleField(fxCanvas.value);
+        particles.setPaused(paused.value);
+
+        if (width.value > 0) {
+            particles.resize(width.value, height.value);
+        }
+    }
+
+    return particles;
+}
+
+// Every DragonSprite inside draws its sparkles, dust and sneezes here:
+// clipped to the scene and paused with it.
+provide(PARTICLE_HOST, {
+    field: particleField,
+    toLocal: (clientX, clientY) => {
+        const rect = root.value?.getBoundingClientRect();
+
+        return rect
+            ? { x: clientX - rect.left, y: clientY - rect.top }
+            : { x: clientX, y: clientY };
+    },
+    scene: true,
+});
+
+/** Centre of a sprite's box in scene coordinates (lift × its height up). */
+function spriteCenter(
+    sprite: SpriteHandle | undefined,
+    lift = 0.5,
+): { x: number; y: number } | null {
+    const el = sprite?.el();
+    const box = root.value?.getBoundingClientRect();
+
+    if (!el || !box) {
+        return null;
+    }
+
+    const rect = el.getBoundingClientRect();
+
+    return {
+        x: rect.left - box.left + rect.width / 2,
+        y: rect.top - box.top + rect.height * lift,
+    };
 }
 
 let generation = 0;
@@ -132,6 +221,8 @@ let settledAt = 0;
 let stopFirstLayout: (() => void) | null = null;
 /** Lumo's flight loop is running (it chains itself leg after leg). */
 let lumoTravelling = false;
+/** The current leg of Lumo's flight (travel tween or the pause after it). */
+let lumoLeg: gsap.core.Animation | null = null;
 let parallax: {
     actors: gsap.QuickToFunc;
     lumo: gsap.QuickToFunc;
@@ -186,17 +277,17 @@ const ariaLabel = computed(() => {
     return `Escena del refugio: acuden ${names.join(', ')}${extra}`;
 });
 
-/** Centres of the arriving cast, cached per layout (slot() runs per dragon). */
-let centersKey = '';
-let centers: number[] = [];
+/** Spots of the arriving cast, cached per layout (slot() runs per dragon). */
+let spotsKey = '';
+let spots: CastSpot[] = [];
 
-function castCenter(index: number, count: number): number {
+function castSpot(index: number, count: number): CastSpot {
     const size = spriteSize.value;
     const key = `${props.zone}|${width.value}|${height.value}|${size}|${count}`;
 
-    if (key !== centersKey) {
-        centersKey = key;
-        centers = castCentersOnScreen(
+    if (key !== spotsKey) {
+        spotsKey = key;
+        spots = castSpotsOnScreen(
             props.zone,
             width.value,
             height.value,
@@ -205,18 +296,30 @@ function castCenter(index: number, count: number): number {
         );
     }
 
-    return centers[index] ?? width.value / 2;
+    return spots[index] ?? { x: width.value / 2, depth: 0 };
 }
 
-function slot(index: number, count: number): { x: number; y: number } {
-    const size = spriteSize.value;
-    // Every other dragon stands a little closer to the viewer.
-    const depth = index % 2 ? size * 0.06 : 0;
+/** Screen y of the ground line for a row (the back row stands higher). */
+function groundFor(depth: number): number {
+    return groundY.value - depth * BACK_ROW.lift * spriteSize.value;
+}
 
+function slot(index: number, count: number): Place {
+    const size = spriteSize.value;
+    const { x, depth } = castSpot(index, count);
+    const scale = 1 - depth * (1 - BACK_ROW.scale);
+
+    // Scaled about its centre: put the (scaled) feet on the row's ground.
     return {
-        x: castCenter(index, count) - size / 2,
-        y: groundY.value - size * FEET + depth,
+        x: x - size / 2,
+        y: groundFor(depth) - size / 2 - (FEET - 0.5) * size * scale,
+        scale,
     };
+}
+
+function actorZ(actor: StageActor, index: number): number {
+    // Back row behind, front row in front; neighbours alternate slightly.
+    return actor.depth >= 0.99 ? 4 : 6 + (index % 2);
 }
 
 /** Notes are as wide as their text: centre them on their spot. */
@@ -318,11 +421,30 @@ function wander(actor: StageActor, gen: number): void {
 
     const size = spriteSize.value;
     const random = gsap.utils.random;
+
+    // A dozing dragon stays where it fell asleep (no sleepwalking).
+    if (sprites.get(actor.key)?.isSleeping?.()) {
+        anims.track(gsap.delayedCall(random(2, 3.5), () => wander(actor, gen)));
+
+        return;
+    }
+
     const fromX = Number(gsap.getProperty(el, 'x'));
-    // Hop to another free spot of the zone (never onto houses or nests).
-    const spots = freeSpots().filter((x) => Math.abs(x - fromX) > size * 0.5);
+    // Where the other idle dragons stand now or are heading to.
+    const others = actors.value
+        .filter((other) => other.key !== actor.key && other.role === 'idle')
+        .map((other) => wanderTargets.get(other.key) ?? actorX(other.key))
+        .filter((x): x is number => x !== null);
+    // Hop to another free spot of the zone (never onto houses or nests, nor
+    // onto another dragon).
+    const spots = freeSpots().filter(
+        (x) =>
+            Math.abs(x - fromX) > size * 0.5 &&
+            others.every((other) => Math.abs(x - other) > size * 0.9),
+    );
     const toX = spots.length > 0 ? random(spots) : fromX;
     const distance = Math.abs(toX - fromX);
+    wanderTargets.set(actor.key, toX);
 
     if (distance < 24) {
         anims.track(gsap.delayedCall(random(1, 2.5), () => wander(actor, gen)));
@@ -335,10 +457,16 @@ function wander(actor: StageActor, gen: number): void {
     const hops = Math.max(1, Math.round(distance / (size * 0.45)));
     const duration = hops * 0.42;
     const baseY = slot(0, 1).y;
+    const sprite = (): SpriteHandle | undefined => sprites.get(actor.key);
 
     anims.track(
         gsap
             .timeline({
+                // The shadow stays on the ground while it hops.
+                onUpdate: () =>
+                    sprite()?.setAltitude(
+                        baseY - Number(gsap.getProperty(el, 'y')),
+                    ),
                 onComplete: () => {
                     sprites.get(actor.key)?.land();
 
@@ -370,6 +498,13 @@ function wander(actor: StageActor, gen: number): void {
     );
 }
 
+/** Current screen x of an actor's element, or null if it is not mounted. */
+function actorX(key: string): number | null {
+    const el = actorEls.get(key);
+
+    return el ? Number(gsap.getProperty(el, 'x')) : null;
+}
+
 /** Free ground spots of the zone, as screen x of a sprite's left edge. */
 function freeSpots(): number[] {
     return idleSpotsOnScreen(
@@ -387,13 +522,34 @@ function idleX(index: number): number {
     return spots[index % spots.length] ?? width.value / 2;
 }
 
+/** 1–2 known species for the idle stage, never none. */
+function idleSlugs(): string[] {
+    const known = (slugs: readonly string[]): string[] =>
+        slugs.filter(
+            (slug) => isSafeSlug(slug) && SPECIES_SLUGS.includes(slug),
+        );
+    const own = known(props.idleDragons);
+
+    if (own.length > 0) {
+        return own.slice(0, 2);
+    }
+
+    const fromLookup = known([
+        ...new Set(props.lookup.map((row) => row.especie)),
+    ]);
+
+    return (
+        fromLookup.length > 0
+            ? fromLookup
+            : known(FALLBACK_IDLE[props.zone] ?? ['brasilla', 'marejo'])
+    ).slice(0, 2);
+}
+
 async function showIdle(): Promise<void> {
     const gen = ++generation;
-    const slugs = props.idleDragons
-        .filter((slug) => isSafeSlug(slug))
-        .slice(0, 2);
+    wanderTargets.clear();
 
-    actors.value = slugs.map((slug, i) => ({
+    actors.value = idleSlugs().map((slug, i) => ({
         key: `idle-${gen}-${i}`,
         slug,
         role: 'idle',
@@ -401,10 +557,15 @@ async function showIdle(): Promise<void> {
         state: 'idle',
         flying: false,
         flip: i % 2 === 1,
+        depth: 0,
     }));
     notes.value = [];
     overflow.value = 0;
     await nextTick();
+
+    if (gen !== generation) {
+        return;
+    }
 
     actors.value.forEach((actor, i) => {
         const el = actorEls.get(actor.key);
@@ -414,15 +575,31 @@ async function showIdle(): Promise<void> {
         }
 
         const { y } = slot(0, 1);
-        gsap.set(el, { x: idleX(i), y, opacity: 0 });
-        anims.track(
-            gsap.to(el, {
-                opacity: 1,
-                duration: 0.5,
-                delay: 0.2 + i * 0.3,
-                onComplete: () => wander(actor, gen),
-            }),
-        );
+        gsap.set(el, { x: idleX(i), y, scale: 1, opacity: 0 });
+
+        // The fade-in is not part of the pausable group: a scene that starts
+        // off-screen (or paused) must still show its dragons when it appears.
+        gsap.to(el, {
+            opacity: 1,
+            duration: reduced.value ? 0.3 : 0.5,
+            delay: 0.2 + i * 0.3,
+            onComplete: () => wander(actor, gen),
+        });
+    });
+
+    // Safety net: whatever happened meanwhile, the idle cast ends up visible.
+    later(2000, () => {
+        if (gen !== generation) {
+            return;
+        }
+
+        actors.value.forEach((actor) => {
+            const el = actorEls.get(actor.key);
+
+            if (el && Number(gsap.getProperty(el, 'opacity')) < 0.5) {
+                gsap.set(el, { opacity: 1 });
+            }
+        });
     });
 }
 
@@ -467,9 +644,20 @@ function arrive(
     const target = slot(index, count);
     const size = spriteSize.value;
     const delay = index * 0.12;
+    const sprite = (): SpriteHandle | undefined => sprites.get(actor.key);
+    const altitude = (): void =>
+        sprite()?.setAltitude(
+            (target.y - Number(gsap.getProperty(el, 'y'))) / target.scale,
+        );
 
     if (reduced.value) {
-        gsap.set(el, { x: target.x, y: target.y, opacity: 0 });
+        gsap.set(el, {
+            x: target.x,
+            y: target.y,
+            scale: target.scale,
+            rotation: 0,
+            opacity: 0,
+        });
         anims.track(gsap.to(el, { opacity: 1, duration: 0.4, delay }));
 
         return;
@@ -477,43 +665,81 @@ function arrive(
 
     const random = gsap.utils.random;
     const fromLeft = target.x + size / 2 < width.value / 2;
+    const landed = (): void => {
+        if (gen !== generation) {
+            return;
+        }
+
+        sprite()?.setAltitude(0);
+        sprite()?.land();
+        sfxLanding({ volume: count > 6 ? 0.7 : 1 });
+    };
 
     if (index % 2 === 0) {
-        // Flies in from the sky, glides down and lands with a squash.
-        const startX = target.x + random(-1, 1) * width.value * 0.25;
-        actor.flying = true;
-        actor.flip = target.x > startX;
-        gsap.set(el, { x: startX, y: -size * 1.1, opacity: 1 });
-        anims.track(
-            gsap
-                .timeline({
-                    delay,
-                    onComplete: () => {
-                        if (gen !== generation) {
-                            return;
-                        }
+        // Flies in from the sky along a curve, banking into the turns, and
+        // lands with a squash. The shadow waits on the ground and grows.
+        const side = random([-1, 1]) as number;
+        const start = {
+            x: target.x + side * random(0.15, 0.3) * width.value,
+            y: -size * 1.1,
+        };
+        // Control point of the quadratic curve: out to the side, above the spot.
+        const control = {
+            x: target.x - side * random(0.12, 0.22) * width.value,
+            y: target.y - size * random(1.1, 1.5),
+        };
+        const end = { x: target.x, y: target.y };
+        const path = { t: 0 };
+        let lastX = start.x;
 
-                        actor.flying = false;
-                        sprites.get(actor.key)?.land();
-                        // Face the middle of the row.
-                        actor.flip = fromLeft;
-                    },
-                })
-                .to(el, { x: target.x, duration: 1, ease: 'power1.inOut' }, 0)
-                .to(
-                    el,
-                    {
-                        y: target.y - size * 0.3,
-                        duration: 0.75,
-                        ease: 'sine.out',
-                    },
-                    0,
-                )
-                .to(
-                    el,
-                    { y: target.y, duration: 0.25, ease: 'power2.in' },
-                    0.75,
-                ),
+        actor.flying = true;
+        actor.flip = end.x > start.x;
+        gsap.set(el, {
+            x: start.x,
+            y: start.y,
+            scale: target.scale,
+            rotation: 0,
+            opacity: 1,
+        });
+        anims.track(
+            gsap.to(path, {
+                t: 1,
+                duration: random(1.05, 1.3),
+                delay,
+                ease: 'power1.inOut',
+                onUpdate: () => {
+                    if (gen !== generation) {
+                        return;
+                    }
+
+                    const t = path.t;
+                    const u = 1 - t;
+                    const x =
+                        u * u * start.x + 2 * u * t * control.x + t * t * end.x;
+                    const y =
+                        u * u * start.y + 2 * u * t * control.y + t * t * end.y;
+                    const vx = x - lastX;
+                    lastX = x;
+                    // Bank with the sideways speed, plus a gentle sway that
+                    // calms down before touching the ground.
+                    const bank = gsap.utils.clamp(-14, 14, vx * 2.2);
+                    const sway = Math.sin(t * Math.PI * 3) * 5 * u;
+
+                    if (Math.abs(vx) > 0.3) {
+                        actor.flip = vx > 0;
+                    }
+
+                    gsap.set(el, { x, y, rotation: (bank + sway) * u });
+                    altitude();
+                },
+                onComplete: () => {
+                    gsap.set(el, { x: end.x, y: end.y, rotation: 0 });
+                    actor.flying = false;
+                    // Face the middle of the row.
+                    actor.flip = fromLeft;
+                    landed();
+                },
+            }),
         );
 
         return;
@@ -525,16 +751,19 @@ function arrive(
     const hops = Math.max(2, Math.round(distance / (size * 0.8)));
     const duration = Math.min(1.6, hops * 0.3);
     actor.flip = fromLeft;
-    gsap.set(el, { x: startX, y: target.y, opacity: 1 });
+    gsap.set(el, {
+        x: startX,
+        y: target.y,
+        scale: target.scale,
+        rotation: 0,
+        opacity: 1,
+    });
     anims.track(
         gsap
             .timeline({
                 delay,
-                onComplete: () => {
-                    if (gen === generation) {
-                        sprites.get(actor.key)?.land();
-                    }
-                },
+                onUpdate: altitude,
+                onComplete: landed,
             })
             .to(el, { x: target.x, duration, ease: 'power1.out' }, 0)
             .to(
@@ -627,6 +856,8 @@ async function showCast(columns: string[], rows: SqlValue[][]): Promise<void> {
         return;
     }
 
+    // Sizes depend on how many come: measure the spots with the final count.
+    const count = cast.dragons.length;
     actors.value = cast.dragons.map((dragon, i) => ({
         key: `${gen}-${dragon.key}`,
         slug: dragon.slug,
@@ -637,7 +868,11 @@ async function showCast(columns: string[], rows: SqlValue[][]): Promise<void> {
         state: 'idle',
         flying: false,
         flip: false,
+        depth: 0,
     }));
+    actors.value.forEach((actor, i) => {
+        actor.depth = castSpot(i, count).depth;
+    });
     notes.value = cast.notes.map((note) => ({
         ...note,
         key: `${gen}-${note.key}`,
@@ -663,6 +898,11 @@ async function showCast(columns: string[], rows: SqlValue[][]): Promise<void> {
         arrive(actor, i, actors.value.length, gen),
     );
     notes.value.forEach((note, i) => dropNote(note, i, notes.value.length));
+
+    // Once the names are up, Lumo picks a flight band that keeps them clear.
+    if (actors.value.some((actor) => actor.showName)) {
+        later(Math.max(0, settledAt - performance.now()), rerouteLumo);
+    }
 }
 
 /** Snaps everybody to their places after a resize. */
@@ -674,8 +914,9 @@ function relayout(): void {
     const cast = actors.value.filter((actor) => actor.role === 'cast');
     cast.forEach((actor, i) => {
         const el = actorEls.get(actor.key);
+        actor.depth = castSpot(i, cast.length).depth;
 
-        if (el && !gsap.isTweening(el)) {
+        if (el && !actor.flying && !gsap.isTweening(el)) {
             gsap.set(el, slot(i, cast.length));
         }
     });
@@ -730,15 +971,36 @@ function celebrate(): void {
     const layer = fxLayer.value;
     const performers = actors.value;
 
+    const crowd = performers.length > 6;
+
     performers.forEach((actor, i) => {
         later(i * 90, () => {
             const sprite = sprites.get(actor.key);
-            sprite?.fire('correct');
-            const el = sprite?.el();
+            // Happy: a jump with squash, then its element sparkles while it lasts.
+            actor.state = 'happy';
+            later(2600, () => {
+                if (actor.state === 'happy') {
+                    actor.state = 'idle';
+                }
+            });
 
-            if (layer && el && i % 2 === 0) {
+            const el = sprite?.el();
+            const head = spriteCenter(sprite, 0.2);
+
+            // Stars and glints of the dragon's own colour (fewer in a crowd).
+            if (particles && head && (!crowd || i % 2 === 0)) {
+                celebrateBurst(
+                    particles,
+                    head.x,
+                    head.y,
+                    characterElement(actor.slug),
+                    spriteSize.value / 110,
+                );
+            }
+
+            if (layer && el && i % 3 === 0) {
                 void burstOver(layer, el, 'hearts', {
-                    count: 3,
+                    count: 2,
                     spread: 34,
                     size: 16,
                     lift: 0.1,
@@ -748,9 +1010,23 @@ function celebrate(): void {
         });
     });
 
+    if (particles) {
+        later(120, () => {
+            if (particles) {
+                celebrateBurst(
+                    particles,
+                    width.value / 2,
+                    height.value * 0.3,
+                    'guia',
+                    Math.min(1.3, width.value / 700),
+                );
+            }
+        });
+    }
+
     if (layer) {
         void burst(layer, width.value / 2, height.value * 0.35, 'sparkles', {
-            count: 10,
+            count: 6,
             spread: Math.min(140, width.value * 0.3),
             reduced: reduced.value,
         });
@@ -784,6 +1060,16 @@ function confuse(): void {
     void mist.value?.puff();
     setLumoState('confused', 2200);
 
+    // A lilac fog rolls over the ground among the dragons.
+    if (particles) {
+        mistPuff(
+            particles,
+            width.value / 2,
+            groundY.value - spriteSize.value * 0.35,
+            width.value * 0.9,
+        );
+    }
+
     const performers = actors.value;
     performers.forEach((actor, i) => {
         later(250 + i * 60, () => {
@@ -815,12 +1101,61 @@ function lumoBounds(): {
     const maxX = Math.max(minX, width.value - size - LUMO_PAD - drift);
     // The bob lifts it 7 px and the wings reach a little above the box.
     const minY = LUMO_PAD;
-    const maxY = Math.max(
+    let maxY = Math.max(
         minY,
         Math.min(height.value * 0.34, groundY.value - size * 1.4),
     );
 
+    // Never over the dragons' name balloons: fly above them, or (no room
+    // above, short scenes) behind the dragons.
+    const names = namesTop();
+    lumoBehind.value = false;
+
+    if (names !== null) {
+        // The box bottom plus the bob (7 px) must stay over the balloons.
+        const clear = names - size * 0.95 - 8;
+
+        if (clear >= minY) {
+            maxY = Math.min(maxY, clear);
+        } else {
+            lumoBehind.value = true;
+        }
+    }
+
     return { minX, maxX, minY, maxY };
+}
+
+/** Screen y of the highest visible name balloon of the cast, or null. */
+function namesTop(): number | null {
+    const cast = actors.value.filter((actor) => actor.role === 'cast');
+    const size = spriteSize.value;
+    let top: number | null = null;
+
+    cast.forEach((actor, i) => {
+        if (!actor.showName) {
+            return;
+        }
+
+        const place = slot(i, cast.length);
+        // The balloon's bottom sits at size × 0.1 in the sprite box, ~24 px tall;
+        // the box is scaled about its centre.
+        const local = size * 0.1 - 26;
+        const y = place.y + size / 2 + (local - size / 2) * place.scale;
+        top = top === null ? y : Math.min(top, y);
+    });
+
+    return top;
+}
+
+/** The names changed: Lumo starts a new leg that respects them. */
+function rerouteLumo(): void {
+    if (!props.lumo || reduced.value || !lumoEl.value) {
+        return;
+    }
+
+    lumoLeg?.kill();
+    lumoLeg = null;
+    flyLumo();
 }
 
 /** Resting place: high on the left, well inside the frame. */
@@ -876,14 +1211,16 @@ function flyLumo(): void {
     lumoFlip.value = toX > fromX;
     lumoTravelling = true;
 
-    anims.track(
+    lumoLeg = anims.track(
         gsap.to(el, {
             x: toX,
             y: toY,
             duration: random(2.6, 4.2),
             ease: 'sine.inOut',
             onComplete: () => {
-                anims.track(gsap.delayedCall(random(0.4, 1.6), flyLumo));
+                lumoLeg = anims.track(
+                    gsap.delayedCall(random(0.4, 1.6), flyLumo),
+                );
             },
         }),
     );
@@ -969,6 +1306,18 @@ const onRunning = (): void => {
     setLumoState('thinking', 8000);
 };
 
+/** A hint: Lumo lights up (a soft chime and a few glints around it). */
+const onHint = (): void => {
+    sfx('hint');
+    setLumoState('surprised', 900);
+    const field = particleField();
+    const at = spriteCenter(lumoSprite.value ?? undefined, 0.45);
+
+    if (field && at) {
+        celebrateBurst(field, at.x, at.y, 'guia', lumoSize.value / 140);
+    }
+};
+
 const onResult = ({ result }: GameEvents['query:result']): void => {
     if (!result.ok) {
         setLumoState('surprised', 1200);
@@ -1018,6 +1367,7 @@ async function restartAmbient(): Promise<void> {
     anims.kill();
     clearTimers();
     lumoTravelling = false;
+    lumoLeg = null;
     await nextTick();
     startLumo();
     startParallax();
@@ -1040,6 +1390,7 @@ async function restartAmbient(): Promise<void> {
 
 onMounted(() => {
     measure();
+    particleField();
 
     if (typeof ResizeObserver !== 'undefined' && root.value) {
         sizeObserver = new ResizeObserver(measure);
@@ -1050,6 +1401,7 @@ onMounted(() => {
     gameBus.on('query:running', onRunning);
     gameBus.on('query:result', onResult);
     gameBus.on('attempt:result', onAttempt);
+    gameBus.on('hint:shown', onHint);
 
     // Wait for the first measurement before placing anyone.
     let started = false;
@@ -1071,8 +1423,17 @@ onMounted(() => {
     }
 });
 
-watch(paused, (value) => anims.setPaused(value));
-watch(reduced, () => void restartAmbient());
+watch(paused, (value) => {
+    anims.setPaused(value);
+    particles?.setPaused(value);
+});
+watch(reduced, (value) => {
+    if (value) {
+        particles?.clear();
+    }
+
+    void restartAmbient();
+});
 watch([width, height], relayout);
 watch(
     () => props.idleDragons.join(','),
@@ -1101,11 +1462,16 @@ onBeforeUnmount(() => {
     gameBus.off('query:running', onRunning);
     gameBus.off('query:result', onResult);
     gameBus.off('attempt:result', onAttempt);
+    gameBus.off('hint:shown', onHint);
     stopParallax();
     clearTimers();
     anims.kill();
     gsap.killTweensOf([...actorEls.values(), ...noteEls.values()]);
     [lumoEl.value, lumoSpin.value].forEach((el) => el && gsap.killTweensOf(el));
+    lumoLeg = null;
+    unmounted = true;
+    particles?.destroy();
+    particles = null;
 });
 
 /** For pages that want to replay the reactions without a submission. */
@@ -1132,7 +1498,7 @@ defineExpose({ celebrate, confuse, showCast });
 
         <div
             ref="actorLayer"
-            class="absolute inset-0"
+            class="absolute inset-0 z-10"
             :class="{ 'live-scene__actors--rim': zone === 'niebla' }"
         >
             <div
@@ -1154,9 +1520,19 @@ defineExpose({ celebrate, confuse, showCast });
                 :key="actor.key"
                 :ref="(el) => setActorEl(actor.key, el)"
                 class="live-scene__actor absolute top-0 left-0"
-                :style="{ zIndex: 5 + (i % 2) }"
+                :class="{
+                    'is-dark':
+                        zone === 'niebla' && DARK_SPECIES.has(actor.slug),
+                }"
+                :style="{ zIndex: actorZ(actor, i) }"
                 @click="revealName(actor)"
             >
+                <!-- In the fog a soft halo of lantern light keeps them readable. -->
+                <span
+                    v-if="zone === 'niebla'"
+                    class="live-scene__halo"
+                    aria-hidden="true"
+                />
                 <DragonSprite
                     :ref="(el) => setSprite(actor.key, el)"
                     :slug="actor.slug"
@@ -1178,7 +1554,8 @@ defineExpose({ celebrate, confuse, showCast });
         <div
             v-if="lumo"
             ref="lumoLayer"
-            class="pointer-events-none absolute inset-0 z-20"
+            class="pointer-events-none absolute inset-0"
+            :class="lumoBehind ? 'z-[5]' : 'z-20'"
         >
             <div ref="lumoEl" class="pointer-events-auto absolute top-0 left-0">
                 <div ref="lumoSpin">
@@ -1200,7 +1577,9 @@ defineExpose({ celebrate, confuse, showCast });
             ref="fxLayer"
             class="pointer-events-none absolute inset-0 z-30"
             aria-hidden="true"
-        />
+        >
+            <canvas ref="fxCanvas" class="live-scene__particles" />
+        </div>
 
         <span
             v-if="overflow > 0"
@@ -1259,6 +1638,43 @@ defineExpose({ celebrate, confuse, showCast });
 .live-scene__actors--rim .live-scene__actor :deep(svg) {
     filter: drop-shadow(0 0 2px rgb(217 205 240 / 0.95))
         drop-shadow(0 0 6px rgb(217 205 240 / 0.45));
+}
+
+/* Dark species (Penumbra) get a brighter, violet rim light. */
+.live-scene__actors--rim .live-scene__actor.is-dark :deep(svg) {
+    filter: drop-shadow(0 0 1.5px rgb(243 232 255 / 1))
+        drop-shadow(0 0 5px rgb(208 140 255 / 0.75))
+        drop-shadow(0 0 12px rgb(243 232 255 / 0.35));
+}
+
+/* Static lantern glow behind each dragon in the fog (no animation). */
+.live-scene__halo {
+    position: absolute;
+    inset: 6% -16% -2%;
+    border-radius: 50%;
+    background: radial-gradient(
+        closest-side,
+        rgb(255 246 255 / 0.62),
+        rgb(230 214 255 / 0.32) 52%,
+        rgb(217 205 240 / 0) 100%
+    );
+    pointer-events: none;
+}
+
+.live-scene__actor.is-dark .live-scene__halo {
+    background: radial-gradient(
+        closest-side,
+        rgb(255 248 255 / 0.78),
+        rgb(232 212 255 / 0.42) 55%,
+        rgb(217 205 240 / 0) 100%
+    );
+}
+
+.live-scene__particles {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
 }
 
 .live-scene__more {

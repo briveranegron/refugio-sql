@@ -197,6 +197,44 @@ class SubmissionTest extends TestCase
         $this->assertSame(10, $player->refresh()->xp);
     }
 
+    public function test_trying_the_lesson_example_is_not_a_failed_attempt(): void
+    {
+        $this->actAsGuest();
+        $this->solve('c01-n01-primer-vistazo');
+        $url = route('play.submit', 'c01-n02-sin-apodo');
+
+        // Lumo's example, copied as is and retyped with other spacing / case / no ";".
+        $this->postJson($url, ['sql' => 'SELECT nombre, apodo FROM dragones WHERE apodo IS NOT NULL;'])
+            ->assertJsonPath('correct', false);
+        $this->postJson($url, ['sql' => "select nombre,  apodo\nfrom dragones where apodo is not null"])
+            ->assertJsonPath('correct', false);
+        // Two real failures still allowed for the third star.
+        foreach (range(1, 2) as $ignored) {
+            $this->postJson($url, ['sql' => 'SELECT id FROM dragones'])->assertJsonPath('correct', false);
+        }
+
+        $this->postJson($url, ['sql' => self::SOLUTIONS['c01-n02-sin-apodo']])
+            ->assertJsonPath('correct', true)
+            ->assertJsonPath('stars', 3);
+
+        $levelId = Level::query()->where('slug', 'c01-n02-sin-apodo')->value('id');
+        $this->assertSame(5, Attempt::query()->where('level_id', $levelId)->count(), 'every submission is still recorded');
+    }
+
+    public function test_a_third_real_failure_still_costs_the_star_after_trying_the_example(): void
+    {
+        $this->actAsGuest();
+        $this->solve('c01-n01-primer-vistazo');
+        $url = route('play.submit', 'c01-n02-sin-apodo');
+
+        $this->postJson($url, ['sql' => 'SELECT nombre, apodo FROM dragones WHERE apodo IS NOT NULL;']);
+        foreach (range(1, 3) as $ignored) {
+            $this->postJson($url, ['sql' => 'SELECT id FROM dragones'])->assertJsonPath('correct', false);
+        }
+
+        $this->postJson($url, ['sql' => self::SOLUTIONS['c01-n02-sin-apodo']])->assertJsonPath('stars', 2);
+    }
+
     public function test_predict_levels_reward_a_correct_prediction(): void
     {
         $this->actAsGuest();

@@ -57,6 +57,8 @@ class LevelSynchronizer
                 if (! $this->hiddenDatasetsDiffer($expected)) {
                     $warnings[] = "{$level->slug}: los datasets ocultos dan el mismo resultado que el visible";
                 }
+
+                $this->checkLessonAndNewColumns($level, $expected, $datasets[$level->dataset], $errors, $warnings);
             } catch (ContentException $e) {
                 array_push($errors, ...$e->errors);
             }
@@ -176,6 +178,48 @@ class LevelSynchronizer
         }
 
         return array_values(array_intersect($speciesSlugs, $level->reveals));
+    }
+
+    /**
+     * Errors: a lesson example that is the answer (the solution or an accepted query), and a new
+     * column the solution does not produce. Warning: a "new" column that already exists in a table.
+     *
+     * @param  array<string, ResultSet>  $expected
+     * @param  list<string>  $errors
+     * @param  list<string>  $warnings
+     */
+    private function checkLessonAndNewColumns(LevelDefinition $level, array $expected, DatasetDefinition $dataset, array &$errors, array &$warnings): void
+    {
+        if ($level->lesson !== null) {
+            $answers = array_map($this->normalizeSql(...), [$level->solution, ...$level->accept]);
+
+            if (in_array($this->normalizeSql($level->lesson['example']), $answers, true)) {
+                $errors[] = "{$level->slug}: lesson.example es la respuesta del nivel";
+            }
+        }
+
+        if ($level->newColumns === []) {
+            return;
+        }
+
+        $resultColumns = array_map('mb_strtolower', $expected[CheckSpec::VISIBLE]->columns);
+        $tableColumns = [];
+
+        foreach ($this->inspector->tables($dataset->schemaSql) as $table) {
+            foreach ($table['columns'] as $column) {
+                $tableColumns[] = mb_strtolower($column['name']);
+            }
+        }
+
+        foreach ($level->newColumns as $column) {
+            if (! in_array($column['name'], $resultColumns, true)) {
+                $errors[] = "{$level->slug}: newColumns nombra «{$column['name']}», pero la solución no devuelve esa columna";
+            }
+
+            if (in_array($column['name'], $tableColumns, true)) {
+                $warnings[] = "{$level->slug}: «{$column['name']}» ya existe en una tabla; no es una columna nueva";
+            }
+        }
     }
 
     /**

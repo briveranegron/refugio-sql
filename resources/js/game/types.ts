@@ -107,6 +107,20 @@ export type MapProps = {
 export type ColumnInfo = { name: string; type: string };
 export type TableInfo = { name: string; columns: ColumnInfo[] };
 
+/** "Truco de Lumo": a short explanation of the level's concept and an SQL example to try. */
+export type LevelLesson = {
+    title: string;
+    text: string; // may contain `code`
+    example: string; // runnable SQL on the visible dataset (never the answer)
+};
+
+/** A column the task asks the player to create (it is in no table card). */
+export type NewColumn = {
+    name: string; // 'peso_g'
+    from: string; // how it is computed, in words: 'peso_kg × 1000'
+    how: string; // the SQL tool that creates it: 'AS', 'COALESCE', ...
+};
+
 export type LevelProps = {
     level: {
         slug: string;
@@ -124,6 +138,10 @@ export type LevelProps = {
         chapter: { slug: string; title: string; position: number };
         position: number;
         zone: Zone;
+        /** One short italic line that opens the diary (≤ 12 words). */
+        intro: string | null;
+        lesson: LevelLesson | null;
+        newColumns: NewColumn[];
     };
     dataset: {
         setupSql: string; // visible schema + seed only

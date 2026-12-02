@@ -393,7 +393,8 @@ function startAmbient(svg: SVGSVGElement): void {
             });
         });
 
-        svg.querySelectorAll('[fill="url(#map-halo)"]').forEach((halo, i) => {
+        // Classes, not fill="url(#map-halo)": uniquifyIds rewrites the ids.
+        svg.querySelectorAll('.lantern-glow, .amb-glow').forEach((halo, i) => {
             gsap.to(halo, {
                 opacity: 0.55,
                 duration: 1.8 + (i % 3) * 0.5,

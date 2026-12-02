@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { gsap } from 'gsap';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { characterName, eggSrc, isSafeSlug } from '../characters/catalog';
 import type { CharacterTrigger } from '../characters/SvgGsapDriver';
 import { loadDecorativeSvg } from '../characters/svgLoader';
 import { burst } from '../effects/burst';
 import { useReduced } from '../effects/motion';
+import { hatchBurst, overlayHost, PARTICLE_HOST } from '../effects/particles';
 import { sfx } from '../effects/sound';
 import { useSceneActive } from '../effects/useSceneActive';
 import type { CharacterState } from '../types';
@@ -44,6 +45,7 @@ const sprite = ref<SpriteHandle | null>(null);
 
 const reduced = useReduced();
 const active = useSceneActive(root);
+const particles = inject(PARTICLE_HOST, null) ?? overlayHost;
 const hatched = ref(false);
 const eggReady = ref(false);
 const state = ref<CharacterState>('idle');
@@ -140,6 +142,22 @@ function seamBurst(
     });
 }
 
+/** Shell bits, a warm glow, a ring and a flare where the egg opens. */
+function hatchGlow(): void {
+    const field = particles.field();
+    const rect = root.value?.getBoundingClientRect();
+
+    if (!field || !rect || rect.width === 0) {
+        return;
+    }
+
+    const at = particles.toLocal(
+        rect.left + rect.width / 2,
+        rect.top + rect.height * 0.55,
+    );
+    hatchBurst(field, at.x, at.y, props.size);
+}
+
 function finish(resolve: () => void): void {
     running = false;
     hatched.value = true;
@@ -223,7 +241,9 @@ function hatch(): Promise<void> {
         tl.to({}, { duration: 0.28 });
 
         // 3. It opens and the dragon pops out.
-        tl.addLabel('open').add(() => sfx('hatch'), 'open');
+        tl.addLabel('open')
+            .add(() => sfx('hatch'), 'open')
+            .add(hatchGlow, 'open');
 
         if (top) {
             tl.to(

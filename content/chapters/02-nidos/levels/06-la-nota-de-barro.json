@@ -7,31 +7,33 @@
     "dataset": "refugio",
     "character": "vilano",
     "reveals": [],
+    "intro": "Al amanecer, unas huellas de barro cruzan la pradera.",
     "briefing": [
         {
             "speaker": "lumo",
             "mood": "surprised",
-            "text": "¡La puerta del nido de la pradera amaneció abierta! Junto a ella hay una nota manchada de barro. De la firma solo se leen las dos primeras letras: «Pi…»."
+            "text": "¡La puerta del nido de la pradera quedó abierta toda la noche! Junto a ella hay una nota llena de barro."
         },
         {
             "speaker": "lumo",
             "mood": "thinking",
-            "text": "Para buscar por un trozo de texto se usa `LIKE` con comodines: `%` significa «cualquier cosa, o nada» y `_`, «exactamente una letra». Por ejemplo, `WHERE nombre LIKE '%a'` encuentra los nombres que terminan en a."
-        },
-        {
-            "speaker": "lumo",
-            "mood": "idle",
-            "text": "Un detalle de nuestro libro: aquí `LIKE` no distingue mayúsculas de minúsculas (en letras sin tilde), así que `'pi%'` también encuentra «Pimienta». Con `=`, en cambio, sí se distinguen."
+            "text": "La firma está borrosa: solo se lee «Pi…». ¿Cuál de nuestras crías la habrá escrito?"
         }
     ],
-    "task": "Muestra `nombre` y `nido` de los dragones cuyo `nombre` empieza por `Pi`.",
+    "lesson": {
+        "title": "LIKE y comodines",
+        "text": "`LIKE` busca por un trozo de texto: `%` es «cualquier cosa, o nada» y `_`, «exactamente una letra». Aquí no distingue mayúsculas de minúsculas.",
+        "example": "SELECT nombre FROM dragones WHERE nombre LIKE '%a';"
+    },
+    "task": "Muestra `nombre` y `nido` de los dragones cuyo `nombre` empieza con `Pi`.",
+    "newColumns": [],
     "starterSql": "",
     "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
     "solution": "SELECT nombre, nido FROM dragones WHERE nombre LIKE 'Pi%';",
     "hints": [
-        "No sabes el nombre completo, solo cómo empieza. Con `=` no basta: necesitas `LIKE`.",
-        "Pon `Pi` al principio del patrón y un `%` detrás, para «lo que venga después». Si pones otro `%` delante, se colarán nombres que llevan «pi» por en medio.",
-        "SELECT nombre, nido FROM dragones WHERE nombre LIKE '___';"
+        "Solo sabes cómo empieza el nombre, no el nombre completo. Con `=` no basta.",
+        "Usa `LIKE`: pon `Pi` al principio del patrón y un `%` después. Un `%` delante dejaría pasar nombres con «pi» en medio.",
+        "SELECT nombre, nido FROM dragones WHERE nombre LIKE ___;"
     ],
     "visualize": ["from", "where", "select"],
     "watch": ["like_without_wildcard", "double_quotes_text"],
@@ -39,18 +41,12 @@
         {
             "speaker": "lumo",
             "mood": "thinking",
-            "text": "Pimienta, Pistacho y Pirueta. Pimienta duerme en la cueva y Pistacho en el bosque… pero Pirueta vive en la pradera, y trae las alas llenas de barro."
+            "text": "Pimienta duerme en la cueva; Pistacho, en el bosque. ¡Pirueta vive en la pradera y tiene barro en las alas!"
         },
         {
             "speaker": "vilano",
-            "name": "Pirueta",
             "mood": "worried",
-            "text": "¡Fiu! Soy Pirueta. Solo salí a ver una niebla rarísima que bajaba del monte… Dejé la nota para que nadie se preocupara."
-        },
-        {
-            "speaker": "lumo",
-            "mood": "worried",
-            "text": "¿Niebla? Ahora que lo dices… el aire está cada vez más espeso."
+            "text": "¡Fui yo, Pirueta! Dejé la nota para avisar: una niebla rarísima baja del monte… y viene hacia aquí."
         }
     ],
     "tests": {

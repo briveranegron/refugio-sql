@@ -23,7 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string $title
  * @property list<string> $concepts
  * @property string $dataset_slug
- * @property array{character: string, briefing: list<array{speaker: string, mood: string, text: string, name?: string}>, task: string, starterSql: string, predict: array{question: string}|null, visualize: list<string>, success: list<array{speaker: string, mood: string, text: string, name?: string}>} $content
+ * @property array{character: string, briefing: list<array{speaker: string, mood: string, text: string, name?: string}>, task: string, starterSql: string, predict: array{question: string}|null, visualize: list<string>, success: list<array{speaker: string, mood: string, text: string, name?: string}>, intro?: string|null, lesson?: array{title: string, text: string, example: string}|null, newColumns?: list<array{name: string, from: string, how: string}>} $content
  * @property list<string> $hints
  * @property list<string> $watch
  * @property ColumnMatch $column_match

@@ -13,13 +13,18 @@ export const levelTypeHelp: Record<LevelType, string> = {
     debug: 'Esta consulta está rota: arréglala.',
 };
 
-/** Diary narration above the dialogue, by level type. */
+/**
+ * Diary line above the dialogue when a level has no `intro` of its own
+ * (short: the diary is not a wall of text).
+ */
 export const levelNarration: Record<LevelType, string> = {
-    write: 'Anoto en el cuaderno lo que pide el refugio. Hoy toca escribir la consulta desde la primera palabra.',
-    predict:
-        'Esta vez la consulta ya está escrita. Antes de llamar a los dragones, me toca adivinar cuántos acudirán.',
-    debug: 'Alguien dejó una consulta a medias en el cuaderno y no funciona. Toca encontrar el fallo y arreglarlo.',
+    write: 'Hoy toca escribir la consulta desde la primera palabra.',
+    predict: 'La consulta ya está escrita: primero adivino cuántos acudirán.',
+    debug: 'Alguien dejó una consulta rota en el cuaderno. Toca arreglarla.',
 };
+
+/** The diary shows at most this many briefing bubbles. */
+export const BRIEFING_MAX_LINES = 2;
 
 export const rowsWord = (n: number): string =>
     n === 1 ? '1 fila' : `${n} filas`;

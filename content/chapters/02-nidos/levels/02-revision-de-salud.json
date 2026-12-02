@@ -7,24 +7,31 @@
     "dataset": "refugio",
     "character": "lumo",
     "reveals": ["nimbo"],
+    "intro": "Día de revisión: Lumo recorre los nidos con su botiquín.",
     "briefing": [
         {
             "speaker": "lumo",
             "mood": "worried",
-            "text": "Hoy toca revisión. Los dragones con menos de 50 de salud recibirán un tazón extra de caldo de castañas."
+            "text": "Algunas crías andan decaídas. Hoy hay caldo extra de castañas para quien tenga menos de 50 de salud."
         },
         {
-            "speaker": "lumo",
-            "mood": "thinking",
-            "text": "Con números puedes comparar: `<` (menor), `>` (mayor), `<=` (menor o igual), `>=` (mayor o igual), `=` (igual) y `<>` (distinto, que también se escribe `!=`). Los números van sin comillas: `WHERE edad_meses > 24`."
+            "speaker": "brasilla",
+            "mood": "worried",
+            "text": "Achís… Me llamo Cerilla y hoy mi llamita está chiquitita. ¿Me guardas un tazón?"
         }
     ],
-    "task": "Muestra el `nombre` y la `salud` de los dragones con una salud menor que 50 (con 50 justos no cuenta).",
+    "lesson": {
+        "title": "Comparar números",
+        "text": "`<` menor, `>` mayor, `<=` menor o igual, `>=` mayor o igual, `=` igual y `<>` distinto (también `!=`). Los números van sin comillas.",
+        "example": "SELECT nombre, edad_meses FROM dragones WHERE edad_meses > 24;"
+    },
+    "newColumns": [],
+    "task": "Muestra el `nombre` y la `salud` de los dragones con `salud` menor que 50. Con 50 justos no cuenta.",
     "starterSql": "",
     "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
     "solution": "SELECT nombre, salud FROM dragones WHERE salud < 50;",
     "hints": [
-        "Filtra con `WHERE` usando la columna `salud`.",
+        "Necesitas un filtro con `WHERE` sobre la columna `salud`.",
         "«Menor que 50» se escribe `salud < 50`. Ojo: `<=` también dejaría pasar a quien tiene 50 justos.",
         "SELECT nombre, salud FROM dragones WHERE salud ___ ___;"
     ],
@@ -32,27 +39,21 @@
     "watch": ["select_star"],
     "success": [
         {
-            "speaker": "lumo",
-            "mood": "happy",
-            "text": "Cerilla, Borrasca y Sorbete ya tienen su caldo calentito."
-        },
-        {
             "speaker": "musgario",
-            "name": "Trébol",
             "mood": "worried",
-            "text": "Soy Trébol… y tengo 50 justos. ¿De verdad no me toca ni una cucharadita?"
+            "text": "¿Y yo, Trébol? Tengo 50 exactos… ¿De verdad no me toca ni una cucharadita?"
         },
         {
             "speaker": "lumo",
             "mood": "happy",
-            "text": "Bueno… una cucharadita. Pero que no se entere el libro."
+            "text": "Cerilla, Borrasca y Sorbete ya tienen su caldo. Para ti, Trébol, una cucharadita… en secreto."
         }
     ],
     "tests": {
         "accept": [
             "SELECT nombre, salud FROM dragones WHERE 50 > salud;",
             "select nombre, salud from dragones where salud <= 49",
-            "SELECT nombre, salud FROM dragones WHERE NOT salud >= 50;"
+            "SELECT salud, nombre FROM dragones WHERE NOT salud >= 50;"
         ],
         "reject": [
             {
