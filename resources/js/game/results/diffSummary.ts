@@ -95,13 +95,51 @@ export function diffHeadline(diff: ResultDiff): string | null {
 }
 
 /**
+ * One sentence for the verdict's title line when the columns are not the
+ * expected ones ("Faltan columnas: esperábamos `nombre`, `especie`."), so the
+ * card does not say the same thing twice. Null when the columns match.
+ */
+export function columnsHeadline(diff: ResultDiff): string | null {
+    if (sameColumns(diff.columns, diff.expectedColumns)) {
+        return null;
+    }
+
+    const named = diff.expectedColumns.filter((name) => name !== HIDDEN_COLUMN);
+    const hidden = diff.expectedColumns.length - named.length;
+    const expected = diff.expectedColumns.length;
+    const got = diff.columns.length;
+
+    if (named.length === 0) {
+        return `Esperábamos ${columnsWord(expected)} y tu consulta devolvió ${columnsWord(got)}.`;
+    }
+
+    const list = `${codeList(named)}${hidden > 0 ? ` y ${hidden} más` : ''}`;
+
+    if (got < expected) {
+        return `Faltan columnas: esperábamos ${list}.`;
+    }
+
+    if (got > expected) {
+        return `Sobran columnas: esperábamos solo ${list}.`;
+    }
+
+    return `Las columnas no coinciden: esperábamos ${list}.`;
+}
+
+/**
  * Natural-language explanation of a result diff, in Spanish: at most one
  * sentence about the columns and one about the rows ("4 faltan · 6 sobran").
+ * With `skipColumns` the columns sentence is left out (the verdict already
+ * says it in its headline, see columnsHeadline).
  */
-export function describeDiff(diff: ResultDiff): string[] {
+export function describeDiff(
+    diff: ResultDiff,
+    options: { skipColumns?: boolean } = {},
+): string[] {
     const sentences: string[] = [];
+    const columnsDiffer = !sameColumns(diff.columns, diff.expectedColumns);
 
-    if (!sameColumns(diff.columns, diff.expectedColumns)) {
+    if (columnsDiffer && !options.skipColumns) {
         sentences.push(describeColumns(diff));
     }
 
@@ -134,7 +172,7 @@ export function describeDiff(diff: ResultDiff): string[] {
         );
     }
 
-    if (sentences.length === 0) {
+    if (sentences.length === 0 && !columnsDiffer) {
         sentences.push(
             'Las filas coinciden, pero algo más no encaja (¿el orden?).',
         );

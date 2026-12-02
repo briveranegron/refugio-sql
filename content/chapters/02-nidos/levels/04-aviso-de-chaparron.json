@@ -48,11 +48,6 @@
             "name": "Chispita",
             "mood": "happy",
             "text": "¡Todos a cubierto! Bzzt… ¡gracias!"
-        },
-        {
-            "speaker": "lumo",
-            "mood": "happy",
-            "text": "Ocho crías bien secas: tres brasillas, dos nimbos y tres vilanos. ¡Que llueva lo que quiera!"
         }
     ],
     "tests": {

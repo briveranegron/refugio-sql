@@ -30,7 +30,8 @@ enum Misconception: string
     {
         return match ($this) {
             self::EqNull => '`NULL` significa «no lo sabemos». Nada es igual ni distinto a algo desconocido, ni '
-                .'siquiera otro `NULL`, así que `= NULL` y `!= NULL` nunca se cumplen. Usa `IS NULL` o `IS NOT NULL`.',
+                .'siquiera otro `NULL`, así que `= NULL` y `!= NULL` nunca se cumplen. Para preguntar por un '
+                .'hueco, SQL tiene una forma propia de escribirlo.',
             self::DoubleQuotesText => 'En SQL los textos van entre comillas simples, como `\'bosque\'`. Las comillas '
                 .'dobles son para nombres de columnas o tablas. SQLite a veces lo perdona, pero otros motores no.',
             self::MissingQuotesText => 'Si escribes un texto sin comillas, SQL cree que es el nombre de una columna. '

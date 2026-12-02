@@ -40,15 +40,10 @@
     "watch": ["select_star"],
     "success": [
         {
-            "speaker": "lumo",
-            "mood": "happy",
-            "text": "¡Siete mordedores! Pistacho, con 6 meses, y Ondina y Mica, con 12, también reciben el suyo."
-        },
-        {
             "speaker": "escarcha",
             "name": "Copo",
             "mood": "surprised",
-            "text": "¡Regaliz helado, mi favorito! Oye, Lumo… mi mordedor está húmedo, como si hubiera dormido en la niebla."
+            "text": "¡Regaliz helado! Oye, Lumo… mi mordedor está húmedo, como si hubiera dormido en la niebla."
         }
     ],
     "tests": {

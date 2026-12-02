@@ -42,6 +42,8 @@ import {
     castSpotsOnScreen,
     idleSpotsOnScreen,
     maxDragonsFor,
+    nameBalloonWidth,
+    nameLifts,
     NARROW_SCENE,
 } from './sceneActors';
 import type { CastSpot, LookupRow, NoteActor } from './sceneActors';
@@ -62,8 +64,10 @@ const props = withDefaults(
         idleDragons?: readonly string[];
         /** Show Lumo fluttering around. */
         lumo?: boolean;
+        /** The game's last level was just solved: the mist lifts, lanterns burst. */
+        finale?: boolean;
     }>(),
-    { lookup: () => [], idleDragons: () => [], lumo: true },
+    { lookup: () => [], idleDragons: () => [], lumo: true, finale: false },
 );
 
 type SpriteHandle = {
@@ -258,6 +262,20 @@ const noteSize = computed(() =>
     gsap.utils.clamp(34, 54, Math.round(height.value * 0.2)),
 );
 const fireflyCount = computed(() => (width.value < 520 ? 8 : 14));
+
+/**
+ * The nursery's nest of eggs (CriaderoNest, bottom left) keeps its band of
+ * ground: nobody lands or rests on it. Mirrors the nest's CSS size.
+ */
+const nestReserve = computed(() => {
+    if (props.zone !== 'criadero' || width.value === 0) {
+        return 0;
+    }
+
+    return width.value < 900
+        ? Math.round(width.value * 0.02 + 126 + 10)
+        : Math.round(width.value * 0.04 + 176 + 10);
+});
 const mistDensity = computed(() => (props.zone === 'niebla' ? 0.85 : 0.5));
 
 const ariaLabel = computed(() => {
@@ -283,7 +301,7 @@ let spots: CastSpot[] = [];
 
 function castSpot(index: number, count: number): CastSpot {
     const size = spriteSize.value;
-    const key = `${props.zone}|${width.value}|${height.value}|${size}|${count}`;
+    const key = `${props.zone}|${width.value}|${height.value}|${size}|${count}|${nestReserve.value}`;
 
     if (key !== spotsKey) {
         spotsKey = key;
@@ -293,6 +311,7 @@ function castSpot(index: number, count: number): CastSpot {
             height.value,
             size,
             count,
+            nestReserve.value,
         );
     }
 
@@ -316,6 +335,24 @@ function slot(index: number, count: number): Place {
         scale,
     };
 }
+
+/**
+ * Name balloons of close neighbours alternate two heights, so no name
+ * covers another (key -> px the balloon goes up).
+ */
+const balloonLifts = computed<Record<string, number>>(() => {
+    const cast = actors.value.filter((actor) => actor.role === 'cast');
+    const places = cast.map((_, i) => slot(i, cast.length));
+    const lifts = nameLifts(
+        cast.map((actor) => (actor.showName ? (actor.name ?? null) : null)),
+        places.map((place) => place.x + spriteSize.value / 2),
+        places.map((place) => place.scale),
+    );
+
+    return Object.fromEntries(
+        cast.map((actor, i) => [actor.key, lifts[i] ?? 0]),
+    );
+});
 
 function actorZ(actor: StageActor, index: number): number {
     // Back row behind, front row in front; neighbours alternate slightly.
@@ -512,6 +549,7 @@ function freeSpots(): number[] {
         width.value,
         height.value,
         spriteSize.value,
+        nestReserve.value,
     );
 }
 
@@ -1106,8 +1144,9 @@ function lumoBounds(): {
         Math.min(height.value * 0.34, groundY.value - size * 1.4),
     );
 
-    // Never over the dragons' name balloons: fly above them, or (no room
-    // above, short scenes) behind the dragons.
+    // Never over the dragons' name balloons: fly above them; with no room
+    // above (short scenes), over a stretch of the row with no balloon (the
+    // nursery's nest band, a gap in the row); only failing that, behind.
     const names = namesTop();
     lumoBehind.value = false;
 
@@ -1118,11 +1157,64 @@ function lumoBounds(): {
         if (clear >= minY) {
             maxY = Math.min(maxY, clear);
         } else {
+            const gap = balloonGap(minX, maxX, size);
+
+            if (gap) {
+                return { minX: gap[0], maxX: gap[1], minY, maxY };
+            }
+
             lumoBehind.value = true;
         }
     }
 
     return { minX, maxX, minY, maxY };
+}
+
+/**
+ * The widest range of Lumo's left edge (within minX..maxX) where a box of
+ * `size` covers no name balloon, or null when the balloons fill the row.
+ */
+function balloonGap(
+    minX: number,
+    maxX: number,
+    size: number,
+): [number, number] | null {
+    const cast = actors.value.filter((actor) => actor.role === 'cast');
+    // Lumo's left edge must stay out of [left - size, right] of each balloon.
+    const blocked = cast
+        .map((actor, i): [number, number] | null => {
+            if (!actor.showName || !actor.name) {
+                return null;
+            }
+
+            const place = slot(i, cast.length);
+            const centre = place.x + spriteSize.value / 2;
+            const half = (nameBalloonWidth(actor.name) * place.scale) / 2 + 6;
+
+            return [centre - half - size, centre + half];
+        })
+        .filter((range): range is [number, number] => range !== null)
+        .sort((a, b) => a[0] - b[0]);
+    const ends: Array<[number, number]> = [...blocked, [Infinity, Infinity]];
+
+    let best: [number, number] | null = null;
+    let from = minX;
+
+    for (const [a, b] of ends) {
+        const to = Math.min(a, maxX);
+
+        if (to >= from && (!best || to - from > best[1] - best[0])) {
+            best = [from, to];
+        }
+
+        from = Math.max(from, b);
+
+        if (from > maxX) {
+            break;
+        }
+    }
+
+    return best;
 }
 
 /** Screen y of the highest visible name balloon of the cast, or null. */
@@ -1137,9 +1229,9 @@ function namesTop(): number | null {
         }
 
         const place = slot(i, cast.length);
-        // The balloon's bottom sits at size × 0.1 in the sprite box, ~24 px tall;
-        // the box is scaled about its centre.
-        const local = size * 0.1 - 26;
+        // The balloon's bottom sits at size × 0.1 in the sprite box (minus
+        // its lift), ~24 px tall; the box is scaled about its centre.
+        const local = size * 0.1 - 26 - (balloonLifts.value[actor.key] ?? 0);
         const y = place.y + size / 2 + (local - size / 2) * place.scale;
         top = top === null ? y : Math.min(top, y);
     });
@@ -1351,6 +1443,59 @@ const onAttempt = (response: GameEvents['attempt:result']): void => {
     }
 };
 
+// ---------- the finale: the mist lifts for good ----------
+
+/**
+ * Last level solved: once the dragons have celebrated, lanterns burst one
+ * after another along the valley (the mist itself fades in MistLayer).
+ * Reduced motion: only the fade.
+ */
+function lanternFinale(): void {
+    if (reduced.value) {
+        return;
+    }
+
+    const field = particleField();
+    const layer = fxLayer.value;
+    const count = width.value < 600 ? 4 : 7;
+
+    for (let i = 0; i < count; i++) {
+        later(900 + i * 260, () => {
+            const x = width.value * ((i + 0.5) / count);
+            const y = height.value * (0.22 + (i % 2) * 0.16);
+
+            if (field) {
+                celebrateBurst(
+                    field,
+                    x,
+                    y,
+                    'guia',
+                    Math.min(1.2, width.value / 800),
+                );
+            }
+
+            if (layer) {
+                void burst(layer, x, y, i % 2 === 0 ? 'stars' : 'sparkles', {
+                    count: 6,
+                    spread: 70,
+                    reduced: reduced.value,
+                });
+            }
+        });
+    }
+
+    later(900, () => sfx('fanfare'));
+}
+
+watch(
+    () => props.finale,
+    (on) => {
+        if (on) {
+            later(Math.max(0, settledAt - performance.now()), lanternFinale);
+        }
+    },
+);
+
 // ---------- lifecycle ----------
 
 function preload(): void {
@@ -1494,7 +1639,12 @@ defineExpose({ celebrate, confuse, showCast });
         />
 
         <!-- Mist drifts behind the dragons: they must read as characters. -->
-        <MistLayer ref="mist" :paused="paused" :density="mistDensity" />
+        <MistLayer
+            ref="mist"
+            :paused="paused"
+            :density="mistDensity"
+            :lifted="finale"
+        />
 
         <div
             ref="actorLayer"
@@ -1543,6 +1693,7 @@ defineExpose({ celebrate, confuse, showCast });
                             ? actor.name
                             : undefined
                     "
+                    :name-lift="balloonLifts[actor.key] ?? 0"
                     :flip="actor.flip"
                     :flying="actor.flying"
                     :paused="paused"

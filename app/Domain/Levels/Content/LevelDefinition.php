@@ -27,6 +27,8 @@ final readonly class LevelDefinition
 
     public const NEW_COLUMN_HOW_MAX = 24;
 
+    public const NEW_COLUMN_MEANING_MAX = 40;
+
     /**
      * @param  list<string>  $concepts
      * @param  list<array{speaker: string, mood: string, text: string, name?: string}>  $briefing
@@ -39,7 +41,7 @@ final readonly class LevelDefinition
      * @param  list<string>|null  $reveals  species this level reveals; null = computed from the solution
      * @param  string|null  $intro  one short italic line that opens the diary
      * @param  array{title: string, text: string, example: string}|null  $lesson  "Truco de Lumo" card
-     * @param  list<array{name: string, from: string, how: string}>  $newColumns  columns the player creates (not in the tables)
+     * @param  list<array{name: string, from: string, how: string, meaning?: string}>  $newColumns  columns the player creates (not in the tables)
      * @param  list<string>|null  $tables  table cards to show first; null = the tables the solution reads
      */
     public function __construct(
@@ -242,8 +244,9 @@ final readonly class LevelDefinition
 
     /**
      * Columns the task asks the player to create (with AS): they are not in any table card.
+     * `meaning` (optional) says in words what the column holds; the task card shows it instead of `from`.
      *
-     * @return list<array{name: string, from: string, how: string}>
+     * @return list<array{name: string, from: string, how: string, meaning?: string}>
      */
     private static function newColumns(mixed $value, DefinitionReader $reader): array
     {
@@ -287,8 +290,21 @@ final readonly class LevelDefinition
                 $reader->fail("newColumns[{$index}]: from o how son demasiado largos");
             }
 
+            $meaning = is_array($column) ? ($column['meaning'] ?? null) : null;
+
+            if ($meaning !== null && (! is_string($meaning) || trim($meaning) === '' || mb_strlen(trim($meaning)) > self::NEW_COLUMN_MEANING_MAX)) {
+                $reader->fail("newColumns[{$index}].meaning debe ser un texto corto (máximo ".self::NEW_COLUMN_MEANING_MAX.' caracteres)');
+                $meaning = null;
+            }
+
             $seen[$name] = true;
-            $columns[] = ['name' => $name, 'from' => trim($from), 'how' => trim($how)];
+            $entry = ['name' => $name, 'from' => trim($from), 'how' => trim($how)];
+
+            if (is_string($meaning)) {
+                $entry['meaning'] = trim($meaning);
+            }
+
+            $columns[] = $entry;
         }
 
         return $columns;

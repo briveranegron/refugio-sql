@@ -26,6 +26,8 @@ setGameChrome({
     title: 'El Valle Bruma',
     kicker: 'Mapa del refugio',
     tagColor: 'lantern',
+    // The header card already shows the rank and the XP.
+    progress: false,
 });
 
 const chapters = computed(() => sortedChapters(props.chapters));

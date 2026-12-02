@@ -5,18 +5,27 @@
 // "+XP" rising and the big "Siguiente encargo" button.
 import { computed } from 'vue';
 import { play } from '../audio/sfx';
-import { describeDiff, diffHeadline } from '../results/diffSummary';
+import {
+    columnsHeadline,
+    describeDiff,
+    diffHeadline,
+} from '../results/diffSummary';
 import type { SubmitResponse } from '../types';
 import ChunkyButton from '../ui/ChunkyButton.vue';
 import RichText from '../ui/RichText.vue';
 import StarMeter from '../ui/StarMeter.vue';
 import { levelUrl, mapUrl } from '../ui/urls';
 
-const props = defineProps<{
-    response: SubmitResponse;
-    /** Next level, only when it is unlocked. */
-    next: string | null;
-}>();
+const props = withDefaults(
+    defineProps<{
+        response: SubmitResponse;
+        /** Next level, only when it is unlocked. */
+        next: string | null;
+        /** The last level of the game, solved: the valley is safe. */
+        finale?: boolean;
+    }>(),
+    { finale: false },
+);
 
 /**
  * One title and one explanation: a query that fails to run is explained by
@@ -25,35 +34,18 @@ const props = defineProps<{
  */
 const title = computed(() => {
     if (props.response.correct) {
-        return '¡Los dragones responden! Consulta correcta';
+        return props.finale
+            ? '¡La niebla se fue! El refugio está a salvo'
+            : '¡Los dragones responden! Consulta correcta';
     }
 
     return props.response.error
         ? 'Los dragones no entienden la consulta'
         : 'Todavía no';
 });
-const explanation = computed(() => {
-    if (props.response.correct) {
-        return null;
-    }
-
-    if (props.response.error) {
-        return props.response.error;
-    }
-
-    const headline = props.response.diff
-        ? diffHeadline(props.response.diff)
-        : null;
-
-    return headline ?? props.response.message;
-});
-
 /** The verdict stays short: a few of the extra rows, then "y N más". */
 const EXTRA_SHOWN = 3;
 
-const diffLines = computed(() =>
-    props.response.diff ? describeDiff(props.response.diff) : [],
-);
 const extraRows = computed(() =>
     (props.response.diff?.extra ?? []).slice(0, EXTRA_SHOWN),
 );
@@ -69,6 +61,54 @@ const extraHidden = computed(() => {
         (diff.extraCount ?? diff.extra.length) - extraRows.value.length,
     );
 });
+
+/** Sentences about the rows (the columns one goes in the headline). */
+const rowLines = computed(() =>
+    props.response.diff
+        ? describeDiff(props.response.diff, { skipColumns: true })
+        : [],
+);
+
+/** The diff's own headline: the columns, or "unas faltan y otras sobran". */
+const diffTitle = computed(() => {
+    const diff = props.response.diff;
+
+    return diff ? (columnsHeadline(diff) ?? diffHeadline(diff)) : null;
+});
+
+/**
+ * A single row sentence with nothing else to show ("Te faltan 13 filas.")
+ * is precise enough to replace the server's generic message: one line, not
+ * two that say the same thing.
+ */
+const rowsAsHeadline = computed(
+    () =>
+        diffTitle.value === null &&
+        rowLines.value.length === 1 &&
+        extraRows.value.length === 0,
+);
+
+const explanation = computed(() => {
+    if (props.response.correct) {
+        return null;
+    }
+
+    if (props.response.error) {
+        return props.response.error;
+    }
+
+    if (rowsAsHeadline.value) {
+        return rowLines.value[0] ?? props.response.message;
+    }
+
+    return diffTitle.value ?? props.response.message;
+});
+
+const diffLines = computed(() => (rowsAsHeadline.value ? [] : rowLines.value));
+/** The diff box only shows when it adds something (lines or rows). */
+const showDiff = computed(
+    () => diffLines.value.length > 0 || extraRows.value.length > 0,
+);
 
 function leave(): void {
     play('whoosh');
@@ -136,7 +176,7 @@ function leave(): void {
                 <RichText as="p" :text="response.misconception.text" />
             </div>
 
-            <div v-if="response.diff" class="vc__diff">
+            <div v-if="response.diff && showDiff" class="vc__diff">
                 <p
                     v-for="(line, i) in diffLines"
                     :key="i"
@@ -443,9 +483,20 @@ function leave(): void {
     margin-left: auto;
 }
 
+/* Phone: the mark stays beside the title (no row of its own). */
 @media (max-width: 520px) {
     .vc {
-        flex-direction: column;
+        gap: 0.55rem;
+        padding: 0.65rem 0.75rem;
+    }
+
+    .vc__mark {
+        width: 30px;
+        height: 30px;
+    }
+
+    .vc__title {
+        font-size: 1.05rem;
     }
 
     .vc__next > * {

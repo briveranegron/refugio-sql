@@ -39,15 +39,10 @@
     "watch": ["eq_null"],
     "success": [
         {
-            "speaker": "lumo",
-            "mood": "happy",
-            "text": "¡Uf, menos mal! Trece apodos a salvo en el papel: Brasita, Picante, Burbuja, Brotecito…"
-        },
-        {
             "speaker": "geodo",
             "name": "Grava",
             "mood": "happy",
-            "text": "¡Y Ronquidos también! Soy Grava. Así me dicen en la cueva… no sé por qué."
+            "text": "¡Mi apodo sigue a salvo! Me dicen Ronquidos… no sé por qué."
         }
     ],
     "tests": {

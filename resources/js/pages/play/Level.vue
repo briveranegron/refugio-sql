@@ -13,6 +13,7 @@ import { characterName } from '@/game/characters/catalog';
 import { isSafeSlug, SPECIES_SLUGS } from '@/game/characters/catalog';
 import CriaderoNest from '@/game/level/CriaderoNest.vue';
 import DiscoveryPopup from '@/game/level/DiscoveryPopup.vue';
+import { carryDiscoveries, takeDiscoveries } from '@/game/level/discoveryQueue';
 import FoldSection from '@/game/level/FoldSection.vue';
 import HintNotes from '@/game/level/HintNotes.vue';
 import { isLessonExample } from '@/game/level/lessonText';
@@ -88,7 +89,6 @@ const {
 const editor = ref<InstanceType<typeof NotebookEditor> | null>(null);
 const verdictEl = ref<HTMLElement | null>(null);
 const dialogueBox = ref<HTMLElement | null>(null);
-const queryPage = ref<HTMLElement | null>(null);
 const showSteps = ref(false);
 /** Below 900 px the pages stack: diary and table cards fold away. */
 const compact = useMediaQuery('(max-width: 899px)');
@@ -166,13 +166,40 @@ const focusTables = computed(() => {
     return focus.length > 0 ? focus : names;
 });
 
+/**
+ * Two lines in a row of the same character become one bubble (one portrait,
+ * one name): the diary reads as a conversation, not a list.
+ */
+function mergeSpeakers(lines: readonly DialogueLine[]): DialogueLine[] {
+    const merged: DialogueLine[] = [];
+
+    for (const line of lines) {
+        const last = merged.at(-1);
+
+        if (last && last.speaker === line.speaker && last.name === line.name) {
+            merged[merged.length - 1] = {
+                ...last,
+                mood: line.mood,
+                text: `${last.text} ${line.text}`,
+            };
+        } else {
+            merged.push(line);
+        }
+    }
+
+    return merged;
+}
+
 /** At most two briefing bubbles: the diary is not a wall of text. */
 const briefing = computed(() =>
-    props.level.briefing.slice(0, BRIEFING_MAX_LINES),
+    mergeSpeakers(props.level.briefing.slice(0, BRIEFING_MAX_LINES)),
 );
 
-/** Briefing, then the success lines appended when the level is solved. */
-const diaryLines = computed(() => [...briefing.value, ...successLines.value]);
+/** Briefing, then the success line appended when the level is solved. */
+const diaryLines = computed(() => [
+    ...briefing.value,
+    ...mergeSpeakers(successLines.value),
+]);
 
 /** Teaser of the folded table cards (phone). */
 const schemaSummary = computed(() => {
@@ -188,13 +215,18 @@ const dialogue = ref<InstanceType<typeof DialogueStack> | null>(null);
 /** Lines already shown once: a remount shows them at once. */
 const seenLines = ref(0);
 /**
- * Phone: the diary shows only its newest bubble ("Ver conversación" opens
- * the whole talk), so the task and the editor fit on the first screen.
+ * The diary shows only its newest bubble ("Ver conversación" opens the
+ * whole talk): always on the phone, so the task and the editor fit on the
+ * first screen, and on every screen once the level is solved, so the
+ * reaction does not push the briefing out of sight.
  */
 const diaryExpanded = ref(false);
-const diaryCollapsed = computed(
-    () => compact.value && !diaryExpanded.value && diaryLines.value.length > 1,
+const diaryFolds = computed(
+    () =>
+        diaryLines.value.length > 1 &&
+        (compact.value || successLines.value.length > 0),
 );
+const diaryCollapsed = computed(() => diaryFolds.value && !diaryExpanded.value);
 
 function onDialogueLine(index: number): void {
     seenLines.value = Math.max(seenLines.value, index + 1);
@@ -202,11 +234,6 @@ function onDialogueLine(index: number): void {
 
 function onDialogueDone(): void {
     seenLines.value = Math.max(seenLines.value, diaryLines.value.length);
-
-    // The success bubbles finished typing: now the egg may hatch.
-    if (pendingDiscovery.length > 0) {
-        revealDiscovery(prefersReducedMotion() ? 150 : 600);
-    }
 }
 
 /** The briefing completes at once when the player gets to work. */
@@ -376,61 +403,97 @@ const showResponse = computed(
  */
 const sceneDocked = computed(() => !fit.value && lastRun.value !== null);
 
-// ---------- fitted desktop layout: the result table fills what is left ----------
+/** The last level of the game, just solved: the mist lifts for good. */
+const finale = computed(
+    () =>
+        feedback.value?.correct === true &&
+        feedback.value.next === null &&
+        props.nav.next === null,
+);
 
-let pageObserver: ResizeObserver | null = null;
-let fitFrame = 0;
+/** Debug levels: a short title, so the tip's line beside it is not cut. */
+const queryTitle = computed(() =>
+    props.level.type === 'debug' ? 'Arréglala' : 'Tu consulta',
+);
 
+// ---------- fitted desktop: one scroll per page, never two ----------
+
+const queryPage = ref<HTMLElement | null>(null);
 /**
- * The table of rows gets the height left under the verdict on the query
- * page (at least ~4 rows): the first rows show without scrolling.
+ * The query page cannot fit its verdict and a useful table (a long
+ * explanation on a short window): the table then shows whole and the page
+ * scrolls instead, so there is never a scroll inside a scroll.
  */
-function fitTable(): void {
-    cancelAnimationFrame(fitFrame);
-    fitFrame = requestAnimationFrame(() => {
+const queryTight = ref(false);
+let tightObserver: ResizeObserver | null = null;
+let tightFrame = 0;
+
+/** Shorter than this, the table's own scroll is useless (≈ 2 rows). */
+const MIN_TABLE_PX = 90;
+
+function checkTight(): void {
+    cancelAnimationFrame(tightFrame);
+    tightFrame = requestAnimationFrame(() => {
         const page = queryPage.value;
-        const scroller = page?.parentElement;
-        const table = page?.querySelector<HTMLElement>('.rt__scroll');
+        const paper = page?.parentElement;
 
-        if (!page || !scroller) {
-            return;
-        }
-
-        if (!fit.value || !table) {
-            page.style.removeProperty('--rt-max');
+        if (!fit.value || !page || !paper) {
+            queryTight.value = false;
 
             return;
         }
 
-        const padding = parseFloat(getComputedStyle(scroller).paddingBottom);
-        const top =
-            table.getBoundingClientRect().top -
-            scroller.getBoundingClientRect().top +
-            scroller.scrollTop;
-        const room = Math.floor(scroller.clientHeight - padding - top - 10);
+        // Measure the flexible layout first (the table shrinking to fit).
+        page.classList.remove('is-tight');
+        const table = page.querySelector<HTMLElement>('.rt__scroll');
+        const overflows = paper.scrollHeight > paper.clientHeight + 1;
+        const squeezed =
+            table !== null &&
+            table.clientHeight < MIN_TABLE_PX &&
+            table.scrollHeight > table.clientHeight + 1;
 
-        page.style.setProperty('--rt-max', `${Math.max(150, room)}px`);
+        queryTight.value = overflows || squeezed;
+        page.classList.toggle('is-tight', queryTight.value);
     });
 }
 
 watch(
     [queryPage, fit],
     ([page]) => {
-        pageObserver?.disconnect();
-        pageObserver = null;
+        tightObserver?.disconnect();
+        tightObserver = null;
 
         if (page && typeof ResizeObserver !== 'undefined') {
-            pageObserver = new ResizeObserver(fitTable);
-            pageObserver.observe(page);
+            tightObserver = new ResizeObserver(checkTight);
+            // The page's children change size (verdict, hints, table);
+            // the paper changes with the window.
+            Array.from(page.children).forEach((child) =>
+                tightObserver?.observe(child),
+            );
 
             if (page.parentElement) {
-                pageObserver.observe(page.parentElement);
+                tightObserver.observe(page.parentElement);
             }
         }
 
-        fitTable();
+        checkTight();
     },
     { flush: 'post' },
+);
+
+// New children (verdict, hint notes) are observed too.
+watch([feedback, () => unlockedHints.value.length, lastRun], () =>
+    nextTick(() => {
+        const page = queryPage.value;
+
+        if (page && tightObserver) {
+            Array.from(page.children).forEach((child) =>
+                tightObserver?.observe(child),
+            );
+        }
+
+        checkTight();
+    }),
 );
 
 function smoothScroll(): ScrollBehavior {
@@ -528,58 +591,73 @@ function revealDiscovery(delay: number): void {
     }, delay);
 }
 
+/** Seconds between the verdict and the egg: the dragons jump first. */
+const DISCOVERY_DELAY_MS = 1500;
+
 /**
- * A new species: the celebration first (dragons jumping, success bubbles
- * typing), then the egg hatches. The diary's "done" opens it; a fallback
- * timer covers a conversation that never finishes on screen.
+ * A new species: a short celebration first (dragons jumping, the verdict's
+ * stars), then the egg hatches, whether or not the diary is still typing.
+ * The player may already be on the next level: the popup then opens there.
  */
 watch(feedback, (response) => {
-    window.clearTimeout(discoveryTimer);
-    pendingDiscovery = [];
-
+    // A later answer (sent again in a hurry) never cancels a popup on its way.
     if (!response?.correct || response.discovered.length === 0) {
         return;
     }
 
-    pendingDiscovery = response.discovered;
-
-    if (prefersReducedMotion() || response.success.length === 0) {
-        revealDiscovery(prefersReducedMotion() ? 400 : 1600);
-
-        return;
-    }
-
-    const chars = response.success.reduce(
-        (sum, line) => sum + line.text.length,
-        0,
-    );
-    revealDiscovery(Math.min(12000, 2500 + chars * 30));
+    const known = new Set(pendingDiscovery.map((species) => species.slug));
+    pendingDiscovery = [
+        ...pendingDiscovery,
+        ...response.discovered.filter((species) => !known.has(species.slug)),
+    ];
+    revealDiscovery(prefersReducedMotion() ? 400 : DISCOVERY_DELAY_MS);
 });
+
+/** A popup still waiting goes with the player to the next level. */
+function carryPending(): void {
+    window.clearTimeout(discoveryTimer);
+
+    if (pendingDiscovery.length > 0) {
+        carryDiscoveries(pendingDiscovery);
+        pendingDiscovery = [];
+    }
+}
+
+/** Species found on the level before, whose popup did not open there. */
+function announceCarried(): void {
+    const carried = takeDiscoveries();
+
+    if (carried.length > 0) {
+        pendingDiscovery = carried;
+        revealDiscovery(prefersReducedMotion() ? 200 : 700);
+    }
+}
 
 watch(
     () => props.level.slug,
     () => {
         showSteps.value = false;
         discovered.value = [];
-        pendingDiscovery = [];
-        window.clearTimeout(discoveryTimer);
+        carryPending();
         seenLines.value = 0;
         diaryExpanded.value = false;
         hideSceneLine();
+        announceCarried();
     },
 );
 
 onMounted(() => {
     sqlClient.warmUp();
     window.addEventListener('keydown', onPageKeydown);
+    announceCarried();
 });
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', onPageKeydown);
-    window.clearTimeout(discoveryTimer);
+    carryPending();
     window.clearTimeout(sceneLineTimer);
-    cancelAnimationFrame(fitFrame);
     dialogueObserver?.disconnect();
-    pageObserver?.disconnect();
+    tightObserver?.disconnect();
+    cancelAnimationFrame(tightFrame);
 });
 </script>
 
@@ -597,6 +675,7 @@ onBeforeUnmount(() => {
                 :zone="level.zone"
                 :lookup="dataset.lookup ?? []"
                 :idle-dragons="idleDragons"
+                :finale="finale"
             />
             <SceneBubble :line="sceneLine" @close="hideSceneLine" />
             <!-- The level's opening line, as a storybook caption on the scene. -->
@@ -655,7 +734,7 @@ onBeforeUnmount(() => {
                                 />
                             </div>
                             <button
-                                v-if="compact && diaryLines.length > 1"
+                                v-if="diaryFolds"
                                 type="button"
                                 class="lv__talk rf-hand"
                                 :aria-expanded="diaryExpanded"
@@ -689,11 +768,7 @@ onBeforeUnmount(() => {
                     <div ref="queryPage" class="lv__page lv__page--query">
                         <header class="lv__qhead">
                             <h2 class="lv__qtitle rf-hand">
-                                {{
-                                    level.type === 'debug'
-                                        ? 'Arregla la consulta'
-                                        : 'Tu consulta'
-                                }}
+                                {{ queryTitle }}
                             </h2>
                             <!-- One line in the header; it opens over the page. -->
                             <LumoTip
@@ -857,6 +932,7 @@ onBeforeUnmount(() => {
                                 :key="`verdict-${lastRun?.run ?? 0}`"
                                 :response="feedback"
                                 :next="nextSlug"
+                                :finale="finale"
                             />
                         </div>
 
@@ -976,7 +1052,8 @@ onBeforeUnmount(() => {
     position: absolute;
     top: 10px;
     left: 50%;
-    z-index: 6;
+    /* Over every layer of the scene (Lumo flies at z 20, effects at 30). */
+    z-index: 40;
     max-width: min(34rem, calc(100% - 24px));
     padding: 0.1rem 0.8rem 0.2rem;
     overflow: hidden;
@@ -1234,16 +1311,94 @@ onBeforeUnmount(() => {
     grid-template-rows: minmax(0, 1fr);
 }
 
-/* Each page scrolls by itself (rarely needed): the window never does. */
+/*
+ * Each page is a column exactly as tall as its paper. Only one box scrolls
+ * on each: the conversation on the left, the result table on the right.
+ * The task, the table cards, the editor and the verdict always show whole.
+ * (A page only scrolls as a last resort, when even those do not fit.)
+ */
 .lv--fit .lv__book :deep(.nb__page) {
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
 }
 
-/* The result table gets the room left under the verdict (set in fitTable). */
+.lv--fit .lv__page {
+    height: 100%;
+}
+
+.lv--fit .lv__page > * {
+    flex-shrink: 0;
+}
+
+/* Left: the conversation takes what the task and the cards leave. */
+.lv--fit .lv__page--diary > .lv__diary {
+    flex: 0 1 auto;
+    min-height: 5.5rem;
+}
+
+.lv--fit .lv__dialogue {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
+}
+
+/* Right: the result fills the rest of the page; its rows scroll inside. */
+.lv--fit .lv__page--query > :deep(.rt) {
+    flex: 1 1 0;
+    min-height: 4.5rem;
+}
+
+.lv--fit .lv__page--query :deep(.rt__frame) {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
 .lv--fit .lv__page--query :deep(.rt__scroll) {
-    max-height: var(--rt-max, 26rem);
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
+}
+
+/* Not enough room for the verdict and the table (checkTight): the table
+   shows whole and the page scrolls, never both. */
+.lv--fit .lv__page--query.is-tight {
+    height: auto;
+}
+
+.lv--fit .lv__page--query.is-tight > :deep(.rt) {
+    flex: none;
+}
+
+.lv--fit .lv__page--query.is-tight :deep(.rt__frame),
+.lv--fit .lv__page--query.is-tight :deep(.rt__scroll) {
+    flex: none;
+    max-height: none;
+}
+
+/* Before the first call: a ghost table waits where the rows will be. */
+.lv--fit .lv__page--query :deep(.rt__waiting) {
+    flex: 1 1 auto;
+    min-height: 0;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 2.6rem;
+    background-color: rgba(255, 253, 246, 0.6);
+    background-image:
+        linear-gradient(rgba(43, 37, 64, 0.1), rgba(43, 37, 64, 0.1)),
+        repeating-linear-gradient(
+            transparent 0 calc(2.1rem - 1.5px),
+            rgba(43, 37, 64, 0.1) calc(2.1rem - 1.5px) 2.1rem
+        );
+    background-size:
+        100% 1.9rem,
+        100% 100%;
+    background-position:
+        0 0,
+        0 1.9rem;
+    background-repeat: no-repeat;
 }
 
 @media (min-width: 900px) and (max-height: 899px) {
@@ -1262,8 +1417,10 @@ onBeforeUnmount(() => {
         padding: 0.25rem 0.75rem 2rem;
     }
 
+    /* Short before the first call: the task, the editor and the big
+       button fit the first screen of a phone. */
     .lv__scene {
-        height: 150px;
+        height: 120px;
         margin: 0 -0.75rem;
     }
 
@@ -1271,9 +1428,9 @@ onBeforeUnmount(() => {
         gap: 0.65rem;
     }
 
-    /* Four ruled lines: the editor fits the first screen under the task. */
+    /* Three ruled lines: the editor fits the first screen under the task. */
     .lv :deep(.ne .cm-editor) {
-        min-height: 6rem;
+        min-height: 5.2rem;
     }
 
     .lv__qtitle {
@@ -1317,6 +1474,12 @@ onBeforeUnmount(() => {
 
     .lv__actions :deep(.cb) {
         white-space: normal;
+    }
+
+    /* The big button stays on one line (one row less above the fold). */
+    .lv__actions .lv__call {
+        white-space: nowrap;
+        font-size: 1.12rem;
     }
 }
 

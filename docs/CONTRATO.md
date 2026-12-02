@@ -151,8 +151,10 @@ Campos opcionales de la v3 (se guardan en `levels.content`; `LevelProps.level` l
     },
     "newColumns": [
         // columnas que el jugador crea con AS (no están en las fichas)
-        { "name": "peso_g", "from": "peso_kg * 1000", "how": "AS" } // from en SQL real (se muestra «from AS name»); name ^[a-z_][a-z0-9_]*$, from ≤ 80, how ≤ 24
+        { "name": "peso_g", "from": "peso_kg * 1000", "how": "AS", "meaning": "peso en gramos" } // name ^[a-z_][a-z0-9_]*$, from ≤ 80, how ≤ 24, meaning ≤ 40 (opcional)
     ]
+    // La ficha «Tu encargo» muestra «✦ name · meaning · se crea con how», nunca `from` (sería la solución).
+    // El diálogo `success` es UNA línea de ≤ 15 palabras (no repite lo que ya muestran la escena y la tabla).
 }
 ```
 

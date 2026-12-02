@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // Criadero detail over the live scene: a straw nest with eggs. The first time
 // a query calls dragons, the eggs of those species hatch (the dragons of the
-// answer come out of their eggs), then the empty nest fades away.
+// answer come out of their eggs). Each hatchling is one of the dragons in
+// the row, not one more: it hops off towards them and the nest fades away.
+// The scene keeps the nest's band free (LiveScene's nestReserve).
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { gameBus } from '../events';
 import type { GameEvents } from '../events';
@@ -26,7 +28,10 @@ const MAX_EGGS = 3;
 const phase = ref<Phase>('waiting');
 const hatching = ref<string[]>([]);
 const done = ref(0);
+/** The hatchlings hop off to join the row. */
+const leaving = ref(false);
 let fadeTimer: number | undefined;
+let leaveTimer: number | undefined;
 
 const shown = computed(() =>
     phase.value === 'hatching' ? hatching.value : props.eggs.slice(0, MAX_EGGS),
@@ -58,7 +63,10 @@ function onHatched(): void {
 
     if (done.value >= hatching.value.length) {
         window.clearTimeout(fadeTimer);
-        fadeTimer = window.setTimeout(() => (phase.value = 'gone'), 2200);
+        window.clearTimeout(leaveTimer);
+        // A short happy hop in the nest, then off they go.
+        leaveTimer = window.setTimeout(() => (leaving.value = true), 700);
+        fadeTimer = window.setTimeout(() => (phase.value = 'gone'), 1150);
     }
 }
 
@@ -66,6 +74,7 @@ onMounted(() => gameBus.on('query:result', onResult));
 onBeforeUnmount(() => {
     gameBus.off('query:result', onResult);
     window.clearTimeout(fadeTimer);
+    window.clearTimeout(leaveTimer);
 });
 </script>
 
@@ -76,7 +85,7 @@ onBeforeUnmount(() => {
             class="cn"
             aria-hidden="true"
         >
-            <div class="cn__eggs">
+            <div class="cn__eggs" :class="{ 'is-leaving': leaving }">
                 <EggHatch
                     v-for="(slug, i) in shown"
                     :key="`${phase}-${slug}`"
@@ -138,6 +147,14 @@ onBeforeUnmount(() => {
     margin-left: -12px;
 }
 
+.cn__eggs.is-leaving {
+    opacity: 0;
+    transform: translate(28px, -8px);
+    transition:
+        opacity 420ms ease-in,
+        transform 420ms ease-in;
+}
+
 .cn__straw {
     position: relative;
     display: block;
@@ -152,6 +169,12 @@ onBeforeUnmount(() => {
 
 .cn-leave-to {
     opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cn__eggs.is-leaving {
+        transform: none;
+    }
 }
 
 @media (max-width: 899px) {

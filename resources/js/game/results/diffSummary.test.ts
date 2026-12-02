@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { ResultDiff } from '../types';
-import { describeDiff, diffHeadline } from './diffSummary';
+import { columnsHeadline, describeDiff, diffHeadline } from './diffSummary';
 
 const base: ResultDiff = {
     columns: ['nombre', 'especie'],
@@ -42,5 +42,31 @@ describe('describeDiff', () => {
                 extraCount: 0,
             }),
         ).toEqual(['Te falta 1 fila.']);
+    });
+});
+
+describe('columnsHeadline', () => {
+    const columnsDiff: ResultDiff = {
+        columns: ['nombre'],
+        expectedColumns: ['nombre', 'especie', 'nido'],
+        missing: [],
+        extra: [],
+        missingCount: 0,
+        extraCount: 0,
+    };
+
+    it('names the expected columns in one sentence', () => {
+        expect(columnsHeadline(columnsDiff)).toBe(
+            'Faltan columnas: esperábamos `nombre`, `especie`, `nido`.',
+        );
+    });
+
+    it('is null when the columns match', () => {
+        expect(columnsHeadline(base)).toBe(null);
+    });
+
+    it('lets the verdict drop the repeated columns sentence', () => {
+        expect(describeDiff(columnsDiff, { skipColumns: true })).toEqual([]);
+        expect(describeDiff(columnsDiff)).toHaveLength(1);
     });
 });

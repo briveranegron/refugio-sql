@@ -30,6 +30,8 @@ const props = withDefaults(
         backHref?: string | null;
         backLabel?: string;
         tagColor?: 'paper' | 'lantern' | 'mist' | 'leaf';
+        /** Rank + XP in the bar (the map hides them: its header shows them). */
+        progress?: boolean;
         /** Comes from the page props (every play/* page sends it). */
         player?: PlayerSummary | null;
     }>(),
@@ -40,6 +42,7 @@ const props = withDefaults(
         backHref: null,
         backLabel: 'Volver al mapa',
         tagColor: 'paper',
+        progress: true,
         player: null,
     },
 );
@@ -81,7 +84,7 @@ function signOut(): void {
     <div class="gl rf-game rf-sky" :class="`gl--${variant}`">
         <a href="#contenido" class="gl__skip">Saltar al contenido</a>
 
-        <header class="gl__bar">
+        <header class="gl__bar" :class="{ 'gl__bar--back': backHref }">
             <div class="gl__lead">
                 <IconButton
                     v-if="backHref"
@@ -114,7 +117,10 @@ function signOut(): void {
             </div>
 
             <div class="gl__tools">
-                <div v-if="player && rank && !isCover" class="gl__progress">
+                <div
+                    v-if="player && rank && !isCover && progress"
+                    class="gl__progress"
+                >
                     <RankBadge :rank="rank" :size="38" tone="sky" />
                     <XpBar
                         class="gl__xp"
@@ -334,6 +340,71 @@ function signOut(): void {
 @media (max-width: 520px) {
     .gl__xp {
         display: none;
+    }
+}
+
+/*
+ * Phones, pages with a way back (level, manual, bestiary): ONE row of about
+ * 56 px. The title tag sits small beside "volver" (no cord), and the rank
+ * leaves the bar: the level's verdict and the map show it.
+ */
+@media (max-width: 720px) {
+    .gl__bar--back {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: 'lead tag tools';
+        min-height: 56px;
+        padding: 8px 12px 6px;
+    }
+
+    .gl__bar--back .gl__tag {
+        align-self: center;
+        justify-self: start;
+        margin-top: 0;
+    }
+
+    .gl__bar--back .gl__progress {
+        display: none;
+    }
+
+    .gl__bar--back .gl__lead :deep(.ib) {
+        --ib-size: 38px;
+        --ib-depth: 3px;
+        border-radius: 11px;
+    }
+
+    .gl__bar--back .gl__tag :deep(.ht) {
+        animation: none;
+    }
+
+    .gl__bar--back .gl__tag :deep(.ht__cord) {
+        display: none;
+    }
+
+    .gl__bar--back .gl__tag :deep(.ht__tag) {
+        min-width: 0;
+        padding: 0.15rem 0.55rem 0.2rem;
+        border-radius: 9px;
+        box-shadow: 0 2px 0 var(--ink);
+    }
+
+    .gl__bar--back .gl__tag :deep(.ht__hole) {
+        display: none;
+    }
+
+    .gl__bar--back .gl__tag :deep(.ht__tag) {
+        align-items: flex-start;
+        text-align: left;
+    }
+
+    .gl__bar--back .gl__tag :deep(.ht__kicker) {
+        max-width: 100%;
+        overflow: hidden;
+        font-size: 0.78rem;
+    }
+
+    .gl__bar--back .gl__tag :deep(.ht__text) {
+        font-size: 0.86rem;
+        line-height: 1.15;
     }
 }
 </style>

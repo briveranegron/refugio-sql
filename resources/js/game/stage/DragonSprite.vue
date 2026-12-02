@@ -40,6 +40,8 @@ const props = withDefaults(
         state?: CharacterState;
         /** Shows a small paper balloon with this name above the head. */
         name?: string;
+        /** Raises the name balloon this many px (crowded rows alternate). */
+        nameLift?: number;
         /** Mirror horizontally (the art looks to the left). */
         flip?: boolean;
         /** Fast wing beats. */
@@ -55,6 +57,7 @@ const props = withDefaults(
         size: 120,
         state: 'idle',
         name: undefined,
+        nameLift: 0,
         flip: false,
         flying: false,
         paused: false,
@@ -375,7 +378,7 @@ defineExpose({
         <span
             v-if="name"
             class="dragon-sprite__name pointer-events-none absolute left-1/2 whitespace-nowrap"
-            :style="{ bottom: `${Math.round(size * 0.9)}px` }"
+            :style="{ bottom: `${Math.round(size * 0.9 + nameLift)}px` }"
             aria-hidden="true"
             >{{ name }}</span
         >

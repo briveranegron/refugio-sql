@@ -58,10 +58,10 @@ describe('taskSegments', () => {
 describe('newColumnHow', () => {
     it('names the tool that creates the column', () => {
         expect(newColumnHow({ name: 'a', from: 'x', how: 'AS' })).toBe(
-            'la creas tú con AS',
+            'se crea con AS',
         );
         expect(newColumnHow({ name: 'a', from: 'x', how: 'COALESCE' })).toBe(
-            'la creas tú con COALESCE y AS',
+            'se crea con COALESCE y AS',
         );
     });
 });

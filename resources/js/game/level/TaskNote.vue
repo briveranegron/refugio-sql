@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // "Tu encargo": icon, title, the level type as a small badge and the task.
 // Columns the player has to create (newColumns) stand out in the text and
-// get one line each under it, in real SQL (`peso_kg * 1000 AS peso_g`);
-// a click writes `AS name` in the editor.
+// get one chip each under it: the name, what it means and the SQL tool that
+// creates it (never the formula: that would be the answer). A click writes
+// `AS name` in the editor.
 import { computed } from 'vue';
 import type { LevelType, NewColumn } from '../types';
 import GameIcon from '../ui/GameIcon.vue';
 import PaperCard from '../ui/PaperCard.vue';
-import { newColumnFrom, newColumnHow, taskSegments } from './lessonText';
+import { newColumnHow, taskSegments } from './lessonText';
 import { levelTypeHelp, levelTypeLabel } from './levelText';
 
 const props = withDefaults(
@@ -22,6 +23,12 @@ const props = withDefaults(
 const emit = defineEmits<{ insert: [text: string] }>();
 
 const segments = computed(() => taskSegments(props.task, props.newColumns));
+
+function chipLabel(column: NewColumn): string {
+    const meaning = column.meaning ? `: ${column.meaning}` : '';
+
+    return `Escribir AS ${column.name} en el editor. Columna nueva ${column.name}${meaning}; ${newColumnHow(column)}.`;
+}
 </script>
 
 <template>
@@ -65,19 +72,25 @@ const segments = computed(() => taskSegments(props.task, props.newColumns));
                 <button
                     type="button"
                     class="tn__col"
-                    :aria-label="`Escribir AS ${column.name} en el editor. Columna nueva: ${newColumnFrom(column)} AS ${column.name}; ${newColumnHow(column)}.`"
+                    :aria-label="chipLabel(column)"
                     @click="emit('insert', `AS ${column.name}`)"
                 >
                     <GameIcon name="sparkle" :size="14" class="tn__col-icon" />
-                    <code class="tn__col-sql"
-                        ><span class="tn__col-from">{{
-                            newColumnFrom(column)
+                    <span class="tn__col-text">
+                        <code class="tn__col-name">{{ column.name }}</code>
+                        <template v-if="column.meaning">
+                            <span class="tn__col-dot" aria-hidden="true"
+                                >·</span
+                            >
+                            <span class="tn__col-meaning">{{
+                                column.meaning
+                            }}</span>
+                        </template>
+                        <span class="tn__col-dot" aria-hidden="true">·</span>
+                        <span class="tn__col-how rf-hand">{{
+                            newColumnHow(column)
                         }}</span>
-                        <span class="tn__col-as">AS</span>
-                        <span class="tn__col-name">{{
-                            column.name
-                        }}</span></code
-                    >
+                    </span>
                 </button>
             </li>
         </ul>
@@ -146,7 +159,7 @@ const segments = computed(() => taskSegments(props.task, props.newColumns));
     color: var(--ink);
 }
 
-/* Each new column on its own line, in real SQL: the name stands out. */
+/* Each new column on its own line: name, meaning and the tool. */
 .tn__cols {
     display: flex;
     flex-direction: column;
@@ -184,30 +197,35 @@ const segments = computed(() => taskSegments(props.task, props.newColumns));
     margin-top: 0.2rem;
 }
 
-.tn__col-sql {
+.tn__col-text {
     min-width: 0;
-    font-family: var(--font-code);
-    font-size: 0.84rem;
+    font-size: 0.88rem;
     line-height: 1.45;
     overflow-wrap: anywhere;
-}
-
-.tn__col-from {
-    color: var(--ink-soft);
-}
-
-/* Spaces as margins: the template's line breaks between spans collapse. */
-.tn__col-as {
-    margin: 0 0.5em;
-    font-weight: 700;
-    color: #8a4a06;
 }
 
 .tn__col-name {
     padding: 0 0.25rem;
     border-radius: 4px;
     background: var(--lantern);
+    font-family: var(--font-code);
+    font-size: 0.84rem;
     font-weight: 700;
+}
+
+/* Spaces as margins: the template's line breaks between spans collapse. */
+.tn__col-dot {
+    margin: 0 0.35em;
+    color: var(--ink-soft);
+}
+
+.tn__col-meaning {
+    font-weight: 600;
+}
+
+.tn__col-how {
+    font-size: 1rem;
+    color: #8a4a06;
 }
 
 @media (prefers-reduced-motion: reduce) {

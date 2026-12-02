@@ -41,15 +41,9 @@
     "watch": ["eq_null"],
     "success": [
         {
-            "speaker": "penumbra",
-            "name": "Medianoche",
-            "mood": "surprised",
-            "text": "¿¡Solo 12!? ¿Y dónde quedaron Cerilla, Bígaro, Mica, Mora y Cometa?"
-        },
-        {
             "speaker": "lumo",
-            "mood": "happy",
-            "text": "Sin apodo, SQL no sabe si son Lunita y las deja fuera. ¡La niebla no adivinó y se debilita!"
+            "mood": "surprised",
+            "text": "Sin apodo, SQL no sabe si son Lunita: las deja fuera. ¡La niebla se debilita!"
         }
     ],
     "tests": {

@@ -40,11 +40,6 @@
     "watch": ["eq_null"],
     "success": [
         {
-            "speaker": "lumo",
-            "mood": "happy",
-            "text": "¡Ahí están! Cerilla, Bígaro, Mica, Mora y Cometa: cinco crías sin apodo."
-        },
-        {
             "speaker": "penumbra",
             "name": "Mora",
             "mood": "happy",

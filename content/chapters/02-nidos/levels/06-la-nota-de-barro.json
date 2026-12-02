@@ -39,15 +39,10 @@
     "watch": ["like_without_wildcard", "double_quotes_text"],
     "success": [
         {
-            "speaker": "lumo",
-            "mood": "thinking",
-            "text": "Pimienta duerme en la cueva; Pistacho, en el bosque. ¡Pirueta vive en la pradera y tiene barro en las alas!"
-        },
-        {
             "speaker": "vilano",
             "name": "Pirueta",
             "mood": "worried",
-            "text": "¡Fui yo, Pirueta! Dejé la nota para avisar: una niebla rarísima baja del monte… y viene hacia aquí."
+            "text": "¡Fui yo, Pirueta! Dejé la nota: una niebla rarísima baja del monte hacia aquí."
         }
     ],
     "tests": {
