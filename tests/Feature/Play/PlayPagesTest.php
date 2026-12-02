@@ -85,7 +85,7 @@ class PlayPagesTest extends TestCase
         $response = $this->inertiaGet(route('play.level', 'c01-n02-sin-apodo'));
 
         $this->assertPage($response, 'play/Level')
-            ->has('level', 15)
+            ->has('level', 18)
             ->where('level.slug', 'c01-n02-sin-apodo')
             ->where('level.type', 'write')
             ->where('level.concepts', ['is-null'])
@@ -99,6 +99,13 @@ class PlayPagesTest extends TestCase
             ->where('level.chapter', ['slug' => 'c01-criadero', 'title' => 'El criadero', 'position' => 1])
             ->where('level.position', 2)
             ->where('level.zone', 'criadero')
+            ->where('level.intro', 'La niebla borró algunos apodos del libro.')
+            ->where('level.lesson', [
+                'title' => 'Buscar huecos',
+                'text' => 'Un dato que falta es `NULL`. Para encontrarlo usa `IS NULL`.',
+                'example' => 'SELECT nombre, apodo FROM dragones WHERE apodo IS NOT NULL;',
+            ])
+            ->where('level.newColumns', [])
             ->has('dataset', 3)
             ->has('dataset.lookup', 6)
             ->where('dataset.lookup.0', ['id' => 1, 'nombre' => 'Bruma', 'especie' => 'musgario'])
@@ -119,6 +126,17 @@ class PlayPagesTest extends TestCase
         $props = $response->json('props');
         $this->assertStringContainsString("'Bruma'", $props['dataset']['setupSql']);
         $this->assertNoSecrets($props, ['WHERE apodo IS NULL']);
+    }
+
+    public function test_a_level_without_intro_or_lesson_exposes_empty_values(): void
+    {
+        $this->actAsGuest();
+
+        $this->assertPage($this->inertiaGet(route('play.level', 'c01-n01-primer-vistazo')), 'play/Level')
+            ->has('level', 18)
+            ->where('level.intro', null)
+            ->where('level.lesson', null)
+            ->where('level.newColumns', []);
     }
 
     public function test_predict_level_exposes_its_question(): void

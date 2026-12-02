@@ -70,7 +70,8 @@ function start(): void {
             );
         }
 
-        root.querySelectorAll('[fill="url(#home-halo)"]').forEach((halo, i) => {
+        // Classes, not fill="url(#home-halo)": uniquifyIds rewrites the ids.
+        root.querySelectorAll('.lantern-glow, .amb-glow').forEach((halo, i) => {
             gsap.to(halo, {
                 opacity: 0.5,
                 duration: 1.6 + (i % 4) * 0.45,
@@ -79,6 +80,22 @@ function start(): void {
                 yoyo: true,
                 delay: (i % 5) * 0.37,
             });
+        });
+
+        root.querySelectorAll('.amb-sway').forEach((plant, i) => {
+            gsap.fromTo(
+                plant,
+                { rotation: -2 },
+                {
+                    rotation: 2,
+                    transformOrigin: '50% 100%',
+                    duration: 2.6 + (i % 3) * 0.5,
+                    ease: 'sine.inOut',
+                    repeat: -1,
+                    yoyo: true,
+                    delay: -(i % 4) * 0.7,
+                },
+            );
         });
 
         if (window.matchMedia('(pointer: fine)').matches) {

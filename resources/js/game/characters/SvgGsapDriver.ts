@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import type { CharacterDriver, CharacterState } from '../types';
 import { accentMotion, WHOLE_ACCENT } from './accentMotion';
+import { idleMs, onPlayerActivity, watchPointer } from './attention';
 import type { DragonElement } from './catalog';
 import { buildRig } from './rig';
 import type { Mouth, Rig } from './rig';
@@ -8,11 +9,44 @@ import { loadDecorativeSvg } from './svgLoader';
 
 export type CharacterTrigger = Parameters<CharacterDriver['fire']>[0];
 
+/**
+ * Moments the host may dress up with sound or particles:
+ * 'land' feet touch the ground after a jump · 'giggle' clicked · 'sneeze' the
+ * elemental sneeze bursts out of the mouth · 'yawn' · 'sleep' / 'wake'.
+ */
+export type DriverCue =
+    | 'land'
+    | 'giggle'
+    | 'sneeze'
+    | 'yawn'
+    | 'sleep'
+    | 'wake';
+
 type Anim = gsap.core.Animation;
+type Fidget = 'look' | 'yawn' | 'sneeze' | 'scratch';
 
 const BOTTOM = '50% 100%';
 const CENTER = '50% 50%';
 const NEUTRAL_POSE = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
+
+/** Seconds between idle fidgets. */
+const FIDGET_EVERY: [number, number] = [6, 14];
+/** Without any player activity for this long, idle characters doze off. */
+const SLEEP_AFTER_MS = 40_000;
+/** Eyes in the art (viewBox 256): centre between both eyes. */
+const EYES_X = 124 / 256;
+const EYES_Y = 100 / 256;
+/** Pointer tracking moves the pupils at most this many screen px… */
+const GAZE_MAX_PX = 2;
+/** …and never more than this many SVG units (the pupil must stay in the eye). */
+const GAZE_MAX_UNITS = 4;
+
+const FIDGETS: [Fidget, number][] = [
+    ['look', 3],
+    ['scratch', 2],
+    ['yawn', 2],
+    ['sneeze', 1.4],
+];
 
 const STATE_MOUTH: Record<CharacterState, Mouth> = {
     idle: 'neutral',
@@ -33,10 +67,35 @@ const STATE_ENERGY: Record<CharacterState, number> = {
     surprised: 1.8,
 };
 
+/** States in which the eyes follow the pointer. */
+const GAZE_STATES: ReadonlySet<CharacterState> = new Set([
+    'idle',
+    'talking',
+    'happy',
+]);
+
+function weightedPick<T>(list: [T, number][]): T {
+    const total = list.reduce((sum, [, w]) => sum + w, 0);
+    let roll = Math.random() * total;
+
+    for (const [item, weight] of list) {
+        roll -= weight;
+
+        if (roll <= 0) {
+            return item;
+        }
+    }
+
+    return list[0][0];
+}
+
 /**
  * CharacterDriver that inlines a layered dragon SVG and animates it with GSAP:
- * breathing, wing flutter (or flight), tail wag, blinking, an element accent and
- * one-shot reactions. One gsap.context per instance, so destroy() reverts it all.
+ * breathing, wing beats with a power stroke, a tail with follow-through, eyes
+ * that follow the pointer, (double) blinks, idle fidgets (look around, yawn,
+ * scratch, elemental sneeze), dozing off when the player is away, a giggle
+ * when clicked, an element accent and one-shot reactions.
+ * One gsap.context per instance, so destroy() reverts it all.
  */
 export class SvgGsapDriver implements CharacterDriver {
     private host: HTMLElement | null = null;
@@ -48,17 +107,30 @@ export class SvgGsapDriver implements CharacterDriver {
     private flying = false;
     private bursting = false;
     private destroyed = false;
+    private mirrored = false;
+    private asleep = false;
     private mouth: Mouth = 'neutral';
+    private cueHandler: ((cue: DriverCue) => void) | null = null;
 
     private ambient: Anim[] = [];
     private wings: Anim[] = [];
     private tail: Anim | null = null;
+    private tailTip: Anim | null = null;
     private stateAnim: Anim | null = null;
     private reaction: Anim | null = null;
     private blinkCall: Anim | null = null;
     private blinkAnim: Anim | null = null;
     private talkCall: Anim | null = null;
     private burstCall: Anim | null = null;
+    private fidgetCall: Anim | null = null;
+    private fidget: Anim | null = null;
+    private sleepAnim: Anim | null = null;
+
+    private gazeTo: Array<{ x: gsap.QuickToFunc; y: gsap.QuickToFunc }> = [];
+    private gazeRect: DOMRect | null = null;
+    private stopGaze: (() => void) | null = null;
+    private stopWaking: (() => void) | null = null;
+    private shadowOpacity = 1;
 
     constructor(
         private readonly src: string,
@@ -86,8 +158,33 @@ export class SvgGsapDriver implements CharacterDriver {
             gsap.set(rig.pupils, { transformOrigin: CENTER });
             gsap.set(rig.mouths.happy, { transformOrigin: CENTER });
 
+            if (rig.tailFollow) {
+                gsap.set(rig.tailFollow, { transformOrigin: '0% 100%' });
+            }
+
+            if (rig.tailTip && rig.tailTipFollow) {
+                gsap.set([rig.tailTip, rig.tailTipFollow], {
+                    transformOrigin: '40% 95%',
+                });
+            }
+
             if (rig.shadow) {
                 gsap.set(rig.shadow, { transformOrigin: CENTER });
+                this.shadowOpacity =
+                    Number.parseFloat(
+                        rig.shadow.getAttribute('opacity') ?? '',
+                    ) || 1;
+            }
+
+            this.gazeTo = rig.gaze.map((g) => ({
+                x: gsap.quickTo(g, 'x', { duration: 0.45, ease: 'power3.out' }),
+                y: gsap.quickTo(g, 'y', { duration: 0.45, ease: 'power3.out' }),
+            }));
+        });
+
+        this.stopWaking = onPlayerActivity(() => {
+            if (this.asleep) {
+                this.wake();
             }
         });
 
@@ -97,6 +194,11 @@ export class SvgGsapDriver implements CharacterDriver {
         if (this.paused) {
             this.forEachAnim((anim) => anim.pause());
         }
+    }
+
+    /** Called with the moments worth a sound or particles (see DriverCue). */
+    onCue(handler: ((cue: DriverCue) => void) | null): void {
+        this.cueHandler = handler;
     }
 
     setState(state: CharacterState): void {
@@ -123,13 +225,39 @@ export class SvgGsapDriver implements CharacterDriver {
             return;
         }
 
+        this.wake(true);
+        this.stopFidget();
         this.stopStateAnim();
         this.reaction?.kill();
+        this.relaxTail();
 
         const timeline = this.add(() =>
             this.reduced
                 ? this.fadeReaction(trigger)
                 : this.reactionFor(trigger),
+        );
+        timeline.eventCallback('onComplete', () => {
+            this.reaction = null;
+            this.applyState(this.state);
+        });
+        this.reaction = timeline;
+    }
+
+    /** Clicked: a giggle with a happy face and a little hop. */
+    giggle(): void {
+        if (!this.rig || this.paused) {
+            return;
+        }
+
+        this.wake(true);
+        this.stopFidget();
+        this.stopStateAnim();
+        this.reaction?.kill();
+        this.relaxTail();
+        this.emit('giggle');
+
+        const timeline = this.add(() =>
+            this.reduced ? this.fadeReaction('poke') : this.giggleTimeline(),
         );
         timeline.eventCallback('onComplete', () => {
             this.reaction = null;
@@ -146,9 +274,43 @@ export class SvgGsapDriver implements CharacterDriver {
 
         this.flying = flying;
 
+        if (flying) {
+            this.wake(true);
+            this.stopFidget();
+        }
+
         if (this.rig && !this.reduced) {
             this.startWings();
         }
+    }
+
+    /** The art looks left; a mirrored host looks right (eyes must know). */
+    setMirrored(mirrored: boolean): void {
+        this.mirrored = mirrored;
+    }
+
+    /**
+     * Height (px) of the sprite above its ground while it flies or hops: the
+     * shadow stays on the ground, shrinks and fades as it rises.
+     */
+    setAltitude(px: number, sizePx: number): void {
+        const shadow = this.rig?.shadow;
+
+        if (!shadow || this.reduced) {
+            return;
+        }
+
+        const lift = Math.max(0, px);
+        const k = gsap.utils.clamp(
+            0.3,
+            1,
+            1 - lift / (Math.max(1, sizePx) * 1.8),
+        );
+        gsap.set(shadow, {
+            y: (lift * 256) / Math.max(1, sizePx),
+            scale: k,
+            opacity: this.shadowOpacity * gsap.utils.clamp(0.25, 1, k),
+        });
     }
 
     /** Squash on touching the ground after a fall or a flight. */
@@ -157,13 +319,19 @@ export class SvgGsapDriver implements CharacterDriver {
             return;
         }
 
+        this.stopFidget();
+        this.setAltitude(0, 1);
+        this.reaction?.kill();
+        this.reaction = null;
+        this.relaxTail();
+
         const { pose, shadow } = this.rig;
         const tl = this.add(() => {
             const timeline = gsap
                 .timeline()
                 .to(pose, {
-                    scaleX: 1.14,
-                    scaleY: 0.86,
+                    scaleX: 1.16,
+                    scaleY: 0.84,
                     y: 0,
                     duration: 0.08,
                     ease: 'power1.out',
@@ -174,6 +342,12 @@ export class SvgGsapDriver implements CharacterDriver {
                     duration: 0.55,
                     ease: 'elastic.out(1, 0.4)',
                 });
+
+            this.followTail(timeline, 0, [
+                [10, 0.1, 'power2.out'],
+                [-5, 0.22, 'sine.inOut'],
+                [0, 0.5, 'elastic.out(1, 0.4)'],
+            ]);
 
             if (shadow) {
                 timeline.fromTo(
@@ -186,7 +360,7 @@ export class SvgGsapDriver implements CharacterDriver {
 
             return timeline;
         });
-        this.reaction?.kill();
+        this.emit('land');
         this.reaction = tl;
         tl.eventCallback('onComplete', () => {
             this.reaction = null;
@@ -195,7 +369,7 @@ export class SvgGsapDriver implements CharacterDriver {
 
     /** Glance towards a direction (-1..1 on each axis); 0, 0 looks ahead. */
     look(x: number, y = 0): void {
-        if (!this.rig || this.reduced) {
+        if (!this.rig || this.reduced || this.asleep) {
             return;
         }
 
@@ -245,16 +419,27 @@ export class SvgGsapDriver implements CharacterDriver {
             this.forEachAnim((anim) => anim.pause());
         } else {
             this.forEachAnim((anim) => anim.resume());
-            this.applyState(this.state);
+
+            if (!this.asleep) {
+                this.applyState(this.state);
+            }
         }
     }
 
     destroy(): void {
         this.destroyed = true;
+        this.stopGaze?.();
+        this.stopGaze = null;
+        this.stopWaking?.();
+        this.stopWaking = null;
+        this.cueHandler = null;
         this.blinkCall?.kill();
         this.blinkAnim?.kill();
         this.talkCall?.kill();
         this.burstCall?.kill();
+        this.fidgetCall?.kill();
+        this.fidget?.kill();
+        this.sleepAnim?.kill();
         this.ctx?.revert();
         this.ctx = null;
         this.host?.replaceChildren();
@@ -269,17 +454,29 @@ export class SvgGsapDriver implements CharacterDriver {
         return this.ctx ? this.ctx.add(fn) : fn();
     }
 
+    private emit(cue: DriverCue): void {
+        try {
+            this.cueHandler?.(cue);
+        } catch {
+            // Effects are decoration: never break the animation.
+        }
+    }
+
     private forEachAnim(fn: (anim: Anim) => void): void {
         [
             ...this.ambient,
             ...this.wings,
             this.tail,
+            this.tailTip,
             this.stateAnim,
             this.reaction,
             this.blinkCall,
             this.blinkAnim,
             this.talkCall,
             this.burstCall,
+            this.fidgetCall,
+            this.fidget,
+            this.sleepAnim,
         ].forEach((anim) => anim && fn(anim));
     }
 
@@ -295,6 +492,13 @@ export class SvgGsapDriver implements CharacterDriver {
             });
         });
         gsap.set(rig.mouths.happy, { scale: small ? 0.6 : 1 });
+    }
+
+    /** Eyes closed (lids on) or open. */
+    private setEyesClosed(closed: boolean): void {
+        const rig = this.rig!;
+        gsap.set([...rig.eyes, ...rig.pupils], { opacity: closed ? 0 : 1 });
+        gsap.set(rig.lids, { opacity: closed ? 1 : 0 });
     }
 
     private startAmbient(): void {
@@ -335,8 +539,35 @@ export class SvgGsapDriver implements CharacterDriver {
             );
         }
 
+        if (rig.tailTip) {
+            // The tip swings a quarter-beat later than the tail: a whip, not a stick.
+            const tip = rig.tailTip;
+            this.tailTip = this.add(() =>
+                gsap.fromTo(
+                    tip,
+                    { rotation: -5 },
+                    {
+                        rotation: 7,
+                        duration: 1.3,
+                        ease: 'sine.inOut',
+                        yoyo: true,
+                        repeat: -1,
+                        delay: 0.33,
+                    },
+                ),
+            );
+        }
+
         this.startWings();
         this.scheduleBlink();
+        this.scheduleFidget();
+
+        if (!this.stopGaze) {
+            this.stopGaze = watchPointer({
+                measure: () => this.measureGaze(),
+                aim: (x, y) => this.aimGaze(x, y),
+            });
+        }
     }
 
     private stopAmbient(): void {
@@ -346,6 +577,10 @@ export class SvgGsapDriver implements CharacterDriver {
         this.blinkAnim = null;
         this.burstCall?.kill();
         this.burstCall = null;
+        this.fidgetCall?.kill();
+        this.fidgetCall = null;
+        this.stopFidget();
+        this.wake(true);
         this.bursting = false;
         this.ambient.forEach((anim) => anim.revert());
         this.ambient = [];
@@ -353,9 +588,21 @@ export class SvgGsapDriver implements CharacterDriver {
         this.wings = [];
         this.tail?.revert();
         this.tail = null;
+        this.tailTip?.revert();
+        this.tailTip = null;
+        this.stopGaze?.();
+        this.stopGaze = null;
+        this.gazeTo.forEach((to) => {
+            to.x(0);
+            to.y(0);
+        });
     }
 
-    /** Idle flutter or flight beats. The moth (guide) folds; dragons swing from the shoulder. */
+    /**
+     * Idle flutter or flight beats. A beat is a quick power stroke down and a
+     * slower recovery up (asymmetric ease). The moth (guide) folds its wings;
+     * dragons swing them from the shoulder.
+     */
     private startWings(): void {
         const { wingL, wingR } = this.rig!;
         this.wings.forEach((anim) => anim.revert());
@@ -367,7 +614,12 @@ export class SvgGsapDriver implements CharacterDriver {
 
         const moth = this.element === 'guia';
         const fast = this.flying || this.bursting;
-        const duration = fast ? 0.11 : 1.1;
+        // One full beat (down + up), as two yoyo halves before.
+        const beat = fast ? 0.22 : 2.2;
+        const down = fast ? 0.38 : 0.45;
+        const [downEase, upEase] = fast
+            ? ['power2.in', 'power1.out']
+            : ['sine.inOut', 'sine.inOut'];
         const pairs: [Element | null, 1 | -1][] = [
             [wingL, 1],
             [wingR, -1],
@@ -379,42 +631,38 @@ export class SvgGsapDriver implements CharacterDriver {
                     return [];
                 }
 
-                const base = {
-                    duration,
-                    ease: 'sine.inOut',
-                    yoyo: true,
-                    repeat: -1,
-                };
+                const origin = moth
+                    ? side === 1
+                        ? '100% 60%'
+                        : '0% 60%'
+                    : side === 1
+                      ? '100% 100%'
+                      : '0% 100%';
+                gsap.set(wing, { transformOrigin: origin });
 
-                if (moth) {
-                    return [
-                        gsap.fromTo(
-                            wing,
-                            { scaleX: 1 },
-                            {
-                                ...base,
-                                scaleX: fast ? 0.55 : 0.88,
-                                transformOrigin:
-                                    side === 1 ? '100% 60%' : '0% 60%',
-                            },
-                        ),
-                    ];
-                }
-
-                const [down, up] = fast ? [-14, 24] : [-3, 6];
+                const raised = moth
+                    ? { scaleX: 1, rotation: 0 }
+                    : {
+                          rotation: (fast ? 24 : 6) * side,
+                          scaleX: fast ? 0.86 : 0.97,
+                      };
+                const lowered = moth
+                    ? { scaleX: fast ? 0.55 : 0.88, rotation: 0 }
+                    : { rotation: (fast ? -14 : -3) * side, scaleX: 1 };
 
                 return [
-                    gsap.fromTo(
-                        wing,
-                        { rotation: down * side, scaleX: 1 },
-                        {
-                            ...base,
-                            rotation: up * side,
-                            scaleX: fast ? 0.86 : 0.97,
-                            transformOrigin:
-                                side === 1 ? '100% 100%' : '0% 100%',
-                        },
-                    ),
+                    gsap
+                        .timeline({ repeat: -1 })
+                        .fromTo(wing, raised, {
+                            ...lowered,
+                            duration: beat * down,
+                            ease: downEase,
+                        })
+                        .to(wing, {
+                            ...raised,
+                            duration: beat * (1 - down),
+                            ease: upEase,
+                        }),
                 ];
             }),
         );
@@ -431,6 +679,7 @@ export class SvgGsapDriver implements CharacterDriver {
         const scale = this.flying || this.bursting ? 1 : energy;
         this.wings.forEach((anim) => anim.timeScale(scale));
         this.tail?.timeScale(energy);
+        this.tailTip?.timeScale(energy);
     }
 
     /** A short burst of flight beats (jumps, startles). */
@@ -452,6 +701,118 @@ export class SvgGsapDriver implements CharacterDriver {
         });
     }
 
+    /**
+     * Follow-through: the tail (and one link later, its tip) swings behind
+     * the body. `keys` are [rotation, duration, ease] steps starting at `at`.
+     */
+    private followTail(
+        tl: gsap.core.Timeline,
+        at: number,
+        keys: [number, number, string][],
+    ): void {
+        const { tailFollow, tailTipFollow } = this.rig!;
+        const links: [Element | null, number, number][] = [
+            [tailFollow, 0, 1],
+            [tailTipFollow, 0.07, 1.4],
+        ];
+
+        links.forEach(([el, lag, amount]) => {
+            if (!el) {
+                return;
+            }
+
+            let time = at + lag;
+            keys.forEach(([rotation, duration, ease]) => {
+                tl.to(
+                    el,
+                    { rotation: rotation * amount, duration, ease },
+                    time,
+                );
+                time += duration;
+            });
+        });
+    }
+
+    /** An interrupted follow-through must not leave the tail bent. */
+    private relaxTail(): void {
+        const { tailFollow, tailTipFollow } = this.rig!;
+        const links = [tailFollow, tailTipFollow].filter(
+            (el): el is SVGGElement => el !== null,
+        );
+
+        if (links.length === 0) {
+            return;
+        }
+
+        gsap.killTweensOf(links);
+
+        if (this.reduced) {
+            gsap.set(links, { rotation: 0 });
+        } else {
+            gsap.to(links, { rotation: 0, duration: 0.35, ease: 'sine.out' });
+        }
+    }
+
+    // ---------- eyes ----------
+
+    private gazeAllowed(): boolean {
+        return (
+            !this.reduced &&
+            !this.paused &&
+            !this.asleep &&
+            !this.fidget &&
+            GAZE_STATES.has(this.state)
+        );
+    }
+
+    private measureGaze(): void {
+        this.gazeRect =
+            this.rig && this.gazeAllowed()
+                ? this.rig.svg.getBoundingClientRect()
+                : null;
+    }
+
+    private aimGaze(clientX: number, clientY: number): void {
+        const rect = this.gazeRect;
+
+        if (!rect || rect.width < 8 || this.gazeTo.length === 0) {
+            return;
+        }
+
+        const eyeX =
+            rect.left + rect.width * (this.mirrored ? 1 - EYES_X : EYES_X);
+        const eyeY = rect.top + rect.height * EYES_Y;
+        const dx = clientX - eyeX;
+        const dy = clientY - eyeY;
+        const distance = Math.hypot(dx, dy);
+
+        if (distance < 0.5) {
+            return;
+        }
+
+        // Saturates a little beyond the sprite: far pointers get the full glance.
+        const reach = Math.min(1, distance / (rect.width * 1.2));
+        const maxUnits = Math.min(
+            GAZE_MAX_UNITS,
+            (GAZE_MAX_PX * 256) / rect.width,
+        );
+        const ux = (dx / distance) * reach * maxUnits;
+        const uy = (dy / distance) * reach * maxUnits * 0.8;
+        const localX = this.mirrored ? -ux : ux;
+
+        this.gazeTo.forEach((to) => {
+            to.x(localX);
+            to.y(uy);
+        });
+    }
+
+    private centerGaze(): void {
+        this.gazeTo.forEach((to) => {
+            to.x(0);
+            to.y(0);
+        });
+    }
+
     private scheduleBlink(): void {
         this.blinkCall?.kill();
         // Frequent, short-lived animations stay out of the context (it would keep
@@ -465,7 +826,7 @@ export class SvgGsapDriver implements CharacterDriver {
     private blink(): void {
         const rig = this.rig;
 
-        if (!rig || this.reduced) {
+        if (!rig || this.reduced || this.asleep || this.fidget) {
             return;
         }
 
@@ -476,28 +837,361 @@ export class SvgGsapDriver implements CharacterDriver {
             .set(open, { opacity: 1 }, 0.12)
             .set(rig.lids, { opacity: 0 }, 0.12);
 
-        if (Math.random() < 0.2) {
+        // Now and then a quick double blink.
+        if (Math.random() < 0.25) {
             tl.set(open, { opacity: 0 }, 0.26)
                 .set(rig.lids, { opacity: 1 }, 0.26)
-                .set(open, { opacity: 1 }, 0.38)
-                .set(rig.lids, { opacity: 0 }, 0.38);
-        }
-
-        // An idle character sometimes glances around.
-        if (this.state === 'idle' && !this.reaction && Math.random() < 0.3) {
-            tl.to(
-                rig.pupils,
-                {
-                    x: gsap.utils.random(-3, 3),
-                    y: gsap.utils.random(-2, 2),
-                    duration: 0.18,
-                },
-                0.1,
-            ).to(rig.pupils, { x: 0, y: 0, duration: 0.25 }, '+=0.9');
+                .set(open, { opacity: 1 }, 0.36)
+                .set(rig.lids, { opacity: 0 }, 0.36);
         }
 
         this.blinkAnim?.progress(1).kill();
         this.blinkAnim = tl;
+    }
+
+    // ---------- idle fidgets & sleep ----------
+
+    private scheduleFidget(): void {
+        this.fidgetCall?.kill();
+        this.fidgetCall = null;
+
+        if (this.reduced || this.destroyed) {
+            return;
+        }
+
+        this.fidgetCall = gsap.delayedCall(
+            gsap.utils.random(FIDGET_EVERY[0], FIDGET_EVERY[1]),
+            () => {
+                this.fidgetCall = null;
+                this.idleMoment();
+                this.scheduleFidget();
+            },
+        );
+    }
+
+    private canFidget(): boolean {
+        return (
+            this.rig !== null &&
+            !this.paused &&
+            !this.reduced &&
+            !this.flying &&
+            !this.bursting &&
+            !this.asleep &&
+            !this.fidget &&
+            !this.reaction &&
+            this.state === 'idle'
+        );
+    }
+
+    private idleMoment(): void {
+        if (!this.canFidget()) {
+            return;
+        }
+
+        if (idleMs() >= SLEEP_AFTER_MS) {
+            this.fallAsleep();
+
+            return;
+        }
+
+        this.playFidget(weightedPick(FIDGETS));
+    }
+
+    private playFidget(kind: Fidget): void {
+        this.stopStateAnim();
+        const timeline = this.add(() => {
+            switch (kind) {
+                case 'look':
+                    return this.lookAround();
+                case 'yawn':
+                    return this.yawn();
+                case 'sneeze':
+                    return this.sneeze();
+                default:
+                    return this.scratch();
+            }
+        });
+        timeline.eventCallback('onComplete', () => {
+            this.fidget = null;
+            this.resetFace();
+        });
+        this.fidget = timeline;
+    }
+
+    private stopFidget(): void {
+        if (!this.fidget) {
+            return;
+        }
+
+        this.fidget.kill();
+        this.fidget = null;
+
+        if (this.rig) {
+            this.resetFace();
+            gsap.set(this.rig.pose, NEUTRAL_POSE);
+        }
+    }
+
+    /** Eyes open, mouth of the current state at normal size. */
+    private resetFace(): void {
+        const rig = this.rig;
+
+        if (!rig || this.asleep) {
+            return;
+        }
+
+        this.setEyesClosed(false);
+        gsap.set(rig.mouths.happy, { scaleX: 1, scaleY: 1 });
+        this.setMouth(STATE_MOUTH[this.state], 0.15);
+    }
+
+    /** Looks to one side, then the other (head tilts along). */
+    private lookAround(): gsap.core.Timeline {
+        const { pose, pupils } = this.rig!;
+        const first = Math.random() < 0.5 ? -1 : 1;
+        this.centerGaze();
+
+        return gsap
+            .timeline()
+            .to(pupils, { x: 4 * first, y: -1, duration: 0.2 }, 0)
+            .to(
+                pose,
+                { rotation: -3 * first, duration: 0.45, ease: 'sine.inOut' },
+                0,
+            )
+            .to(pupils, { x: -4 * first, duration: 0.25 }, 1)
+            .to(
+                pose,
+                { rotation: 3 * first, duration: 0.6, ease: 'sine.inOut' },
+                1,
+            )
+            .to(pupils, { x: 0, y: 0, duration: 0.25 }, 2)
+            .to(pose, { rotation: 0, duration: 0.5, ease: 'sine.inOut' }, 2);
+    }
+
+    /** Stretches up, opens the mouth wide with the eyes shut, then settles. */
+    private yawn(): gsap.core.Timeline {
+        const { pose, mouths } = this.rig!;
+        this.emit('yawn');
+
+        return gsap
+            .timeline()
+            .add(() => {
+                this.setMouth('happy', 0.2);
+                this.setEyesClosed(true);
+            }, 0.15)
+            .fromTo(
+                mouths.happy,
+                { scaleX: 0.7, scaleY: 0.7 },
+                { scaleX: 0.85, scaleY: 1.45, duration: 0.7, ease: 'sine.out' },
+                0.15,
+            )
+            .to(
+                pose,
+                {
+                    scaleX: 0.96,
+                    scaleY: 1.07,
+                    rotation: -2,
+                    duration: 0.8,
+                    ease: 'sine.inOut',
+                },
+                0,
+            )
+            .to({}, { duration: 0.6 })
+            .to(mouths.happy, { scaleX: 0.6, scaleY: 0.5, duration: 0.3 })
+            .add(() => this.setMouth('neutral', 0.15))
+            .to(
+                pose,
+                {
+                    ...NEUTRAL_POSE,
+                    duration: 0.5,
+                    ease: 'back.out(2)',
+                },
+                '<',
+            )
+            .add(() => this.setEyesClosed(false), '-=0.2');
+    }
+
+    /** Ah… ah… achoo! An elemental sneeze (the host adds the particles). */
+    private sneeze(): gsap.core.Timeline {
+        const { pose, pupils } = this.rig!;
+        const tl = gsap
+            .timeline()
+            .to(pupils, { y: -2, duration: 0.2 }, 0)
+            // Inhale: lean back, chest up, eyes squinting.
+            .to(
+                pose,
+                {
+                    rotation: 5,
+                    scaleX: 0.97,
+                    scaleY: 1.05,
+                    duration: 0.5,
+                    ease: 'sine.in',
+                },
+                0,
+            )
+            .add(() => this.setEyesClosed(true), 0.35)
+            .to(pose, {
+                rotation: 7,
+                scaleY: 1.07,
+                duration: 0.25,
+                ease: 'sine.in',
+            })
+            // Achoo: snap forward (the art faces left).
+            .add(() => {
+                this.setMouth('happy', 0, true);
+                this.emit('sneeze');
+            })
+            .to(pose, {
+                rotation: -9,
+                x: -3,
+                scaleX: 1.08,
+                scaleY: 0.9,
+                duration: 0.08,
+                ease: 'power3.out',
+            })
+            .to(pose, {
+                ...NEUTRAL_POSE,
+                duration: 0.7,
+                ease: 'elastic.out(1, 0.4)',
+            })
+            .add(() => {
+                this.setEyesClosed(false);
+                this.setMouth('neutral', 0.2);
+            }, '-=0.45')
+            .to(pupils, { y: 0, duration: 0.2 }, '<');
+
+        this.followTail(tl, 0.83, [
+            [-12, 0.1, 'power2.out'],
+            [6, 0.25, 'sine.inOut'],
+            [0, 0.5, 'elastic.out(1, 0.4)'],
+        ]);
+
+        return tl;
+    }
+
+    /** A happy little shimmy with the eyes closed (scratching an itch). */
+    private scratch(): gsap.core.Timeline {
+        const { pose } = this.rig!;
+        const tl = gsap
+            .timeline()
+            .add(() => {
+                this.setEyesClosed(true);
+                this.setMouth('happy', 0.15, true);
+            }, 0)
+            .to(
+                pose,
+                { rotation: 3, y: -1, duration: 0.15, ease: 'sine.out' },
+                0,
+            )
+            .to(pose, {
+                rotation: -3,
+                duration: 0.09,
+                ease: 'sine.inOut',
+                yoyo: true,
+                repeat: 7,
+            })
+            .to(pose, { ...NEUTRAL_POSE, duration: 0.35, ease: 'back.out(2)' })
+            .add(() => {
+                this.setEyesClosed(false);
+                this.setMouth('neutral', 0.15);
+            }, '-=0.2');
+
+        this.followTail(tl, 0.15, [
+            [9, 0.18, 'sine.inOut'],
+            [-7, 0.18, 'sine.inOut'],
+            [6, 0.18, 'sine.inOut'],
+            [0, 0.5, 'elastic.out(1, 0.4)'],
+        ]);
+
+        return tl;
+    }
+
+    /** Dozes off: lids down, slow deep breathing; the host shows the "z". */
+    private fallAsleep(): void {
+        const rig = this.rig;
+
+        if (!rig || this.asleep) {
+            return;
+        }
+
+        this.stopStateAnim();
+        this.asleep = true;
+        this.centerGaze();
+        this.setEyesClosed(true);
+        this.setMouth('neutral', 0.3);
+        this.ambient[0]?.timeScale(0.55);
+        this.wings.forEach((anim) => anim.timeScale(0.4));
+        this.tail?.timeScale(0.3);
+        this.tailTip?.timeScale(0.3);
+
+        this.sleepAnim = this.add(() =>
+            gsap
+                .timeline()
+                .to(rig.pose, {
+                    ...NEUTRAL_POSE,
+                    y: 2,
+                    rotation: 3,
+                    scaleY: 0.97,
+                    duration: 1.2,
+                    ease: 'sine.inOut',
+                })
+                .to(rig.pose, {
+                    y: 3.5,
+                    scaleY: 0.955,
+                    duration: 2,
+                    ease: 'sine.inOut',
+                    yoyo: true,
+                    repeat: -1,
+                }),
+        );
+
+        if (this.paused) {
+            this.sleepAnim.pause();
+        }
+
+        this.emit('sleep');
+    }
+
+    /** Wakes up (with a small stretch unless `quiet`). */
+    private wake(quiet = false): void {
+        if (!this.asleep || !this.rig) {
+            return;
+        }
+
+        this.asleep = false;
+        this.sleepAnim?.kill();
+        this.sleepAnim = null;
+        this.ambient[0]?.timeScale(1);
+        this.setEyesClosed(false);
+        this.setEnergy(STATE_ENERGY[this.state]);
+        this.emit('wake');
+
+        if (quiet || this.reduced || this.paused) {
+            gsap.set(this.rig.pose, NEUTRAL_POSE);
+
+            return;
+        }
+
+        const { pose } = this.rig;
+        this.stopStateAnim();
+        this.stateAnim = this.add(() =>
+            gsap
+                .timeline()
+                .to(pose, {
+                    ...NEUTRAL_POSE,
+                    y: -4,
+                    scaleX: 0.95,
+                    scaleY: 1.06,
+                    duration: 0.18,
+                    ease: 'power2.out',
+                })
+                .to(pose, {
+                    ...NEUTRAL_POSE,
+                    duration: 0.4,
+                    ease: 'bounce.out',
+                }),
+        );
     }
 
     private stopStateAnim(): void {
@@ -512,10 +1206,24 @@ export class SvgGsapDriver implements CharacterDriver {
             return;
         }
 
+        if (state !== 'idle') {
+            this.wake(true);
+        }
+
+        if (this.asleep) {
+            return;
+        }
+
+        this.stopFidget();
         this.stopStateAnim();
         this.reaction?.kill();
         this.reaction = null;
+        this.relaxTail();
         this.setEnergy(STATE_ENERGY[state]);
+
+        if (!GAZE_STATES.has(state)) {
+            this.centerGaze();
+        }
 
         this.stateAnim = this.add(() =>
             this.reduced
@@ -623,7 +1331,10 @@ export class SvgGsapDriver implements CharacterDriver {
 
     // ---------- body timelines (full motion) ----------
 
-    /** Anticipation, jump with wing beats, squash on landing (≈ 0.9 s). */
+    /**
+     * Anticipation (crouch), take-off with stretch and wing beats, a short hang
+     * at the top, squash on landing; the tail drags behind (≈ 1 s).
+     */
     private jump(height = 30): gsap.core.Timeline {
         const { pose, shadow, pupils } = this.rig!;
         const tl = gsap.timeline();
@@ -634,48 +1345,134 @@ export class SvgGsapDriver implements CharacterDriver {
                 {
                     rotation: 0,
                     x: 0,
-                    scaleX: 1.1,
-                    scaleY: 0.88,
-                    y: 0,
-                    duration: 0.12,
-                    ease: 'power1.in',
+                    scaleX: 1.13,
+                    scaleY: 0.85,
+                    y: 2,
+                    duration: 0.15,
+                    ease: 'power2.in',
                 },
                 0,
             )
             .add(() => this.flapBurst(0.6))
             .to(pose, {
                 y: -height,
-                scaleX: 0.94,
-                scaleY: 1.08,
-                duration: 0.26,
+                scaleX: 0.92,
+                scaleY: 1.1,
+                duration: 0.27,
                 ease: 'power2.out',
             })
+            .to(
+                pose,
+                { scaleX: 1, scaleY: 1, duration: 0.12, ease: 'sine.out' },
+                '-=0.08',
+            )
             .to(pose, {
                 y: 0,
-                scaleX: 1,
-                scaleY: 1,
-                duration: 0.2,
+                scaleX: 0.97,
+                scaleY: 1.04,
+                duration: 0.21,
                 ease: 'power2.in',
             })
+            .add(() => this.emit('land'))
             .to(pose, {
-                scaleX: 1.1,
-                scaleY: 0.9,
+                scaleX: 1.13,
+                scaleY: 0.87,
                 duration: 0.07,
                 ease: 'power1.out',
             })
             .to(pose, {
                 scaleX: 1,
                 scaleY: 1,
-                duration: 0.3,
-                ease: 'back.out(3)',
+                duration: 0.4,
+                ease: 'elastic.out(1, 0.45)',
             });
+
+        this.followTail(tl, 0, [
+            [-8, 0.15, 'power2.in'],
+            [12, 0.2, 'power2.out'],
+            [-10, 0.3, 'sine.inOut'],
+            [6, 0.14, 'power2.in'],
+            [0, 0.6, 'elastic.out(1, 0.35)'],
+        ]);
 
         if (shadow) {
             tl.to(
                 shadow,
-                { scale: 0.72, duration: 0.26, ease: 'power2.out' },
-                0.12,
-            ).to(shadow, { scale: 1, duration: 0.2, ease: 'power2.in' }, 0.38);
+                { scale: 0.72, duration: 0.27, ease: 'power2.out' },
+                0.15,
+            ).to(shadow, { scale: 1, duration: 0.21, ease: 'power2.in' }, 0.46);
+        }
+
+        return tl;
+    }
+
+    /** Giggle: eyes squeezed happy, small hop with a wiggle (≈ 0.9 s). */
+    private giggleTimeline(): gsap.core.Timeline {
+        const { pose, shadow } = this.rig!;
+        this.setMouth('happy');
+        this.flapBurst(0.4);
+
+        const tl = gsap
+            .timeline()
+            .add(() => this.setEyesClosed(true), 0)
+            .to(pose, {
+                scaleX: 1.1,
+                scaleY: 0.9,
+                y: 0,
+                x: 0,
+                rotation: 0,
+                duration: 0.08,
+                ease: 'power1.in',
+            })
+            .to(pose, {
+                y: -14,
+                scaleX: 0.95,
+                scaleY: 1.06,
+                duration: 0.16,
+                ease: 'power2.out',
+            })
+            .to(
+                pose,
+                {
+                    rotation: 5,
+                    duration: 0.07,
+                    ease: 'sine.inOut',
+                    yoyo: true,
+                    repeat: 3,
+                },
+                '<',
+            )
+            .to(pose, {
+                y: 0,
+                rotation: 0,
+                scaleX: 1,
+                scaleY: 1,
+                duration: 0.15,
+                ease: 'power2.in',
+            })
+            .add(() => this.emit('land'))
+            .to(pose, { scaleX: 1.08, scaleY: 0.93, duration: 0.06 })
+            .to(pose, {
+                scaleX: 1,
+                scaleY: 1,
+                duration: 0.4,
+                ease: 'elastic.out(1, 0.4)',
+            })
+            .add(() => this.setEyesClosed(false), '-=0.25');
+
+        this.followTail(tl, 0, [
+            [-6, 0.08, 'power2.in'],
+            [9, 0.16, 'power2.out'],
+            [-6, 0.2, 'sine.inOut'],
+            [0, 0.5, 'elastic.out(1, 0.35)'],
+        ]);
+
+        if (shadow) {
+            tl.to(shadow, { scale: 0.85, duration: 0.16 }, 0.08).to(
+                shadow,
+                { scale: 1, duration: 0.15 },
+                0.24,
+            );
         }
 
         return tl;
@@ -685,7 +1482,7 @@ export class SvgGsapDriver implements CharacterDriver {
     private shrink(): gsap.core.Timeline {
         const { pose, pupils } = this.rig!;
 
-        return gsap
+        const tl = gsap
             .timeline()
             .to(
                 pose,
@@ -701,6 +1498,11 @@ export class SvgGsapDriver implements CharacterDriver {
                 0,
             )
             .to(pupils, { x: -2, y: 3, scale: 1, duration: 0.3 }, 0);
+
+        // The tail droops a little.
+        this.followTail(tl, 0.05, [[10, 0.5, 'sine.out']]);
+
+        return tl;
     }
 
     private startle(): gsap.core.Timeline {
@@ -729,6 +1531,11 @@ export class SvgGsapDriver implements CharacterDriver {
                 duration: 0.35,
                 ease: 'bounce.out',
             });
+
+        this.followTail(tl, 0, [
+            [-12, 0.12, 'power2.out'],
+            [0, 0.6, 'elastic.out(1, 0.35)'],
+        ]);
 
         if (shadow) {
             tl.to(shadow, { scale: 0.85, duration: 0.12 }, 0).to(
@@ -807,6 +1614,10 @@ export class SvgGsapDriver implements CharacterDriver {
                     duration: 0.7,
                     ease: 'elastic.out(1, 0.35)',
                 });
+                this.followTail(tl, 0, [
+                    [8, 0.1, 'power2.out'],
+                    [0, 0.6, 'elastic.out(1, 0.35)'],
+                ]);
                 break;
         }
 

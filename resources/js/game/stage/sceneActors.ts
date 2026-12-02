@@ -100,11 +100,146 @@ function jitter(index: number): number {
     return ((index * 7919 + 13) % 11) / 10 - 0.5;
 }
 
+/** Where one arriving dragon stands. */
+export type CastSpot = {
+    /** Screen x of its centre. */
+    x: number;
+    /** 0 = front row … 1 = back row (higher up and a little smaller). */
+    depth: number;
+};
+
+/** Depth of the back row and how much it shrinks / rises (share of the size). */
+export const BACK_ROW = { depth: 1, scale: 0.86, lift: 0.14 } as const;
+
+/** Usable ground (screen x ranges) of a zone: 10 %–90 %, minus its focal prop. */
+function groundSegments(
+    zone: string,
+    width: number,
+    height: number,
+    size: number,
+): {
+    withFocal: Array<[number, number]> | null;
+    whole: Array<[number, number]>;
+} {
+    const scale = Math.max(width / 1600, height / 320) || 1;
+    const offset = (1600 * scale - width) / 2;
+    const lo = Math.max(width * 0.1, size / 2 + 8);
+    const hi = Math.min(width * 0.9, width - size / 2 - 8);
+    const band = FOCAL_BANDS[zone as SceneZone];
+    let withFocal: Array<[number, number]> | null = null;
+
+    if (band) {
+        const a = band[0] * scale - offset - size * 0.3;
+        const b = band[1] * scale - offset + size * 0.3;
+        withFocal = (
+            [
+                [lo, Math.min(hi, a)],
+                [Math.max(lo, b), hi],
+            ] as Array<[number, number]>
+        ).filter(([start, end]) => end - start > 0);
+    }
+
+    return { withFocal, whole: hi > lo ? [[lo, hi]] : [] };
+}
+
+/** Maps a distance along the segments (0..total) to a screen x. */
+function along(segments: Array<[number, number]>, t: number): number {
+    for (const [start, end] of segments) {
+        if (t <= end - start) {
+            return start + t;
+        }
+
+        t -= end - start;
+    }
+
+    const last = segments[segments.length - 1];
+
+    return last ? last[1] : 0;
+}
+
 /**
- * Screen x of the centre of each arriving dragon: spread over the useful
- * width (12 %–88 %), skipping the zone's focal prop when there is room, and
- * falling back to a tight centred row when there are many dragons.
+ * Spreads `count` dragons in bands: the useful ground is cut into one band per
+ * dragon and each stands near the middle of its own band (with a small stable
+ * jitter), so even two or three dragons use the whole stage instead of
+ * huddling in the centre. When one row is too tight, the bands alternate
+ * between a front and a back row (like seats in a theatre). The focal prop of
+ * the zone is kept clear whenever there is room.
  */
+export function castSpotsOnScreen(
+    zone: string,
+    width: number,
+    height: number,
+    size: number,
+    count: number,
+): CastSpot[] {
+    if (count <= 0 || width <= 0) {
+        return [];
+    }
+
+    const minGap = size * 0.85;
+    const { withFocal, whole } = groundSegments(zone, width, height, size);
+    const options = withFocal ? [withFocal, whole] : [whole];
+
+    const row = (segments: Array<[number, number]>): CastSpot[] | null => {
+        const total = segments.reduce((sum, [a, b]) => sum + (b - a), 0);
+
+        if (total <= 0) {
+            return null;
+        }
+
+        const gap = total / count;
+
+        if (count > 1 && gap < minGap) {
+            return null;
+        }
+
+        const wiggle = Math.min(size * 0.35, Math.max(0, gap - minGap) * 0.5);
+
+        return Array.from({ length: count }, (_, i) => {
+            const t = Math.min(
+                total,
+                Math.max(0, gap * (i + 0.5) + jitter(i) * wiggle),
+            );
+
+            return { x: along(segments, t), depth: 0 };
+        });
+    };
+
+    // One row, if it fits; the odd ones a touch back for a less rigid line.
+    for (const segments of options) {
+        const spots = row(segments);
+
+        if (spots) {
+            return spots.map((spot, i) =>
+                count >= 3 && i % 2 === 1 ? { ...spot, depth: 0.35 } : spot,
+            );
+        }
+    }
+
+    // Two rows: bands alternate front / back, so neighbours in the same row
+    // are two bands apart. Past that, the same pattern simply overlaps a bit.
+    const alternate = (segments: Array<[number, number]>): CastSpot[] => {
+        const total = segments.reduce((sum, [a, b]) => sum + (b - a), 0);
+        const gap = total / count;
+
+        return Array.from({ length: count }, (_, i) => ({
+            x: along(segments, gap * (i + 0.5) + jitter(i) * gap * 0.15),
+            depth: i % 2 === 1 ? BACK_ROW.depth : 0,
+        }));
+    };
+
+    for (const segments of options) {
+        const total = segments.reduce((sum, [a, b]) => sum + (b - a), 0);
+
+        if (total > 0 && (total / count) * 2 >= minGap) {
+            return alternate(segments);
+        }
+    }
+
+    return alternate(whole.length > 0 ? whole : [[width / 2, width / 2]]);
+}
+
+/** Screen x of the centre of each arriving dragon (see castSpotsOnScreen). */
 export function castCentersOnScreen(
     zone: string,
     width: number,
@@ -112,71 +247,8 @@ export function castCentersOnScreen(
     size: number,
     count: number,
 ): number[] {
-    if (count <= 0 || width <= 0) {
-        return [];
-    }
-
-    const scale = Math.max(width / 1600, height / 320) || 1;
-    const offset = (1600 * scale - width) / 2;
-    const lo = Math.max(width * 0.12, size / 2 + 8);
-    const hi = Math.min(width * 0.88, width - size / 2 - 8);
-    const minGap = size * 0.85;
-    const options: Array<Array<[number, number]>> = [];
-    const band = FOCAL_BANDS[zone as SceneZone];
-
-    if (band) {
-        const a = band[0] * scale - offset - size * 0.3;
-        const b = band[1] * scale - offset + size * 0.3;
-        const pieces: Array<[number, number]> = [
-            [lo, Math.min(hi, a)],
-            [Math.max(lo, b), hi],
-        ];
-        options.push(pieces.filter(([start, end]) => end - start > 0));
-    }
-
-    options.push([[lo, hi]]);
-
-    for (const segments of options) {
-        const total = segments.reduce((sum, [s, e]) => sum + (e - s), 0);
-
-        if (total <= 0) {
-            continue;
-        }
-
-        const gap = total / count;
-
-        if (count > 1 && gap < minGap) {
-            continue;
-        }
-
-        const wiggle = Math.min(size * 0.3, Math.max(0, gap - minGap));
-
-        return Array.from({ length: count }, (_, i) => {
-            let t = gap * (i + 0.5) + jitter(i) * wiggle;
-            t = Math.min(Math.max(t, 0), total);
-
-            for (const [start, end] of segments) {
-                if (t <= end - start) {
-                    return start + t;
-                }
-
-                t -= end - start;
-            }
-
-            return hi;
-        });
-    }
-
-    // Too many dragons for the room: a tight row in the middle.
-    const spacing =
-        count > 1
-            ? Math.min(size * 0.92, (width - size - 16) / (count - 1))
-            : 0;
-    const row = spacing * (count - 1);
-
-    return Array.from(
-        { length: count },
-        (_, i) => width / 2 - row / 2 + i * spacing,
+    return castSpotsOnScreen(zone, width, height, size, count).map(
+        (spot) => spot.x,
     );
 }
 

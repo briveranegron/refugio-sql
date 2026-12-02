@@ -7,25 +7,32 @@
     "dataset": "refugio",
     "character": "nimbo",
     "reveals": [],
+    "intro": "Anochece en el valle y la niebla sube hacia la torre.",
     "briefing": [
         {
             "speaker": "lumo",
             "mood": "worried",
-            "text": "La niebla ya llega a la torre. Hay que cerrar las ventanas y comprobar quién duerme dentro."
+            "text": "¡Las ventanas de la torre siguen abiertas! Hay que cerrarlas y ver quién duerme ahí dentro."
         },
         {
             "speaker": "lumo",
             "mood": "thinking",
-            "text": "Escribí esta consulta a toda prisa y el libro me responde con un error. Creo que se me ha olvidado algo pequeñito… Lee el mensaje de error: suele dar una buena pista."
+            "text": "Escribí la consulta con prisa y el libro me contesta con un error. ¿Me ayudas a arreglarla?"
         }
     ],
-    "task": "La consulta del editor debería mostrar `nombre` y `especie` de los dragones cuyo `nido` es `torre`, pero da error. Arréglala.",
+    "lesson": {
+        "title": "Leer el error",
+        "text": "Si el error dice «no such column: torre», SQL buscó una columna llamada torre. Si querías un texto, escríbelo entre comillas simples: 'torre'.",
+        "example": "SELECT nombre FROM dragones WHERE especie = 'nimbo';"
+    },
+    "newColumns": [],
+    "task": "La consulta del editor da error. Arréglala para que muestre `nombre` y `especie` de los dragones cuyo `nido` es `torre`.",
     "starterSql": "SELECT nombre, especie FROM dragones WHERE nido = torre;",
     "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
     "solution": "SELECT nombre, especie FROM dragones WHERE nido = 'torre';",
     "hints": [
         "Lee el error con calma: el libro cree que `torre` es el nombre de una columna.",
-        "Sin comillas, una palabra se interpreta como el nombre de una columna. Para que sea un texto necesita comillas simples, y en minúsculas, como está guardado.",
+        "Sin comillas, una palabra se toma como columna. Para que sea texto, ponla entre comillas simples y en minúsculas, como está guardada.",
         "SELECT nombre, especie FROM dragones WHERE nido = ___torre___;"
     ],
     "visualize": ["from", "where", "select"],
@@ -38,25 +45,19 @@
         {
             "speaker": "lumo",
             "mood": "happy",
-            "text": "¡Ahora sí! Chispita, Borrasca y Pelusa, a resguardo en la torre con las ventanas cerradas."
+            "text": "¡Ahora sí! Chispita, Borrasca y Pelusa ya están a salvo, con las ventanas bien cerradas."
         },
         {
             "speaker": "nimbo",
-            "name": "Borrasca",
             "mood": "worried",
-            "text": "Soy Borrasca. Antes de cerrar he visto la niebla colarse en la sala del libro… y las páginas se estaban quedando en blanco."
-        },
-        {
-            "speaker": "lumo",
-            "mood": "worried",
-            "text": "Entonces mañana tendremos trabajo. Descansa: vamos a necesitar toda tu luz."
+            "text": "¡Lumo, soy Borrasca! Desde la torre vi la niebla entrar en la sala del libro… ¡y está borrando páginas!"
         }
     ],
     "tests": {
         "accept": [
             "SELECT nombre, especie FROM dragones WHERE nido = 'torre';",
             "select nombre, especie from dragones where nido in ('torre')",
-            "SELECT nombre, especie FROM dragones WHERE 'torre' = nido;"
+            "SELECT especie, nombre FROM dragones WHERE 'torre' = nido;"
         ],
         "reject": [
             {
@@ -70,6 +71,10 @@
             {
                 "sql": "SELECT nombre, especie FROM dragones WHERE nombre IN ('Chispita', 'Borrasca', 'Pelusa');",
                 "expect": "hidden_data"
+            },
+            {
+                "sql": "SELECT nombre FROM dragones WHERE nido = 'torre';",
+                "expect": "columns"
             }
         ]
     }

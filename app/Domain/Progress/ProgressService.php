@@ -136,6 +136,9 @@ class ProgressService
                 ->where('player_id', $player->id)
                 ->where('level_id', $level->id)
                 ->where('correct', false)
+                ->pluck('sql')
+                // Trying Lumo's example ("Probar en el editor") is practice, not a failed attempt.
+                ->reject(fn (string $attempt) => self::isLessonExample($level, $attempt))
                 ->count();
 
             if ($level->type === LevelType::Predict && $progress->predicted === null && $predicted !== null) {
@@ -183,6 +186,22 @@ class ProgressService
 
             return ['stars' => $progress->stars, 'xpGained' => $xpGained, 'predicted' => $progress->predicted];
         });
+    }
+
+    /**
+     * Whether $sql is the level's lesson example (spacing, case and a final ";" aside). The level
+     * page compares the same way (resources/js/game/level/lessonText.ts → isLessonExample).
+     */
+    public static function isLessonExample(Level $level, string $sql): bool
+    {
+        $example = $level->content['lesson']['example'] ?? null;
+
+        return is_string($example) && $example !== '' && self::normalizeSql($sql) === self::normalizeSql($example);
+    }
+
+    private static function normalizeSql(string $sql): string
+    {
+        return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', rtrim(trim($sql), "; \t\n\r"))));
     }
 
     /**

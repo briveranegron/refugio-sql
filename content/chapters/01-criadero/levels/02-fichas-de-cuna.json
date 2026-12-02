@@ -7,31 +7,32 @@
     "dataset": "refugio",
     "character": "marejo",
     "reveals": ["marejo"],
+    "intro": "Las cunas siguen sin nombre. Toca colgarles su ficha.",
     "briefing": [
         {
             "speaker": "lumo",
             "mood": "thinking",
-            "text": "Cada cuna del criadero lleva una ficha colgada. Son fichas pequeñitas: solo caben tres datos."
+            "text": "Las fichas de cuna son tan pequeñitas que solo caben tres datos. ¡Ni uno más!"
         },
         {
             "speaker": "marejo",
-            "name": "Ondina",
             "mood": "idle",
-            "text": "Blub. Soy Ondina. En mi ficha tiene que poner que soy un marejo y que duermo en la laguna, ¡no en la cueva!"
-        },
-        {
-            "speaker": "lumo",
-            "mood": "idle",
-            "text": "En vez de `*`, escribe las columnas que quieras separadas por comas, en el orden en que quieras verlas. Por ejemplo: `SELECT nombre, edad_meses FROM dragones;`"
+            "text": "¡Blub! Soy Ondina. Mi ficha debe decir que soy marejo y que duermo en la laguna, ¡no en la cueva!"
         }
     ],
-    "task": "Muestra solo las columnas `nombre`, `especie` y `nido` (en ese orden) de todos los dragones.",
+    "lesson": {
+        "title": "Elegir columnas",
+        "text": "En vez de `*`, escribe después de `SELECT` las columnas que quieres, separadas por comas. Aparecen en el orden en que las escribas.",
+        "example": "SELECT nombre, edad_meses FROM dragones;"
+    },
+    "newColumns": [],
+    "task": "Muestra las columnas `nombre`, `especie` y `nido`, en ese orden, de todos los dragones.",
     "starterSql": "",
     "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
     "solution": "SELECT nombre, especie, nido FROM dragones;",
     "hints": [
         "Esta vez no quieres todas las columnas, solo tres. El `*` sobra.",
-        "Escribe los nombres de las columnas después de `SELECT`, separados por comas: primero `nombre`, luego `especie` y luego `nido`.",
+        "Después de `SELECT`, escribe `nombre`, `especie` y `nido` separados por comas.",
         "SELECT nombre, ___, ___ FROM dragones;"
     ],
     "visualize": ["from", "select"],
@@ -39,14 +40,13 @@
     "success": [
         {
             "speaker": "marejo",
-            "name": "Ondina",
             "mood": "happy",
-            "text": "¡Ondina, marejo, laguna! Perfecto. Y Bígaro, el otro marejo, también duerme en la laguna. ¡Blub!"
+            "text": "¡Ahora sí: marejo y laguna! Y Bígaro, el otro marejo, duerme ahí conmigo."
         },
         {
             "speaker": "lumo",
-            "mood": "idle",
-            "text": "Pedir solo las columnas que necesitas deja las respuestas más limpias. Es una buena costumbre."
+            "mood": "happy",
+            "text": "¡Todas las cunas tienen su ficha! Esta noche nadie se equivoca de cama."
         }
     ],
     "tests": {

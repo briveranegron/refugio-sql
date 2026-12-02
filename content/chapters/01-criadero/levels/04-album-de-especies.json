@@ -7,31 +7,32 @@
     "dataset": "refugio",
     "character": "musgario",
     "reveals": ["musgario"],
+    "intro": "Último encargo del día: el álbum de calcomanías del criadero.",
     "briefing": [
         {
             "speaker": "lumo",
             "mood": "idle",
-            "text": "Último encargo del día: en el cuaderno de campo hay un álbum con una pegatina por especie. Quiero saber qué especies han nacido en el criadero, sin repetir ninguna."
-        },
-        {
-            "speaker": "lumo",
-            "mood": "thinking",
-            "text": "Si pides `SELECT especie FROM dragones;` sale una especie por cada dragón, con muchas repeticiones. `SELECT DISTINCT` quita las filas repetidas y deja una de cada."
+            "text": "El álbum lleva una calcomanía por especie. ¿Qué especies nacieron en el criadero? Sin repetir ninguna."
         },
         {
             "speaker": "musgario",
-            "name": "Pistacho",
             "mood": "happy",
-            "text": "¡Soy Pistacho! ¿La pegatina de los musgarios puede llevar una florecita?"
+            "text": "¡Soy Pistacho! ¿La calcomanía de los musgarios puede llevar una florecita?"
         }
     ],
-    "task": "Muestra la columna `especie` con cada especie una sola vez.",
+    "lesson": {
+        "title": "Quitar repetidos",
+        "text": "`DISTINCT` va justo después de `SELECT` y quita las filas repetidas: deja una sola de cada valor. Sin él, cada dragón trae su propia fila.",
+        "example": "SELECT DISTINCT nido FROM dragones;"
+    },
+    "newColumns": [],
+    "task": "Muestra solo la columna `especie` de la tabla `dragones`, con cada especie una sola vez.",
     "starterSql": "",
     "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
     "solution": "SELECT DISTINCT especie FROM dragones;",
     "hints": [
-        "Ya sabes sacar la columna `especie`. El problema es que se repite: varias crías son de la misma especie.",
-        "Escribe `DISTINCT` justo después de `SELECT` para quedarte con una fila por cada valor distinto.",
+        "Ya sabes pedir la columna `especie`. El problema es que se repite: varias crías son de la misma especie.",
+        "Escribe `DISTINCT` justo después de `SELECT`: deja una fila por cada especie distinta.",
         "SELECT ___ especie FROM ___;"
     ],
     "visualize": ["from", "select"],
@@ -40,18 +41,12 @@
         {
             "speaker": "lumo",
             "mood": "happy",
-            "text": "¡Ocho especies! Brasilla, marejo, musgario, nimbo, geodo, escarcha, penumbra y vilano. El álbum ya tiene sus ocho huecos."
+            "text": "¡Ocho especies, ocho calcomanías! Brasilla, marejo, musgario, nimbo, geodo, escarcha, penumbra y vilano."
         },
         {
             "speaker": "musgario",
-            "name": "Pistacho",
             "mood": "happy",
-            "text": "¡Y la mía lleva florecita!"
-        },
-        {
-            "speaker": "lumo",
-            "mood": "idle",
-            "text": "Mañana repartiremos a las crías por los nidos del valle. Allí aprenderás a quedarte solo con los dragones que buscas."
+            "text": "¡Y la mía lleva florecita! ¿Mañana vamos a los nidos del valle?"
         }
     ],
     "tests": {

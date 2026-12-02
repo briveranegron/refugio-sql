@@ -7,46 +7,46 @@
     "dataset": "refugio",
     "character": "musgario",
     "reveals": [],
+    "intro": "Noche de helada en el Valle Bruma. Las crías más pequeñas tiritan.",
     "briefing": [
         {
             "speaker": "lumo",
             "mood": "worried",
-            "text": "Esta noche va a helar. Las crías de menos de 12 meses que duermen en el `bosque` o en la `cueva` necesitan una manta."
-        },
-        {
-            "speaker": "lumo",
-            "mood": "thinking",
-            "text": "Puedes unir condiciones con `AND` (se cumplen las dos) y `OR` (basta con una). Ojo: `AND` se evalúa antes que `OR`. Usa paréntesis para agrupar: `WHERE (a OR b) AND c`."
+            "text": "¡Brrr! Las crías de menos de 12 meses que duermen en el bosque o en la cueva necesitan manta."
         },
         {
             "speaker": "musgario",
-            "name": "Pistacho",
             "mood": "happy",
-            "text": "¡Soy Pistacho y quiero la manta de cuadritos verdes!"
+            "text": "¡Pistacho, presente! Yo quiero la manta de cuadritos verdes."
         }
     ],
-    "task": "Muestra `nombre`, `nido` y `edad_meses` de los dragones que duermen en el `bosque` o en la `cueva` y que tienen menos de 12 meses.",
+    "lesson": {
+        "title": "AND, OR y paréntesis",
+        "text": "`AND` exige que se cumplan las dos condiciones; con `OR` basta una. `AND` se resuelve antes que `OR`, así que usa paréntesis para agrupar.",
+        "example": "SELECT nombre FROM dragones WHERE (especie = 'marejo' OR especie = 'escarcha') AND peso_kg < 2;"
+    },
+    "task": "Muestra `nombre`, `nido` y `edad_meses` de los dragones cuyo `nido` es `bosque` o `cueva` y que tienen menos de 12 meses (12 no cuenta).",
+    "newColumns": [],
     "starterSql": "",
     "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
     "solution": "SELECT nombre, nido, edad_meses FROM dragones WHERE (nido = 'bosque' OR nido = 'cueva') AND edad_meses < 12;",
     "hints": [
-        "Hay dos ideas: el nido (bosque o cueva) y la edad (menos de 12). La edad vale para los dos nidos.",
-        "Sin paréntesis, `nido = 'bosque' OR nido = 'cueva' AND edad_meses < 12` se lee como «todo el bosque, o crías de la cueva». Agrupa los dos nidos entre paréntesis.",
-        "... WHERE (nido = '___' OR nido = '___') AND edad_meses ___ 12;"
+        "Hay dos condiciones: el nido (bosque o cueva) y la edad. La edad vale para los dos nidos.",
+        "Sin paréntesis, `AND` se resuelve primero y entra todo el bosque. Encierra `nido = 'bosque' OR nido = 'cueva'` entre paréntesis.",
+        "SELECT nombre, nido, edad_meses FROM dragones WHERE (nido = '___' OR nido = '___') AND edad_meses ___ 12;"
     ],
     "visualize": ["from", "where", "select"],
     "watch": ["double_quotes_text", "missing_quotes_text"],
     "success": [
         {
             "speaker": "musgario",
-            "name": "Pistacho",
             "mood": "happy",
             "text": "¡Tengo manta! Y Pimienta y Medianoche, en la cueva, también."
         },
         {
             "speaker": "lumo",
-            "mood": "idle",
-            "text": "Trébol dice que con 26 meses ya es mayor para mantas, y Mica, con 12 justos, tampoco entra: «menos de 12» no incluye el 12. Bien hecho: sin los paréntesis, Trébol se habría colado."
+            "mood": "happy",
+            "text": "Trébol, con 26 meses, y Mica, con 12, ya son grandes. ¡Sin paréntesis, Trébol se habría colado!"
         }
     ],
     "tests": {

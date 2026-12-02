@@ -50,6 +50,17 @@ const SOUNDS: SfxName[] = [
     'whoosh',
     'sparkle',
     'hatch',
+    'select',
+    'error',
+    'fanfare',
+    'discover',
+    'hop',
+    'hop2',
+    'confirm',
+    'hint',
+    'open',
+    'close',
+    'tick',
 ];
 
 const sound = useSound();

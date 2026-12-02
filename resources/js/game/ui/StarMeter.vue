@@ -47,7 +47,10 @@ function replay(): void {
     for (let i = 0; i < filled.value; i++) {
         timers.push(
             window.setTimeout(
-                () => play(i === props.max - 1 ? 'sparkle' : 'pop'),
+                () =>
+                    i === props.max - 1
+                        ? play('sparkle')
+                        : play('tick', { rate: 1 + i * 0.12 }),
                 120 + i * props.stagger,
             ),
         );

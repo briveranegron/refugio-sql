@@ -7,50 +7,53 @@
     "dataset": "refugio",
     "character": "lumo",
     "reveals": [],
+    "intro": "Entre la niebla, ya se distinguen los nidos del valle.",
     "briefing": [
         {
             "speaker": "lumo",
             "mood": "idle",
-            "text": "La niebla empieza a levantarse. Toca pasar lista para comprobar que no falta nadie, pero las filas del libro salen todas revueltas."
+            "text": "Hora de pasar lista para ver si estamos todos. ¡Pero el libro sale todo revuelto!"
         },
         {
-            "speaker": "lumo",
+            "speaker": "brasilla",
             "mood": "thinking",
-            "text": "`ORDER BY` ordena el resultado. `ASC` va de menor a mayor (o de la A a la Z) y es lo que se usa si no dices nada; `DESC` va al revés. Ejemplo: `ORDER BY edad_meses DESC`."
-        },
-        {
-            "speaker": "lumo",
-            "mood": "idle",
-            "text": "Puedes ordenar por varias columnas separadas por comas: la segunda solo decide cuando hay empate en la primera. Por ejemplo, `ORDER BY especie ASC, peso_kg DESC`."
+            "text": "Soy Tostada. ¡Ordénalo nido por nido, como en la ronda! Y en cada nido, primero las crías más sanas."
         }
     ],
-    "task": "Muestra `nombre`, `nido` y `salud` de todos los dragones, ordenados por `nido` de la A a la Z y, dentro de cada nido, de más salud a menos.",
+    "lesson": {
+        "title": "Ordenar con ORDER BY",
+        "text": "`ORDER BY` va al final. `ASC` ordena de menor a mayor o de A a Z, y se usa si no escribes nada. `DESC`, al revés. La segunda columna desempata.",
+        "example": "SELECT nombre, especie, peso_kg FROM dragones ORDER BY especie ASC, peso_kg DESC;"
+    },
+    "newColumns": [],
+    "task": "Muestra `nombre`, `nido` y `salud` de todos los dragones. Ordena por `nido` de la A a la Z y, dentro de cada nido, de más salud a menos.",
     "starterSql": "",
     "check": { "mode": "result", "orderMatters": true, "columns": "by_name" },
     "solution": "SELECT nombre, nido, salud FROM dragones ORDER BY nido ASC, salud DESC;",
     "hints": [
-        "Aquí importa el orden de las filas. Primero manda el nido y, entre dragones del mismo nido, decide la salud.",
-        "Escribe `ORDER BY` al final con dos columnas: `nido` en orden ascendente y luego `salud` en orden descendente.",
+        "Aquí importa el orden de las filas. Primero manda el nido; entre dragones del mismo nido, decide la salud.",
+        "Al final escribe `ORDER BY` con dos columnas separadas por coma: `nido` con `ASC` y después `salud` con `DESC`.",
         "SELECT nombre, nido, salud FROM dragones ORDER BY ___ ASC, ___ ___;"
     ],
     "visualize": ["from", "select", "order"],
     "watch": ["select_star"],
     "success": [
         {
-            "speaker": "lumo",
+            "speaker": "brasilla",
             "mood": "happy",
-            "text": "Bosque: Pistacho y Trébol. Cueva: de Grava a Mica. Laguna, pradera y torre, cada una en su sitio. ¡No falta nadie!"
+            "text": "¡Presente! Primero el bosque; luego mi cueva, de Grava a Mica. ¡Somos 18, no falta nadie!"
         },
         {
             "speaker": "lumo",
             "mood": "surprised",
-            "text": "Mira por la ventana: queda un último banco de niebla junto a la entrada del valle. Para echarlo vamos a necesitar mucha luz."
+            "text": "Solo queda niebla en la entrada del valle. Para echarla, necesitaremos mucha luz."
         }
     ],
     "tests": {
         "accept": [
             "select nombre, nido, salud from dragones order by nido, salud desc",
-            "SELECT nombre, nido, salud FROM dragones ORDER BY 2 ASC, 3 DESC;"
+            "SELECT nombre, nido, salud FROM dragones ORDER BY 2 ASC, 3 DESC;",
+            "SELECT salud, nombre, nido FROM dragones ORDER BY nido ASC, salud DESC;"
         ],
         "reject": [
             {
@@ -68,6 +71,10 @@
             {
                 "sql": "SELECT nombre, nido, salud FROM dragones ORDER BY nido DESC, salud DESC;",
                 "expect": "order"
+            },
+            {
+                "sql": "SELECT * FROM dragones ORDER BY nido ASC, salud DESC;",
+                "expect": "columns"
             },
             {
                 "sql": "SELECT nombre, nido, salud FROM dragones ORDER BY CASE nombre WHEN 'Pistacho' THEN 1 WHEN 'Trébol' THEN 2 WHEN 'Grava' THEN 3 WHEN 'Tostada' THEN 4 WHEN 'Mora' THEN 5 WHEN 'Medianoche' THEN 6 WHEN 'Pimienta' THEN 7 WHEN 'Mica' THEN 8 WHEN 'Ondina' THEN 9 WHEN 'Copo' THEN 10 WHEN 'Bígaro' THEN 11 WHEN 'Sorbete' THEN 12 WHEN 'Cometa' THEN 13 WHEN 'Pirueta' THEN 14 WHEN 'Cerilla' THEN 15 WHEN 'Pelusa' THEN 16 WHEN 'Chispita' THEN 17 WHEN 'Borrasca' THEN 18 END;",

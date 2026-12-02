@@ -7,11 +7,13 @@ use App\Domain\Levels\Content\ContentRepository;
 use App\Domain\Levels\Content\LevelDefinition;
 use App\Domain\Sql\Checking\AttemptEvaluator;
 use App\Domain\Sql\Checking\CheckSpec;
+use App\Domain\Sql\Sandbox\SandboxRunner;
 use App\Domain\Sql\Schema\SchemaInspector;
 
 /**
  * Checks every level's own tests: each `accept` must be correct and each `reject`
- * must fail with its `expect` mismatch ("any" accepts any failure).
+ * must fail with its `expect` mismatch ("any" accepts any failure). A level's lesson example
+ * (the "Truco de Lumo" card the player can copy to the editor) must run on the visible dataset.
  */
 class LevelVerifier
 {
@@ -21,6 +23,7 @@ class LevelVerifier
         private readonly CheckSpecFactory $specs,
         private readonly AttemptEvaluator $evaluator,
         private readonly SchemaInspector $inspector,
+        private readonly SandboxRunner $sandbox,
     ) {}
 
     /**
@@ -62,6 +65,15 @@ class LevelVerifier
                     $failures[] = "{$level->slug} {$label}: {$failure}";
                 }
             }
+
+            if ($level->lesson !== null) {
+                $checks++;
+                $failure = $this->checkExample($level->lesson['example'], $datasets[$level->dataset]->visibleSetupSql());
+
+                if ($failure !== null) {
+                    $failures[] = "{$level->slug} lesson.example: {$failure}";
+                }
+            }
         }
 
         return ['levels' => count($levels), 'checks' => $checks, 'failures' => $failures];
@@ -81,6 +93,24 @@ class LevelVerifier
         }
 
         return $cases;
+    }
+
+    /** The example must run without error and return at least one row. */
+    private function checkExample(string $sql, string $setupSql): ?string
+    {
+        $outcome = $this->sandbox->run($sql, [CheckSpec::VISIBLE => $setupSql]);
+
+        if ($outcome->timedOut) {
+            return 'tarda demasiado';
+        }
+
+        $result = $outcome->dataset(CheckSpec::VISIBLE);
+
+        if ($result === null || ! $result->ok) {
+            return 'falla en el dataset visible: '.($result->error ?? 'sin resultado');
+        }
+
+        return $result->rows === [] ? 'no devuelve ninguna fila' : null;
     }
 
     private function check(CheckSpec $spec, string $sql, ?string $expect): ?string

@@ -48,7 +48,7 @@ watch(
 
 async function announce(): Promise<void> {
     hatched.value = false;
-    play('sparkle');
+    play('discover');
     // The fact shows when the egg hatches (or anyway, a moment later).
     window.clearTimeout(factTimer);
     factTimer = window.setTimeout(() => (hatched.value = true), 3500);

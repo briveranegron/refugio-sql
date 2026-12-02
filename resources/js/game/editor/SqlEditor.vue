@@ -100,6 +100,9 @@ onMounted(() => {
         parent: host.value,
         state: EditorState.create({
             doc: model.value,
+            // A restored draft or starter SQL: chips clicked before the first
+            // click inside add to the end, not glued to the first word.
+            selection: { anchor: model.value.length },
             extensions: [
                 runKeymap,
                 lineNumbers(),
@@ -187,6 +190,7 @@ watch(model, (value) => {
     if (view && value !== view.state.doc.toString()) {
         view.dispatch({
             changes: { from: 0, to: view.state.doc.length, insert: value },
+            selection: { anchor: value.length },
         });
     }
 });
@@ -222,11 +226,14 @@ function insert(text: string): void {
 
     const { from, to } = view.state.selection.main;
     const before = from > 0 ? view.state.sliceDoc(from - 1, from) : '';
-    const padded = (before && !/[\s(,.]/.test(before) ? ' ' : '') + text;
+    const after = view.state.sliceDoc(to, to + 1);
+    const lead = (before && !/[\s(,.]/.test(before) ? ' ' : '') + text;
+    // Never glue the chip to the next word ("AS peso_gFROM").
+    const padded = lead + (/[\w*'"]/.test(after) ? ' ' : '');
 
     view.dispatch({
         changes: { from, to, insert: padded },
-        selection: { anchor: from + padded.length },
+        selection: { anchor: from + lead.length },
         scrollIntoView: true,
     });
     view.focus();

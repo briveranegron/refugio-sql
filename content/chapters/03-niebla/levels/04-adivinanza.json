@@ -7,31 +7,32 @@
     "dataset": "refugio",
     "character": "penumbra",
     "reveals": [],
+    "intro": "Medianoche le lanza una adivinanza a la niebla.",
     "briefing": [
         {
             "speaker": "lumo",
             "mood": "thinking",
-            "text": "Medianoche ha retado a la niebla con una adivinanza: «¿Cuántas crías NO se apodan Lunita?». Ya he escrito la consulta en el editor."
+            "text": "La adivinanza es: «¿Cuántas crías NO se apodan Lunita?». Ya escribí la consulta. ¡Piénsalo bien antes de ejecutarla!"
         },
         {
             "speaker": "penumbra",
-            "name": "Medianoche",
             "mood": "happy",
             "text": "¡Fácil! Somos 18 y solo yo me apodo Lunita. ¡17! …¿No?"
-        },
-        {
-            "speaker": "lumo",
-            "mood": "idle",
-            "text": "Antes de ejecutarla, piensa qué pasa con las crías cuyo apodo es NULL. Recuerda que `<>` significa «distinto de». ¿Es verdad que `NULL <> 'Lunita'`?"
         }
     ],
-    "task": "Predice cuántas filas devolverá la consulta del editor y después entrégala (tal cual o una equivalente).",
+    "lesson": {
+        "title": "NULL y el «distinto»",
+        "text": "`<>` significa «distinto de». Pero comparar `NULL` con algo da «no se sabe», y `WHERE` solo deja pasar lo verdadero. Por eso las filas con NULL quedan fuera.",
+        "example": "SELECT nombre, apodo FROM dragones WHERE apodo <> 'Helado';"
+    },
+    "task": "Predice cuántas filas devolverá la consulta del editor. Luego ejecútala tal cual (o una equivalente que muestre solo `nombre`).",
+    "newColumns": [],
     "starterSql": "SELECT nombre FROM dragones WHERE apodo <> 'Lunita';",
     "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
     "solution": "SELECT nombre FROM dragones WHERE apodo <> 'Lunita';",
     "hints": [
-        "Hay 18 crías y solo una se apoda `Lunita`. Pero no todas tienen apodo…",
-        "Comparar `NULL` con cualquier cosa da «no se sabe», y `WHERE` solo deja pasar las filas en las que la condición es verdadera. Las crías sin apodo se quedan fuera.",
+        "Hay 18 crías y solo una se apoda `Lunita`. Pero ¿todas tienen apodo?",
+        "`NULL <> 'Lunita'` no es verdadero: da «no se sabe». Y `WHERE` deja fuera todo lo que no sea verdadero.",
         "Filas = 18 crías − ___ sin apodo − ___ que se apoda Lunita = ___"
     ],
     "predict": { "question": "¿Cuántas filas devolverá la consulta?" },
@@ -40,14 +41,13 @@
     "success": [
         {
             "speaker": "penumbra",
-            "name": "Medianoche",
             "mood": "surprised",
-            "text": "¿¡Solo 12!? ¿Y dónde están Cerilla, Bígaro, Mica, Mora y Cometa?"
+            "text": "¿¡Solo 12!? ¿Y dónde quedaron Cerilla, Bígaro, Mica, Mora y Cometa?"
         },
         {
             "speaker": "lumo",
             "mood": "happy",
-            "text": "Como no tienen apodo, SQL no sabe si se llaman Lunita o no, así que no las cuenta. La niebla se ha quedado sin respuesta: ¡empieza a aclararse!"
+            "text": "Sin apodo, SQL no sabe si son Lunita y las deja fuera. ¡La niebla no adivinó y se debilita!"
         }
     ],
     "tests": {

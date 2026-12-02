@@ -16,6 +16,17 @@ final readonly class LevelDefinition
 
     public const VISUAL_STEPS = ['from', 'where', 'select', 'order', 'limit'];
 
+    /** The diary's opening line is short: at most this many words. */
+    public const INTRO_MAX_WORDS = 12;
+
+    public const LESSON_TITLE_MAX = 60;
+
+    public const LESSON_TEXT_MAX = 400;
+
+    public const NEW_COLUMN_FROM_MAX = 80;
+
+    public const NEW_COLUMN_HOW_MAX = 24;
+
     /**
      * @param  list<string>  $concepts
      * @param  list<array{speaker: string, mood: string, text: string, name?: string}>  $briefing
@@ -26,6 +37,9 @@ final readonly class LevelDefinition
      * @param  list<string>  $accept
      * @param  list<array{sql: string, expect: string}>  $reject
      * @param  list<string>|null  $reveals  species this level reveals; null = computed from the solution
+     * @param  string|null  $intro  one short italic line that opens the diary
+     * @param  array{title: string, text: string, example: string}|null  $lesson  "Truco de Lumo" card
+     * @param  list<array{name: string, from: string, how: string}>  $newColumns  columns the player creates (not in the tables)
      */
     public function __construct(
         public string $slug,
@@ -49,6 +63,9 @@ final readonly class LevelDefinition
         public array $accept,
         public array $reject,
         public ?array $reveals = null,
+        public ?string $intro = null,
+        public ?array $lesson = null,
+        public array $newColumns = [],
     ) {}
 
     /**
@@ -105,6 +122,9 @@ final readonly class LevelDefinition
             accept: array_values(array_filter((array) ($tests['accept'] ?? []), 'is_string')),
             reject: self::rejectTests($tests['reject'] ?? [], $reader),
             reveals: array_key_exists('reveals', $data) ? $reader->strings('reveals') : null,
+            intro: self::intro($data['intro'] ?? null, $reader),
+            lesson: self::lesson($data['lesson'] ?? null, $reader),
+            newColumns: self::newColumns($data['newColumns'] ?? null, $reader),
         );
 
         foreach ($definition->watch as $code) {
@@ -139,12 +159,136 @@ final readonly class LevelDefinition
             'predict' => $this->predictQuestion === null ? null : ['question' => $this->predictQuestion],
             'visualize' => $this->visualize,
             'success' => $this->success,
+            'intro' => $this->intro,
+            'lesson' => $this->lesson,
+            'newColumns' => $this->newColumns,
         ];
     }
 
     public function hash(): string
     {
         return hash('sha256', (string) json_encode(get_object_vars($this)));
+    }
+
+    /** The diary's opening line: optional, short (≤ INTRO_MAX_WORDS words). */
+    private static function intro(mixed $value, DefinitionReader $reader): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (! is_string($value) || trim($value) === '') {
+            $reader->fail('intro debe ser un texto no vacío');
+
+            return null;
+        }
+
+        $intro = trim($value);
+        $words = count(preg_split('/\s+/u', $intro, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+
+        if ($words > self::INTRO_MAX_WORDS) {
+            $reader->fail('intro debe tener como mucho '.self::INTRO_MAX_WORDS." palabras (tiene {$words})");
+        }
+
+        return $intro;
+    }
+
+    /**
+     * The "Truco de Lumo" card: a short explanation and an SQL example the player can try.
+     *
+     * @return array{title: string, text: string, example: string}|null
+     */
+    private static function lesson(mixed $value, DefinitionReader $reader): ?array
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (! is_array($value) || array_is_list($value)) {
+            $reader->fail('lesson debe ser un objeto con title, text y example');
+
+            return null;
+        }
+
+        $lesson = [];
+        $limits = ['title' => self::LESSON_TITLE_MAX, 'text' => self::LESSON_TEXT_MAX, 'example' => null];
+
+        foreach ($limits as $key => $max) {
+            $field = $value[$key] ?? null;
+
+            if (! is_string($field) || trim($field) === '') {
+                $reader->fail("lesson.{$key} debe ser un texto no vacío");
+
+                return null;
+            }
+
+            if ($max !== null && mb_strlen(trim($field)) > $max) {
+                $reader->fail("lesson.{$key} es demasiado largo (máximo {$max} caracteres)");
+            }
+
+            $lesson[$key] = trim($field);
+        }
+
+        foreach (array_diff(array_keys($value), array_keys($limits)) as $unknown) {
+            $reader->fail("lesson tiene un campo desconocido: {$unknown}");
+        }
+
+        /** @var array{title: string, text: string, example: string} $lesson */
+        return $lesson;
+    }
+
+    /**
+     * Columns the task asks the player to create (with AS): they are not in any table card.
+     *
+     * @return list<array{name: string, from: string, how: string}>
+     */
+    private static function newColumns(mixed $value, DefinitionReader $reader): array
+    {
+        if ($value === null) {
+            return [];
+        }
+
+        if (! is_array($value) || ! array_is_list($value)) {
+            $reader->fail('newColumns debe ser una lista de {name, from, how}');
+
+            return [];
+        }
+
+        $columns = [];
+        $seen = [];
+
+        foreach ($value as $index => $column) {
+            $name = is_array($column) ? ($column['name'] ?? null) : null;
+            $from = is_array($column) ? ($column['from'] ?? null) : null;
+            $how = is_array($column) ? ($column['how'] ?? null) : null;
+
+            if (! is_string($name) || ! is_string($from) || ! is_string($how) || trim($from) === '' || trim($how) === '') {
+                $reader->fail("newColumns[{$index}] necesita name, from y how (textos no vacíos)");
+
+                continue;
+            }
+
+            if (preg_match('/^[a-z_][a-z0-9_]*$/', $name) !== 1) {
+                $reader->fail("newColumns[{$index}].name debe ser un nombre de columna en minúsculas, sin tildes ni espacios");
+
+                continue;
+            }
+
+            if (isset($seen[$name])) {
+                $reader->fail("newColumns repite la columna «{$name}»");
+
+                continue;
+            }
+
+            if (mb_strlen(trim($from)) > self::NEW_COLUMN_FROM_MAX || mb_strlen(trim($how)) > self::NEW_COLUMN_HOW_MAX) {
+                $reader->fail("newColumns[{$index}]: from o how son demasiado largos");
+            }
+
+            $seen[$name] = true;
+            $columns[] = ['name' => $name, 'from' => trim($from), 'how' => trim($how)];
+        }
+
+        return $columns;
     }
 
     /** @return list<array{sql: string, expect: string}> */

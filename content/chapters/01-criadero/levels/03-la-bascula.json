@@ -7,31 +7,32 @@
     "dataset": "refugio",
     "character": "geodo",
     "reveals": ["geodo"],
+    "intro": "Amanece, y hoy toca pesar a todas las crías.",
     "briefing": [
         {
             "speaker": "lumo",
             "mood": "surprised",
-            "text": "¡Ha llegado una báscula nueva para el criadero! Solo tiene una pega: marca en gramos, y el libro guarda el peso en kilos, en la columna `peso_kg`."
-        },
-        {
-            "speaker": "lumo",
-            "mood": "thinking",
-            "text": "En `SELECT` también puedes hacer cuentas con `+`, `-`, `*` y `/`. Y con `AS` le pones nombre a la columna calculada. Por ejemplo: `SELECT nombre, edad_meses / 12.0 AS edad_anios FROM dragones;`"
+            "text": "¡Llegó una báscula nueva al criadero! El detalle: marca en gramos, y el libro guarda los kilos en `peso_kg`."
         },
         {
             "speaker": "geodo",
-            "name": "Grava",
             "mood": "worried",
-            "text": "Soy Grava. ¿Me vais a pesar? Que conste que los cristales de mi espalda pesan muchísimo."
+            "text": "Soy Grava. ¿Me van a pesar? Que conste que los cristales de mi espalda pesan muchísimo."
         }
     ],
-    "task": "Muestra el `nombre` de cada dragón y su peso en gramos en una columna llamada `peso_g`.",
+    "lesson": {
+        "title": "Cuentas y nombres nuevos",
+        "text": "En `SELECT` puedes calcular con columnas: `+`, `-`, `*` (multiplicar) y `/`. `AS` le pone nombre a la columna calculada. La tabla no cambia.",
+        "example": "SELECT nombre, edad_meses / 12.0 AS edad_anios FROM dragones;"
+    },
+    "newColumns": [{ "name": "peso_g", "from": "peso_kg × 1000", "how": "AS" }],
+    "task": "Muestra el `nombre` de cada dragón y crea una columna nueva llamada `peso_g` con su peso en gramos (`peso_kg` × 1000).",
     "starterSql": "",
     "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
     "solution": "SELECT nombre, peso_kg * 1000 AS peso_g FROM dragones;",
     "hints": [
-        "Necesitas dos columnas: el nombre tal cual y una columna calculada a partir de `peso_kg`.",
-        "Un kilo son 1000 gramos, así que multiplica con `*`. Después añade `AS peso_g` para que la columna se llame como pide la báscula.",
+        "Necesitas dos columnas: `nombre` tal cual y otra nueva que se calcula a partir de `peso_kg`.",
+        "Un kilo son 1000 gramos: multiplica con `*`. Luego escribe `AS peso_g` para ponerle nombre a la columna nueva.",
         "SELECT nombre, peso_kg ___ 1000 AS ___ FROM dragones;"
     ],
     "visualize": ["from", "select"],
@@ -39,14 +40,13 @@
     "success": [
         {
             "speaker": "geodo",
-            "name": "Grava",
             "mood": "surprised",
             "text": "¿¡16400 gramos!? Bueno… es que son cristales de los buenos."
         },
         {
             "speaker": "lumo",
             "mood": "happy",
-            "text": "Báscula lista: de los 300 gramos de Cometa a los 16400 de Grava. ¡Y sin cambiar ni un dato del libro!"
+            "text": "¡Báscula lista! Cometa marca apenas 300 gramos. Y el libro sigue intacto: los kilos no se tocaron."
         }
     ],
     "tests": {

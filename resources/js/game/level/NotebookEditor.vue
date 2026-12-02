@@ -11,8 +11,12 @@ const model = defineModel<string>({ default: '' });
 const emit = defineEmits<{ run: [] }>();
 
 const editor = ref<InstanceType<typeof SqlEditor> | null>(null);
+const card = ref<HTMLElement | null>(null);
 
 defineExpose({
+    /** Brings the whole card on screen (phone: it is far down the page). */
+    reveal: (behavior: ScrollBehavior = 'smooth') =>
+        card.value?.scrollIntoView({ block: 'center', behavior }),
     insert: (text: string) => editor.value?.insert(text),
     focus: () => editor.value?.focus(),
     remeasure: () => editor.value?.remeasure(),
@@ -20,7 +24,7 @@ defineExpose({
 </script>
 
 <template>
-    <div class="ne">
+    <div ref="card" class="ne">
         <SqlEditor
             ref="editor"
             v-model="model"

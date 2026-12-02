@@ -7,31 +7,32 @@
     "dataset": "refugio",
     "character": "nimbo",
     "reveals": ["vilano"],
+    "intro": "Nubes negras sobre el valle. Ya huele a lluvia.",
     "briefing": [
         {
             "speaker": "lumo",
             "mood": "surprised",
-            "text": "¡Se acerca un chaparrón! A tres especies no les sienta nada bien mojarse: a las brasillas se les apaga la llamita de la cola, a los nimbos se les cargan las chispas y los vilanos, con las alas mojadas, no pueden volar. Hay que llevarlos bajo techo."
-        },
-        {
-            "speaker": "lumo",
-            "mood": "thinking",
-            "text": "Podrías encadenar varios `OR`, pero hay un atajo: `IN` comprueba si un valor está en una lista. Por ejemplo: `WHERE nido IN ('bosque', 'torre')`."
+            "text": "¡Se acerca un chaparrón! Las brasillas, los nimbos y los vilanos no deben mojarse. ¡Hay que llevarlos bajo techo!"
         },
         {
             "speaker": "nimbo",
-            "name": "Chispita",
             "mood": "worried",
-            "text": "Bzzt… ¡Soy Chispita y ya noto cosquillas en las alas!"
+            "text": "Bzzt… ¡Aquí Chispita! Ya siento cosquillas en las alas."
         }
     ],
-    "task": "Muestra `nombre` y `especie` de los dragones cuya `especie` es `brasilla`, `nimbo` o `vilano`.",
+    "lesson": {
+        "title": "IN: una lista",
+        "text": "`IN` comprueba si el valor de una columna está en una lista. Es un atajo para no encadenar varios `OR` sobre la misma columna.",
+        "example": "SELECT nombre, nido FROM dragones WHERE nido IN ('bosque', 'torre');"
+    },
+    "newColumns": [],
+    "task": "Muestra `nombre` y `especie` de los dragones cuya `especie` sea `brasilla`, `nimbo` o `vilano`.",
     "starterSql": "",
     "check": { "mode": "result", "orderMatters": false, "columns": "by_name" },
     "solution": "SELECT nombre, especie FROM dragones WHERE especie IN ('brasilla', 'nimbo', 'vilano');",
     "hints": [
-        "La columna que importa es `especie`, y hay tres valores que te sirven.",
-        "Con `IN` escribes la lista entre paréntesis, cada texto entre comillas simples y separados por comas. En la columna `especie` todo va en minúsculas, por ejemplo `brasilla`.",
+        "Todo depende de una sola columna: `especie`. Tiene que coincidir con cualquiera de tres valores.",
+        "Usa `WHERE especie IN (...)` con los tres textos entre comillas simples, separados por comas y en minúsculas, como `'brasilla'`.",
         "SELECT nombre, especie FROM dragones WHERE especie IN ('___', '___', '___');"
     ],
     "visualize": ["from", "where", "select"],
@@ -43,20 +44,20 @@
     "success": [
         {
             "speaker": "nimbo",
-            "name": "Chispita",
             "mood": "happy",
             "text": "¡Todos a cubierto! Bzzt… ¡gracias!"
         },
         {
             "speaker": "lumo",
             "mood": "happy",
-            "text": "Ocho crías bajo techo: Tostada, Pimienta y Cerilla; Chispita y Borrasca; Pirueta, Pelusa y Cometa. Ya puede llover lo que quiera."
+            "text": "Ocho crías bien secas: tres brasillas, dos nimbos y tres vilanos. ¡Que llueva lo que quiera!"
         }
     ],
     "tests": {
         "accept": [
             "SELECT nombre, especie FROM dragones WHERE especie = 'brasilla' OR especie = 'nimbo' OR especie = 'vilano';",
-            "select nombre, especie from dragones where especie in ('vilano', 'nimbo', 'brasilla')"
+            "select nombre, especie from dragones where especie in ('vilano', 'nimbo', 'brasilla')",
+            "SELECT especie, nombre FROM dragones WHERE especie IN ('brasilla', 'nimbo', 'vilano') ORDER BY nombre;"
         ],
         "reject": [
             {
@@ -69,6 +70,10 @@
             },
             {
                 "sql": "SELECT nombre, especie FROM dragones WHERE nido IN ('torre', 'pradera');",
+                "expect": "missing_rows"
+            },
+            {
+                "sql": "SELECT nombre, especie FROM dragones WHERE especie NOT IN ('brasilla', 'nimbo', 'vilano');",
                 "expect": "missing_rows"
             },
             {
