@@ -4,7 +4,8 @@
  * Refugio SQL sandbox engine (plain PHP, only ext/sqlite3).
  *
  * Used by sandbox/run.php in a separate process (preferred), or loaded in-process by
- * SandboxRunner as a fallback on hosts where proc_open is unavailable.
+ * SandboxRunner as a fallback on hosts where no CLI PHP can be started; in-process every attempt
+ * also goes through the guards in in_process.php.
  *
  * errorCode is one of: syntax, forbidden, multi_statement, not_read_only, too_large, setup.
  */
@@ -58,14 +59,17 @@ const FUNCTION_WHITELIST = [
     'lag', 'lead', 'first_value', 'last_value', 'nth_value',
 ];
 
-/** Thrown when a result outgrows MAX_DATASET_BYTES while it is being read. */
+/** Thrown when a result outgrows MAX_DATASET_BYTES while it is being read (or a guarded function's cap). */
 final class ResultTooLarge extends RuntimeException {}
 
-/** Most table references a query may make when there is no separate process to kill. */
-const IN_PROCESS_MAX_TABLE_REFERENCES = 3;
+require_once __DIR__.'/in_process.php';
+
+/** Dataset run first in-process, so the time budget is measured on the data the player can see. */
+const VISIBLE_DATASET = 'visible';
 
 /**
- * Runs one payload and returns the output document.
+ * Runs one payload and returns the output document. In-process, an attempt that uses up its time
+ * budget returns {"timedOut": true} instead, exactly like a killed process.
  *
  * @param  array<string, mixed>  $input
  * @return array<string, mixed>
@@ -81,22 +85,51 @@ function execute(array $input, bool $inProcess = false): array
     $maxRows = max(1, min(MAX_ROWS, (int) ($input['maxRows'] ?? MAX_ROWS)));
     $stateTables = array_values(array_filter((array) ($input['stateTables'] ?? []), 'is_string'));
 
-    $precheck = precheck($sql, $mode) ?? ($inProcess ? inProcessPrecheck($sql) : null);
-
-    $results = [];
-    foreach ($input['datasets'] as $dataset) {
-        $id = (string) ($dataset['id'] ?? 'visible');
-        $results[] = $precheck !== null
-            ? failure($id, $precheck[0], $precheck[1])
-            : runDataset($id, (string) ($dataset['setup_sql'] ?? ''), $sql, $mode, $maxRows, $stateTables, $inProcess);
+    $precheck = precheck($sql, $mode);
+    if ($precheck === null && $inProcess) {
+        $precheck = $mode === 'state'
+            ? ['forbidden', 'Este servidor solo admite consultas de lectura.']
+            : inProcessPrecheck($sql);
     }
 
+    $datasets = array_values(array_filter($input['datasets'], 'is_array'));
+    $order = array_keys($datasets);
     if ($inProcess) {
-        // hard_heap_limit is process-wide: lift it again for the host application's own SQLite use.
-        $reset = new SQLite3(':memory:');
-        $reset->exec('PRAGMA hard_heap_limit=0;');
-        $reset->close();
+        usort($order, fn (int $a, int $b) => (($datasets[$b]['id'] ?? '') === VISIBLE_DATASET) <=> (($datasets[$a]['id'] ?? '') === VISIBLE_DATASET) ?: $a <=> $b);
     }
+
+    $state = $inProcess ? beginInProcess() : null;
+    $results = [];
+
+    try {
+        foreach ($order as $position => $index) {
+            $dataset = $datasets[$index];
+            $id = (string) ($dataset['id'] ?? VISIBLE_DATASET);
+
+            if ($precheck !== null) {
+                $results[$index] = failure($id, $precheck[0], $precheck[1]);
+
+                continue;
+            }
+
+            // The visible dataset always runs; a slow attempt then stops before the hidden ones,
+            // with the same answer as a timeout (no timing oracle on hidden data).
+            if ($inProcess && $position > 0) {
+                checkBudget();
+            }
+
+            $results[$index] = runDataset($id, (string) ($dataset['setup_sql'] ?? ''), $sql, $mode, $maxRows, $stateTables, $inProcess);
+        }
+    } catch (BudgetExceeded) {
+        return ['timedOut' => true, 'datasets' => []];
+    } finally {
+        if ($state !== null) {
+            endInProcess($state);
+        }
+    }
+
+    ksort($results);
+    $results = array_values($results);
 
     $output = json_encode(['datasets' => $results], JSON_INVALID_UTF8_SUBSTITUTE | JSON_PRESERVE_ZERO_FRACTION);
 
@@ -111,45 +144,60 @@ function execute(array $input, bool $inProcess = false): array
 }
 
 /**
- * Extra limit when there is no separate process to kill (no wall-clock timeout): no recursion,
- * so nothing can loop.
- *
- * @return array{0: string, 1: string}|null
+ * SQL without comments, with string literals emptied ('') and quoted identifiers emptied (""), so
+ * words and operators inside text or names are ignored.
  */
-function inProcessPrecheck(string $sql): ?array
+function sqlCode(string $sql): string
 {
-    if (preg_match('/\bRECURSIVE\b/i', sqlCode($sql)) === 1) {
-        return ['forbidden', 'Las consultas recursivas no están disponibles en este servidor.'];
-    }
+    return scanSql($sql, true);
+}
 
-    return null;
+/** SQL without comments (string literals and quoted identifiers are kept as they are). */
+function stripComments(string $sql): string
+{
+    return scanSql($sql, false);
 }
 
 /**
- * With tables of a few dozen rows, three table references (joins, subqueries, self-joins) keep
- * every query to at most ~10^5 row combinations, so it ends in milliseconds.
- *
- * @param  list<string>  $tableNames
- * @return array{0: string, 1: string}|null
+ * One pass with SQLite's tokenizer rules: a quote opens a literal or identifier that runs to its
+ * closing quote (doubled quotes are escapes), so `--` or `/*` inside text is not a comment and a
+ * quote inside a comment opens nothing. Comments become one space.
  */
-function inProcessTableCheck(string $sql, array $tableNames): ?array
+function scanSql(string $sql, bool $blankQuoted): string
 {
-    $code = sqlCode($sql);
-    $references = 0;
+    $out = '';
+    $length = strlen($sql);
+    $start = 0;
 
-    foreach ($tableNames as $name) {
-        $references += (int) preg_match_all('/(?<![\w.])["`\[]?'.preg_quote($name, '/').'["`\]]?(?![\w(])/i', $code);
+    for ($i = 0; $i < $length; $i++) {
+        $char = $sql[$i];
+        $next = $sql[$i + 1] ?? '';
+
+        if (($char === '-' && $next === '-') || ($char === '/' && $next === '*')) {
+            $out .= substr($sql, $start, $i - $start).' ';
+            if ($char === '-') {
+                $end = strpos($sql, "\n", $i);
+                $i = $end === false ? $length : $end - 1;
+            } else {
+                $end = strpos($sql, '*/', $i + 2);
+                $i = $end === false ? $length : $end + 1;
+            }
+            $start = $i + 1;
+
+            continue;
+        }
+
+        if ($char === "'" || $char === '"' || $char === '`' || $char === '[') {
+            $close = skipQuoted($sql, $i, $char === '[' ? ']' : $char);
+            if ($blankQuoted) {
+                $out .= substr($sql, $start, $i - $start).($char === "'" ? "''" : '""');
+                $start = $close + 1;
+            }
+            $i = $close;
+        }
     }
 
-    return $references > IN_PROCESS_MAX_TABLE_REFERENCES
-        ? ['too_large', 'La consulta combina demasiadas tablas para este servidor.']
-        : null;
-}
-
-/** SQL without comments and with string literals emptied, so words inside text are ignored. */
-function sqlCode(string $sql): string
-{
-    return (string) preg_replace("/'(?:[^']|'')*'/", "''", stripComments($sql));
+    return $out.substr($sql, min($start, $length));
 }
 
 /**
@@ -261,11 +309,6 @@ function startsWithWriteKeyword(string $sql): bool
     ) === 1;
 }
 
-function stripComments(string $sql): string
-{
-    return (string) preg_replace('~--[^\n]*|/\*.*?(\*/|$)~s', ' ', $sql);
-}
-
 /**
  * @param  list<string>  $stateTables
  * @return array<string, mixed>
@@ -275,34 +318,51 @@ function runDataset(string $id, string $setupSql, string $sql, string $mode, int
     try {
         $db = new SQLite3(':memory:');
         $db->enableExceptions(true);
-        $db->exec('PRAGMA hard_heap_limit='.HEAP_LIMIT_BYTES.'; PRAGMA temp_store=MEMORY; PRAGMA trusted_schema=OFF;');
+        // hard_heap_limit is process-wide and can only be lowered: never in the web process.
+        $db->exec(($inProcess ? '' : 'PRAGMA hard_heap_limit='.HEAP_LIMIT_BYTES.'; ').'PRAGMA temp_store=MEMORY; PRAGMA trusted_schema=OFF;');
         $db->exec($setupSql);
         $db->exec('PRAGMA foreign_keys=ON;');
-        $tableNames = schemaObjectNames($db);
-        readableTables($tableNames);
+        readableTables(schemaObjectNames($db));
     } catch (Throwable $e) {
         return failure($id, 'setup', isset($db) ? $db->lastErrorMsg() : $e->getMessage());
     }
 
-    if ($inProcess && ($limit = inProcessTableCheck($sql, $tableNames)) !== null) {
-        $db->close();
-
-        return failure($id, $limit[0], $limit[1]);
+    if ($inProcess) {
+        registerGuardedFunctions($db);
     }
 
+    lastDenial(clear: true);
     $db->setAuthorizer(__NAMESPACE__.'\authorize');
 
     try {
         return $mode === 'result'
             ? runResult($db, $id, $sql, $maxRows)
             : runState($db, $id, $sql, $maxRows, $stateTables);
+    } catch (BudgetExceeded $e) {
+        throw $e;
     } catch (ResultTooLarge) {
         return failure($id, 'too_large', 'El resultado es demasiado grande.');
+    } catch (QueryError $e) {
+        return failure($id, 'syntax', $e->getMessage());
     } catch (Throwable) {
         return sqliteFailure($db, $id);
     } finally {
         $db->close();
     }
+}
+
+/** What the authorizer last refused for a reason worth its own message ('recursive'), if anything. */
+function lastDenial(?string $set = null, bool $clear = false): ?string
+{
+    static $denial = null;
+
+    if ($clear) {
+        $denial = null;
+    } elseif ($set !== null) {
+        $denial = $set;
+    }
+
+    return $denial;
 }
 
 /** @return list<string> lower-cased names of the tables and views created by the setup SQL */
@@ -353,6 +413,10 @@ function runResult(SQLite3 $db, string $id, string $sql, int $maxRows): array
     }
 
     if ($statement === false) {
+        if (lastDenial() === 'recursive') {
+            return failure($id, 'forbidden', RECURSION_MESSAGE);
+        }
+
         $failure = sqliteFailure($db, $id);
 
         // e.g. DROP TABLE is denied by the authorizer (it touches sqlite_schema): report it as a write.
@@ -367,6 +431,14 @@ function runResult(SQLite3 $db, string $id, string $sql, int $maxRows): array
         return failure($id, 'not_read_only', 'the query modifies data');
     }
 
+    if (inProcess() && ($limit = inProcessPlanCheck($db, $sql)) !== null) {
+        $statement->close();
+
+        return failure($id, $limit[0], $limit[1]);
+    }
+
+    // ext/sqlite3 steps once in execute() and resets, so the first row is computed twice. That is
+    // its only API (there is no "step without reset"); every bound above already allows for it.
     $result = $statement->execute();
 
     if ($result === false) {
@@ -506,6 +578,9 @@ function authorize(int $action, ?string $first = null, ?string $second = null): 
 
     return match ($action) {
         SQLite3::ATTACH, SQLite3::DETACH, SQLite3::CREATE_VTABLE, SQLite3::DROP_VTABLE => SQLite3::DENY,
+        // Reported for every self-referencing CTE, with or without the RECURSIVE keyword: nothing
+        // could stop an endless one in-process.
+        SQLite3::RECURSIVE => inProcess() ? denyAs('recursive') : SQLite3::OK,
         SQLite3::PRAGMA => in_array($name, READ_ONLY_PRAGMAS, true)
             ? SQLite3::OK
             : SQLite3::DENY,
@@ -567,6 +642,13 @@ function virtualTableModules(): array
     }
 
     return $modules;
+}
+
+function denyAs(string $reason): int
+{
+    lastDenial($reason);
+
+    return SQLite3::DENY;
 }
 
 function authorizeCreated(string $name): int
