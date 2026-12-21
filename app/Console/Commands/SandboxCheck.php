@@ -14,10 +14,34 @@ class SandboxCheck extends Command
 
     public function handle(SandboxRunner $runner): int
     {
-        $this->line('PHP del sandbox: '.SandboxRunner::phpBinary());
+        $this->line('PHP de la web: '.PHP_BINARY.' ('.PHP_VERSION.', '.PHP_SAPI.')');
+
+        if (! function_exists('proc_open')) {
+            $this->components->warn('proc_open está desactivado: no se puede lanzar el proceso aparte.');
+        } else {
+            // Probes again (and refreshes the cached choice) so the report reflects the server now.
+            $resolution = $runner->resolution(fresh: true);
+
+            $this->line('Candidatos probados:');
+            foreach ($resolution['attempts'] as $attempt) {
+                $command = implode(' ', array_map(
+                    fn (string $part) => str_contains($part, ' ') ? '"'.$part.'"' : $part,
+                    $attempt['command'],
+                ));
+                $this->line($attempt['error'] === null
+                    ? "  <info>OK</info>    {$command}"
+                    : "  <comment>FALLA</comment> {$command}\n        → {$attempt['error']}");
+            }
+
+            if ($resolution['attempts'] === []) {
+                $this->line('  (ninguno)');
+            }
+        }
+
         $this->line('Modo: '.($runner->mode() === SandboxRunner::MODE_PROCESS
             ? 'proceso aparte (recomendado)'
-            : 'dentro de PHP (el hosting no permite lanzar el proceso aparte; límites más estrictos)'));
+            : 'dentro de PHP (no se pudo lanzar ningún PHP de consola; límites más estrictos). '
+                .'Configura SANDBOX_PHP_BINARY con la ruta del PHP CLI del hosting.'));
 
         try {
             $outcome = $runner->run(
